@@ -1683,3 +1683,115 @@ same fourteen, no other sibling is required and unnamed
 manifest's feckless components available: both of the ELF's checks pass
 (87 imports) and the .bin links, 0x1aa0b0 bytes. *Not checked:* a build
 with the component manager; a board. The lock gains the component.
+<<<<<<< HEAD
+=======
+
+### u-errant-0007 -- feckless_box_libc out of the firmware's link
+
+With 0006 the component manager's build configured, compiled, and
+stopped at the .bin's link:
+
+    multiple definition of `stderr'; esp-idf/esp_libc/libesp_libc.a(picolibc_init.c.obj): first defined here
+    multiple definition of `strerror'; ... libfeckless_box_libc.a(box_string.c.obj): first defined here
+
+and the same for `stdin`, `stdout`, `fgetc`, `getc`, `fputc`, `putc`.
+feckless_box_libc is the part of libc a boxed app carries in its own ELF;
+elf/ links it there. But one manifest serves both builds, so the
+component manager makes it a requirement of `main` in the firmware too,
+and ESP-IDF links every component of a build into the executable. Its
+objects are then taken wherever they come first for a symbol the
+firmware uses, and the toolchain's libc is pulled as well for the rest.
+Spurious's and Lothesome's .bins have the same component in the same
+place and link only because nothing in them asks for those names; this
+one has the network.
+
+`m5tab5/CMakeLists.txt` now takes feckless_box_libc off the firmware's
+executable and off every component of that build that names it, after
+`project()`. The ELF's build is elf/'s own project and is not touched:
+its two checks still pass, and it is where the library goes.
+
+The session's build has no component manager, so nothing put the library
+in the firmware and 0005 linked. *Checked* by adding it to
+standalone.c's requirements, as the manager does: the eight errors above
+reproduce exactly, and with this patch that build links, with no object
+of `libfeckless_box_libc.a` in the map. Then the tree as it is: a clean
+ESP-IDF 6.1.1 build, the ELF 87 imports all answered, the .bin 0x1aa100
+bytes, no warnings. *Not checked:* a build with the component manager;
+a board.
+
+This is a property of the library more than of the map -- "built into
+the app, never into a launcher", its CMakeLists.txt says -- and
+feckless-libs could keep itself out of a firmware's link for every app.
+Until it does, this.
+
+### u-errant-0008 -- 0007's workaround out
+
+feckless-libs' u-feckless-0063 (cfa96c9) has feckless_box_libc keep
+itself out of any build that is not an ELF's: its sources become one
+empty file there, and it links nothing. u-errant-0007's block at the end
+of `m5tab5/CMakeLists.txt`, which stripped the library from the
+firmware's link, is therefore taken out. Nothing else changes.
+
+*Checked:* ESP-IDF 6.1.1, component manager off, only the manifest's
+feckless components, against feckless-libs at cfa96c9, with the library
+in the firmware's requirements as the manager puts it: the configure says
+`feckless_box_libc: not an ELF's build, so nothing of it is linked`, the
+ELF passes both checks (87 imports) and the .bin links with no multiple
+definition. *Not checked:* a build with the component manager; a board.
+**Needs the lock to record cfa96c9 or later**: against an older
+feckless-libs this brings 0007's link errors back.
+
+### u-errant-0009 -- the ELF's ExternalProject names its install prefix
+
+CMake 4.5 warns at every configure (policy CMP0225, new in 4.5):
+
+    ExternalProject_Add(errant_elf) uses the default configure command
+    without a CMAKE_INSTALL_PREFIX.
+
+Unset, the policy keeps the old behaviour: the ELF's configure gets no
+prefix, so CMake's default, `/usr/local`. Set NEW, it gets
+`<INSTALL_DIR>`, the place in the build tree ExternalProject keeps for
+it. `main/CMakeLists.txt` now passes `-DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>`
+itself; ExternalProject warns only when the caller names no prefix, so
+it is quiet, and every CMake from 3.16 up does the same thing. Nothing is
+installed (`INSTALL_COMMAND ""`), so the only change is the prefix
+itself, which also goes on the ELF build's `find_*()` search path: an
+empty directory.
+
+*Checked:* the condition read from CMake's current ExternalProject.cmake
+(the warning is given only when no CMAKE_INSTALL_PREFIX is in the
+arguments); a clean ESP-IDF 6.1.1 build with CMake 3.28, component
+manager off, the ELF build's cache showing
+`CMAKE_INSTALL_PREFIX=.../esp-idf/main/errant_elf-prefix`, its output as
+before. *Not checked:* CMake 4.5 itself, which the session has no copy
+of (4.4.5 is the newest it can install); a board.
+
+### u-errant-0010 -- CMP0225 for ESP-IDF's own ExternalProject
+
+After the ELF's ExternalProject named its prefix, CMake 4.5 still warned
+once per configure, for ESP-IDF's:
+
+    ExternalProject_Add(bootloader) uses the default configure command without
+    a CMAKE_INSTALL_PREFIX.
+      /opt/esp-idf/6.1/esp-idf/components/bootloader/project_include.cmake:127
+
+That call is ESP-IDF's, and a `cmake_policy(SET CMP0225 NEW)` in the
+project does not reach it: CMake runs a function with the policies in
+force where it was defined, and ESP-IDF's `project()` and
+`idf_build_process()` are defined in project.cmake after its own
+`cmake_minimum_required(VERSION 3.22)`, which leaves CMP0225 unset. What
+does reach it is `CMAKE_POLICY_DEFAULT_CMP0225`, the default that
+`cmake_minimum_required()` gives a policy newer than its version. So
+`m5tab5/CMakeLists.txt`, `m5tab5/elf/CMakeLists.txt` set it to NEW after their own `cmake_minimum_required()` and
+before project.cmake. NEW passes `CMAKE_INSTALL_PREFIX=<INSTALL_DIR>` to
+the bootloader's configure; its install step is empty, so nothing else
+changes. Older CMake ignores the variable.
+
+*Checked*, on ESP-IDF 6.1.1 with CMake 4.4 (the newest the session can
+install; it has no CMP0225), by the same route with CMP0168: a
+`cmake_policy(SET … NEW)` before `project()` leaves it unset at the
+bootloader's ExternalProject call, and `CMAKE_POLICY_DEFAULT_CMP0168` set
+before project.cmake makes it NEW there. Then the change itself: every
+project configures with CMake 3.28 and 4.4 without warnings, and the
+firmware builds as before. *Not checked:* CMake 4.5; a board.
+>>>>>>> 81e9347c2e3c7c0a4920798e34714488f64c15fb
