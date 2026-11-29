@@ -30,6 +30,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "feckless_net.h"
+#include "feckless_shim_import.h"   /* u-errant-0013 */
 #include "feckless_abi.h"
 #include "feckless_box_calls.h"
 #include "feckless_umode_idf.h"
@@ -84,6 +85,12 @@ void app_main(void)
         .nvs_ns                = "defeatist",
     };
     feckless_net_start(&net);
+    /* u-errant-0013: the owner's own saved Wi-Fi from an alternate launcher
+     * (M5Launcher) sharing the board, once, before the radio -- into the
+     * same "defeatist" list the map reads (feckless-libs'
+     * feckless_shim_import). Does nothing unless such a launcher booted
+     * this and no network is saved yet. */
+    if (err == ESP_OK) (void)feckless_shim_import_launcher_wifi("defeatist");
     usbhost_start();
 
     /* u-errant-0005: the panel, gfx and touch up here too, on core 0, as a

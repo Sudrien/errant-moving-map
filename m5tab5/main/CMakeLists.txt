@@ -9,6 +9,7 @@ if(NOT _errant_elf)
     idf_component_register(
         SRCS "standalone.c"
         PRIV_REQUIRES feckless_abi feckless_abi_storage feckless_abi_network nvs_flash
+                      feckless_shim_import   # u-errant-0013: import saved Wi-Fi from an alternate launcher
                       feckless_drivers feckless_storage_handler
                       feckless_graphics_handler   # u-errant-0005: the panel, up before the box
                       feckless_umode feckless_box_calls esp_timer   # u-errant-0005: the box

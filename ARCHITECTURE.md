@@ -1851,3 +1851,26 @@ What to look for: tiles still drawn at about the same times, no panic,
 and `feckless_umode`'s window lines with the longest well under 300 ms
 while tiles draw. If one stays long, its "ending at a call to ... from
 0x..." pc names the stretch that still needs a pause.
+
+### u-errant-0013 -- import saved Wi-Fi from an alternate launcher
+
+The map reads Defeatist's saved-network list ("defeatist", 0046) but had no
+way to fill it when an alternate launcher (M5Launcher) is what is installed
+alongside. feckless-libs' `feckless_shim_import` (u-feckless-0089), the
+import lifted out of Defeatist, now runs on the map's shim too:
+`standalone.c` calls `feckless_shim_import_launcher_wifi("defeatist")` right
+after `feckless_net_start()` and before the radio, guarded by NVS having
+come up. It does nothing unless such a launcher booted the map from a table
+slot and no network is saved yet, then reads that launcher's config.conf,
+recovers its key from its own image and saves the owner's passphrases to
+the shared list. Into "defeatist" on purpose, as everything the map saves
+and reads is, so a network imported here is known to Defeatist too.
+
+The manifest pins `feckless_shim_import` and, because it requires it by
+name, `feckless_launcher` (as u-errant-0006 does for feckless_nvs_handler);
+`espressif/cjson` was already pinned. `idf.py update-dependencies` moves the
+lock.
+
+*Checked:* the call's placement (NVS up, card mounted, before the radio)
+and the manifest pins. *Not checked:* an ESP-IDF build (needs the pins
+resolved); a board.
