@@ -1874,3 +1874,15 @@ lock.
 *Checked:* the call's placement (NVS up, card mounted, before the radio)
 and the manifest pins. *Not checked:* an ESP-IDF build (needs the pins
 resolved); a board.
+
+### u-errant-0014 -- the saved networks move to the app-neutral store
+
+The map read the fleet's shared network list under the "defeatist"
+namespace (0046). `standalone.c` now passes `nvs_ns = NULL` (feckless-libs'
+shared `WIFISTORE_NS`, u-feckless-0090) and `migrate_from_ns = "defeatist"`,
+so the list is the app-neutral store and the old "defeatist" one is moved in
+once. A network joined in any firmware on the board is still known here; the
+import added in u-errant-0013 saves into the same shared store.
+
+*Checked:* the struct passes NULL + the old namespace. *Not checked:* an
+ESP-IDF build; a board.

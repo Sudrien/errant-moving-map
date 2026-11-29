@@ -76,13 +76,17 @@ void app_main(void)
         .powered        = usbhost_powered,
     };
     ESP_ERROR_CHECK(storage_init(&usb));
-    /* 0046: Defeatist's list of saved networks, which the map has always
-     * read ("defeatist"), so a network joined in either is known here. */
+    /* 0046/u-errant-0014: the shared saved-network list. It was under
+     * "defeatist" (the map read the same list every app did); it is the
+     * app-neutral store now (feckless-libs' u-feckless-0090), and the old
+     * "defeatist" list is moved into it once. A network joined in any
+     * firmware on the board is still known here. */
     const feckless_net_start_t net = {
         .exp2                  = tab5io_exp2(),
         .usb_register_class    = usbhost_register_class,
         .usb_set_config_select = usbhost_set_config_select,
-        .nvs_ns                = "defeatist",
+        .nvs_ns                = NULL,           /* u-errant-0014: the shared, app-neutral store */
+        .migrate_from_ns       = "defeatist",    /* the map's old "defeatist" list, moved once */
     };
     feckless_net_start(&net);
     /* u-errant-0013: the owner's own saved Wi-Fi from an alternate launcher
