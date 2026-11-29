@@ -1683,8 +1683,6 @@ same fourteen, no other sibling is required and unnamed
 manifest's feckless components available: both of the ELF's checks pass
 (87 imports) and the .bin links, 0x1aa0b0 bytes. *Not checked:* a build
 with the component manager; a board. The lock gains the component.
-<<<<<<< HEAD
-=======
 
 ### u-errant-0007 -- feckless_box_libc out of the firmware's link
 
@@ -1794,4 +1792,26 @@ bootloader's ExternalProject call, and `CMAKE_POLICY_DEFAULT_CMP0168` set
 before project.cmake makes it NEW there. Then the change itself: every
 project configures with CMake 3.28 and 4.4 without warnings, and the
 firmware builds as before. *Not checked:* CMake 4.5; a board.
->>>>>>> 81e9347c2e3c7c0a4920798e34714488f64c15fb
+
+### u-errant-0011 -- CONFIG_ESP_HTTP_CLIENT_SAVE_RESPONSE_HEADERS
+
+The configure stopped:
+
+    CMake Error at managed_components/feckless_abi_network/CMakeLists.txt:88 (message):
+      feckless_abi_network: the network section needs
+        CONFIG_ESP_HTTP_CLIENT_SAVE_RESPONSE_HEADERS=y (esp_http_client_get_response_header)
+
+feckless-libs' u-feckless-0073 (02b8013) makes a boxed app's HTTP client
+the launcher's. The box doesn't call the app's event handler, so the
+app reads response headers through
+`esp_http_client_get_response_header()`, which ESP-IDF has only with this option. The network section's check
+was added with it. Defeatist set it in u-defeatist-0044; this firmware
+didn't. `sdkconfig.defaults` now sets it, with ESP-IDF's default limit
+of 10 kept headers. **`rm sdkconfig`.**
+
+Also: this file carried a merge's conflict markers around u-errant-0007
+to 0010 (an empty side against those entries, from 81e9347). The
+markers are gone; the entries are as they were.
+
+*Checked:* the option name against the section's check. *Not checked:*
+the build, which is the user's; a board.

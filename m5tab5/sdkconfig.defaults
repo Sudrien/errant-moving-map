@@ -98,3 +98,11 @@ CONFIG_BOOTLOADER_REGION_PROTECTION_ENABLE=n
 # section, whose feckless_https_start() is httpd_ssl_start(): without this
 # the section warns at configure and the .bin does not link.
 CONFIG_ESP_HTTPS_SERVER_ENABLE=y
+
+# u-errant-0011: feckless-libs' network section requires this since u-feckless-0073
+# (a boxed app's HTTP client is the launcher's, and the box hands it
+# response headers through esp_http_client_get_response_header(), which
+# exists only with this). Without it feckless_abi_network stops the
+# configure. Defeatist's u-defeatist-0044 sets the same, with its limit
+# raised for ICY stations; the default of 10 headers is kept here. rm sdkconfig.
+CONFIG_ESP_HTTP_CLIENT_SAVE_RESPONSE_HEADERS=y
