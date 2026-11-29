@@ -181,6 +181,14 @@ static maparchive_t s_arc[MAPSET_MAX];
 static ffread_t    *s_file[MAPSET_MAX];
 static mapset_t     s_set;
 static maprender_t  s_render;
+
+/* u-errant-0012: maptile.c's pause in a long draw. In a box vTaskDelay is
+ * a host call, so the window ends and the core's tick (and the interrupt
+ * watchdog's check of it) gets in; a delay of 0 only yields. */
+void maprender_breathe(void)
+{
+    vTaskDelay(0);
+}
 static mapview_t    s_view;
 static tilesrc_t    s_src = { .local = &s_set };
 /* Everything in s_view, between the render task and this loop. The

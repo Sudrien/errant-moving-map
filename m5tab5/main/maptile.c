@@ -158,6 +158,21 @@ void maprender_free(maprender_t *r)
     memset(r, 0, sizeof(*r));
 }
 
+/* u-errant-0012: a pause in a long draw. In a box, a stretch of drawing
+ * with no host call holds interrupts off on its core (u-feckless-0017),
+ * and a tile of 600 ms or more starves the tick the interrupt watchdog
+ * checks: "Interrupt wdt timeout on CPU1". errant.c's maprender_breathe()
+ * is a host call; on the host tests this one, which does nothing. */
+__attribute__((weak)) void maprender_breathe(void) {}
+
+#define BREATHE_PARTS   128             /* parts drawn between pauses */
+static unsigned s_parts;                /* shared by threads; a race costs a pause */
+
+static void breathe_every(void)
+{
+    if (++s_parts % BREATHE_PARTS == 0) maprender_breathe();
+}
+
 /* The layer the current decode pass draws; rl_layer() in the original. */
 typedef struct {
     rs_t       *rs;
@@ -189,6 +204,7 @@ static int pass_part(void *ctx, const mvt_part_t *part)
         const float fy = (float)(part->pts[1] - r->src_y0) / (float)r->src_span;
         maplabel_add(p->labels, fx, fy, part->style, part->name, part->name_len);
     }
+    breathe_every();
     return rs_part(p->rs, part);
 }
 
@@ -261,6 +277,7 @@ tile_state_t maprender_payload(maprender_t *r, uint32_t got, tile_id_t id,
     const uint32_t qy = (uint32_t)id.y & ((1u << split) - 1u);
     const uint32_t mlen = inflate_tile(r, got);
     if (mlen == 0) return TILE_ERROR;
+    maprender_breathe();
 
     rs_t rs;
     memset(&rs, 0, sizeof(rs));
@@ -296,7 +313,9 @@ tile_state_t maprender_payload(maprender_t *r, uint32_t got, tile_id_t id,
         d.name_key = r->labels && (strcmp(pass.want, "pois") == 0 ||
                                    strcmp(pass.want, "places") == 0) ? "name" : NULL;
         mvt_decode(&d, r->mvt, mlen);
+        maprender_breathe();
         rs_flush(&rs);
+        maprender_breathe();
     }
     return TILE_READY;
 }
@@ -317,6 +336,7 @@ static int points_layer(void *ctx, const mvt_layer_t *l)
 static int points_part(void *ctx, const mvt_part_t *part)
 {
     const points_t *p = ctx;
+    breathe_every();
     return p->part(p->ctx, part);
 }
 

@@ -1815,3 +1815,39 @@ markers are gone; the entries are as they were.
 
 *Checked:* the option name against the section's check. *Not checked:*
 the build, which is the user's; a board.
+
+### u-errant-0012 -- a long tile draw pauses for its core's tick
+
+*On a Tab5* (b655f09, boxed), a few tiles in:
+
+    W feckless_umode: 3 windows of 30 ms or more without a host call; the longest 646 ms on core 1, ending at a call to xQueueSemaphoreTake ...
+    errant: tile 14/4392/6060 in 782 ms from card: drawn (28758 -> 40758 bytes)
+    errant: tile 14/4393/6060 in 666 ms from card: drawn ...
+    Guru Meditation Error: Core  1 panic'ed (Interrupt wdt timeout on CPU1).
+    MEPC: feckless_umode_trap_entry (umode.S:759)
+
+A window (drawing with no host call) holds interrupts off on its core
+(u-feckless-0017), so core 1's tick doesn't run. The interrupt watchdog
+checks core 1's tick from core 0 at ESP-IDF's 300 ms timeout, so a
+window of about 300 to 600 ms panics, depending on where the feed fell.
+646 ms got through once, and the next tile's window didn't. A z14 tile
+was all one window: inflate, then each layer's decode and raster pass.
+Defeatist met the same panic with software JPEG (feckless-libs'
+box_image.c).
+
+`maptile.c` now calls `maprender_breathe()` after the inflate, after
+each layer's decode and its flush, and every 128 parts drawn (in
+`maprender_points()` too). It is weak and empty there, for the host
+tests. `errant.c`'s is `vTaskDelay(0)`, which in a box is a host call:
+the window ends, the tick and anything else pending on core 1 run, and
+drawing goes on. A delay of 0 only yields, so a tile costs a few
+dozen host calls more. The watchdog's timeout is not raised. It still
+catches a real hang, and on this board a long window starves more than
+the watchdog.
+
+*Checked:* `make -C m5tab5/test`, every test passing (maptiletest 101
+checks, with the empty hook). *Not checked:* an ESP-IDF build; a board.
+What to look for: tiles still drawn at about the same times, no panic,
+and `feckless_umode`'s window lines with the longest well under 300 ms
+while tiles draw. If one stays long, its "ending at a call to ... from
+0x..." pc names the stretch that still needs a pause.

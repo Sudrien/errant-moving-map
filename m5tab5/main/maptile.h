@@ -109,6 +109,11 @@ int  maprender_resize(maprender_t *r, int size);
 tile_state_t maprender_tile(maprender_t *r, maparchive_t *a, tile_id_t id,
                             uint16_t *px, int split);
 
+/* u-errant-0012: called between a draw's passes and every 128 parts; the
+ * firmware's is a host call, so no stretch of drawing in a box is long
+ * enough to starve its core's tick. Weak and empty in maptile.c. */
+void maprender_breathe(void);
+
 /*
  * maprender_tile() in its two halves, for a payload that does not come
  * straight from an archive -- the tile cache, the network.
