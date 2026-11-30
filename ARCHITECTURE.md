@@ -1901,3 +1901,19 @@ warning at boot when it is off, which is how this surfaced.) **rm sdkconfig.**
 
 *Checked:* the option name against usbhost.c's `#ifdef`. *Not checked:* an
 ESP-IDF build; an RTL8152 on a board.
+
+### u-errant-0016 -- external USB hub support
+
+The map's sdkconfig never enabled external USB hub support, so plugging a hub
+(or a composite adapter that presents an internal hub) gave `HUB: External
+Hubs support disabled, Hub device was not initialized` and the device behind
+it never came up. defeatist, avoidant, jinxed, spurious and mahjong all set
+this; the map now does too.
+
+    CONFIG_USB_HOST_HUBS_SUPPORTED=y
+    CONFIG_USB_HOST_HUB_MULTI_LEVEL=y
+
+**rm sdkconfig.**
+
+*Checked:* the option names against the fleet's sdkconfigs. *Not checked:* an
+ESP-IDF build; a hub on a board.

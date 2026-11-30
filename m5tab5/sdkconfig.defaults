@@ -84,6 +84,12 @@ CONFIG_UAC_FREQ_NUM_MAX=8
 # configuration and the ECM driver ignores it; a component cannot set this,
 # so the map (which does USB Ethernet) sets it here. rm sdkconfig.
 CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK=y
+# u-errant-0016: external USB hub support, so a hub (or a composite adapter
+# that presents one) works instead of "External Hubs support disabled, Hub
+# device was not initialized". The rest of the fleet sets these; the map did
+# not. rm sdkconfig.
+CONFIG_USB_HOST_HUBS_SUPPORTED=y
+CONFIG_USB_HOST_HUB_MULTI_LEVEL=y
 # 0043: the ABI's network section holds both sides to one configuration
 # where an app lays out a struct the launcher reads (feckless-libs' 6004);
 # this is the one value here that was not already IDF's default. The
