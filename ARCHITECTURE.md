@@ -1886,3 +1886,18 @@ import added in u-errant-0013 saves into the same shared store.
 
 *Checked:* the struct passes NULL + the old namespace. *Not checked:* an
 ESP-IDF build; a board.
+
+### u-errant-0015 -- enable USB configuration selection (RTL8152 Ethernet)
+
+The map does USB Ethernet, but its sdkconfig never set
+`CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK`, so `usbhost`'s enumeration
+filter was compiled out and `usbhost_set_config_select()` did nothing. A
+Realtek RTL8152/8153 dongle stayed in configuration 1 (its vendor protocol)
+instead of being moved to its CDC-ECM configuration (feckless_net ->
+ethcfg.h), and the ECM driver reported `No ECM interface found ... ignore
+it` -- the dongle never got an IP. defeatist, avoidant and jinxed already
+set this; the map now does too. (feckless-libs' u-feckless-0094 logs a
+warning at boot when it is off, which is how this surfaced.) **rm sdkconfig.**
+
+*Checked:* the option name against usbhost.c's `#ifdef`. *Not checked:* an
+ESP-IDF build; an RTL8152 on a board.

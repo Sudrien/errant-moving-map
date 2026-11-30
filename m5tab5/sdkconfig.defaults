@@ -78,6 +78,12 @@ CONFIG_MBEDTLS_HARDWARE_ECDSA_VERIFY=n
 CONFIG_ELF_LOADER_LOAD_PSRAM=y
 CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n
 CONFIG_UAC_FREQ_NUM_MAX=8
+# u-errant-0015: the USB host's enumeration filter, which usbhost.c uses to
+# put a Realtek RTL8152/8153 Ethernet dongle into its CDC-ECM configuration
+# (feckless_net -> ethcfg.h). Without it the dongle stays in its vendor
+# configuration and the ECM driver ignores it; a component cannot set this,
+# so the map (which does USB Ethernet) sets it here. rm sdkconfig.
+CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK=y
 # 0043: the ABI's network section holds both sides to one configuration
 # where an app lays out a struct the launcher reads (feckless-libs' 6004);
 # this is the one value here that was not already IDF's default. The
