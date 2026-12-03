@@ -25,10 +25,13 @@
  * network is still started, as a launcher starts it, though a box cannot
  * ask for it yet (absent.c).
  */
+#include <stddef.h>
 #include <stdint.h>
 
+#include "driver/i2c_master.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_sleep.h"                 /* 0048 */
 #include "feckless_net.h"
 #include "feckless_shim_import.h"   /* u-errant-0013 */
 #include "feckless_abi.h"
@@ -37,6 +40,8 @@
 #include "feckless_umode_idf.h"
 #include "feckless_umode_load.h"
 #include "gfx.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "lcd.h"
 #include "nvs_flash.h"
 #include "storage.h"
@@ -57,6 +62,46 @@ extern const uint8_t elf_end[]   asm("_binary_errant_map_app_elf_end");
 #define BOX_MAX         (24u << 20)
 #define BOX_STACK       (64 * 1024)         /* app_main's, in the box */
 #define BOX_CORE        (1)                 /* not the drivers' (feckless_umode_load.h) */
+
+/* 0048: the power-off pulse, for a map that ends asking for one (a flat
+ * pack). Jinxed's power_off() (Defeatist's power_off_now(), M5Unified's
+ * toggle): P4 of the expander at 0x44, ten writes 50 ms apart. On battery
+ * the PMS150 cuts the rail somewhere in the loop; on external power it
+ * holds it, and deep sleep takes the SoC dark instead. */
+#define PWROFF_BIT      (1u << 4)
+#define PWROFF_I2C_MS   (1000)
+
+static void power_off(void)
+{
+    ESP_LOGW("standalone", "powering off, as the map asked");
+    lcd_backlight_set(0);
+    i2c_master_dev_handle_t exp2 = tab5io_exp2();
+    if (exp2) {
+        const uint8_t setup[][2] = {
+            { PI4IOE_REG_IO_DIR,     1 },     /* output        */
+            { PI4IOE_REG_OUT_HIGH_Z, 0 },     /* out of high-Z */
+        };
+        for (size_t i = 0; i < sizeof setup / sizeof setup[0]; i++) {
+            uint8_t reg = setup[i][0], val = 0;
+            if (i2c_master_transmit_receive(exp2, &reg, 1, &val, 1, PWROFF_I2C_MS) != ESP_OK) continue;
+            val = setup[i][1] ? (uint8_t)(val | PWROFF_BIT) : (uint8_t)(val & (uint8_t)~PWROFF_BIT);
+            const uint8_t w[2] = { reg, val };
+            (void)i2c_master_transmit(exp2, w, sizeof w, PWROFF_I2C_MS);
+        }
+        uint8_t reg = PI4IOE_REG_OUT_SET, out = 0;
+        if (i2c_master_transmit_receive(exp2, &reg, 1, &out, 1, PWROFF_I2C_MS) == ESP_OK) {
+            for (int i = 0; i < 10; i++) {
+                const uint8_t v = (i & 1) ? (uint8_t)(out | PWROFF_BIT) : (uint8_t)(out & (uint8_t)~PWROFF_BIT);
+                const uint8_t w[2] = { PI4IOE_REG_OUT_SET, v };
+                (void)i2c_master_transmit(exp2, w, sizeof w, PWROFF_I2C_MS);
+                vTaskDelay(pdMS_TO_TICKS(50));
+            }
+        }
+    } else {
+        ESP_LOGE("standalone", "power off: expander 0x44 not up");
+    }
+    esp_deep_sleep_start();
+}
 
 void app_main(void)
 {
@@ -142,4 +187,6 @@ void app_main(void)
     const feckless_box_wish_t wish = feckless_box_calls_wish();
     feckless_box_calls_end();
     if (wish == FECKLESS_BOX_WISH_LAUNCHER) feckless_launcher_exit();
+    /* 0048: a flat pack; the map has said so on the panel. */
+    if (wish == FECKLESS_BOX_WISH_POWER_OFF) power_off();
 }

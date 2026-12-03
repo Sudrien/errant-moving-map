@@ -1464,6 +1464,32 @@ compiled with ESP-IDF 6.1.1's compiler and component flags against
 feckless-libs 9023's headers. *Not checked:* `idf.py build` (v0.13.0 is
 not tagged yet); a board.
 
+
+### 0048 -- a power off on a flat pack
+
+The map reads the fuel gauge now -- `battery_init(tab5io_bus())` and
+`battery_start()` after the accelerometer, both answered by the box
+(feckless-libs' core exports) -- and `lowbatt_step()` in the main loop
+copies Defeatist's guard: once a second, on the pack (a level read, not
+on external power, not charging) and under 6300 mV, held for 30 s without
+a break, it logs, says **Battery flat** on the panel, writes the last
+position if the fix is fine (`lastfix_keep()`'s write, split out as
+`lastfix_write()`, so the next boot starts where the map stopped and not
+up to ten minutes back), waits 4 s for the words to be read, and ends
+asking for a power off: `feckless_box_end_wish(1)` and `esp_restart()`,
+the box's end. The hold rides out the dips a radio's transmit pulls; a
+reading back over the line starts it again. Without a gauge the map runs
+as it did.
+
+The power off is the launcher's. Avoidant's 0059 already takes the wish.
+`standalone.c` now does too: after the map ends asking for one, the
+0x44 expander's P4 pulse -- ten writes 50 ms apart, Jinxed's
+`power_off()` -- then deep sleep, for when external power holds the rail.
+
+*Checked:* errant.c and standalone.c compiled with ESP-IDF 6.1.1's
+compiler and component flags against feckless-libs v0.13.0's headers.
+*Not checked:* `idf.py build`; a board, on a flat pack or otherwise.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

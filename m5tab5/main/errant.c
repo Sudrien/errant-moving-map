@@ -41,6 +41,7 @@
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_system.h"         /* 0048: esp_restart, the box's end */
 #include "esp_timer.h"
 #include "ff.h"
 #include "freertos/FreeRTOS.h"
@@ -51,6 +52,7 @@
 #include "lcd.h"
 #include "storage.h"
 #include "rtc8130.h"
+#include "battery.h"         /* 0048 */
 #include "tab5io.h"
 #include "touch.h"
 #include "usbhost.h"
@@ -679,12 +681,8 @@ static bool lastfix_read(double *lat, double *lon)
     return lastfix_decode(b, n, lat, lon);
 }
 
-static void lastfix_keep(const gnss_fix_t *fix)
+static void lastfix_write(const gnss_fix_t *fix)
 {
-    static int64_t last;
-    const int64_t now = esp_timer_get_time();
-    if (!gnss_fine(fix) || (last && now - last < LASTFIX_EVERY_US)) return;
-    last = now;
     uint8_t b[LASTFIX_BYTES];
     lastfix_encode(fix->lat, fix->lon, utc_now(fix), b);
     FILE *f = fopen(LASTFIX_PATH, "wb");
@@ -697,6 +695,61 @@ static void lastfix_keep(const gnss_fix_t *fix)
     /* Every time: FatFs resets a file's attributes when it is opened for
      * writing over. */
     storage_mark_hidden(LASTFIX_PATH);
+}
+
+static void lastfix_keep(const gnss_fix_t *fix)
+{
+    static int64_t last;
+    const int64_t now = esp_timer_get_time();
+    if (!gnss_fine(fix) || (last && now - last < LASTFIX_EVERY_US)) return;
+    last = now;
+    lastfix_write(fix);
+}
+
+/* ---- 0048: a power off on a flat pack ----
+ *
+ * Defeatist's guard (player.c, LOWBATT_*): on the pack -- not on external
+ * power, not charging, a level read -- and under LOWBATT_MV for
+ * LOWBATT_HOLD_MS without a break, the map says so, keeps where it is,
+ * and ends asking for a power off. The hold rides out the dips a radio's
+ * transmit pulls; 6.3 V on the two-cell pack is about where the PMS150
+ * would cut it anyway, without the card closed. The box's power off is
+ * the launcher's (standalone.c here, or Avoidant's). */
+#define LOWBATT_MV       (6300)
+#define LOWBATT_HOLD_MS  (30000)
+#define LOWBATT_NOTICE_MS (4000)
+#define LOWBATT_EVERY_US (1000000LL)
+
+static bool s_batt;
+
+void feckless_box_end_wish(uint32_t wish);     /* the box section's */
+#define BOX_WISH_POWER_OFF (1)                 /* feckless_box_calls.h's FECKLESS_BOX_WISH_POWER_OFF */
+
+static void lowbatt_step(const gnss_fix_t *fix)
+{
+    static int64_t last, low_since;
+    if (!s_batt) return;
+    const int64_t now = esp_timer_get_time();
+    if (last && now - last < LOWBATT_EVERY_US) return;
+    last = now;
+    const int mv = battery_mv();
+    const bool on_pack = mv > 0 && !battery_external() && !battery_charging() && battery_pct() >= 0;
+    if (!on_pack || mv >= LOWBATT_MV) {
+        low_since = 0;
+        return;
+    }
+    if (!low_since) {
+        low_since = now;
+        ESP_LOGW(TAG, "battery low: %d mV, %d%%", mv, battery_pct());
+        return;
+    }
+    if (now - low_since < (int64_t)LOWBATT_HOLD_MS * 1000) return;
+    ESP_LOGW(TAG, "battery flat: %d mV for %d s; powering off", mv, LOWBATT_HOLD_MS / 1000);
+    draw_message("Battery flat", "Powering off. Charge the Tab5 to go on.");
+    if (gnss_fine(fix)) lastfix_write(fix);
+    vTaskDelay(pdMS_TO_TICKS(LOWBATT_NOTICE_MS));
+    feckless_box_end_wish(BOX_WISH_POWER_OFF);
+    esp_restart();
 }
 
 /* ---- AssistNow Autonomous (0028) ---- */
@@ -2557,6 +2610,10 @@ void app_main(void)
         extern const uint8_t bmi270_end[]   asm("_binary_bmi270_config_bin_end");
         s_imu = imu_begin(tab5io_bus(), bmi270_start, (size_t)(bmi270_end - bmi270_start));
     }
+    /* The fuel gauge (0048), for the power off on a flat pack. Without
+     * it the map runs as it did. */
+    s_batt = battery_init(tab5io_bus()) == ESP_OK && battery_start() == ESP_OK;
+    if (!s_batt) ESP_LOGW(TAG, "battery: no gauge; no power off on a flat pack");
 
     /* The render scratch and the grid's buffers, now rather than after
      * the card and the network, so the world can be drawn into one of
@@ -2738,6 +2795,7 @@ void app_main(void)
         motion_step(&fix);
         trust_step(&fix);
         lastfix_keep(&fix);
+        lowbatt_step(&fix);   /* 0048 */
         ttff_report(&fix);
         aop_keep(&fix);
 
