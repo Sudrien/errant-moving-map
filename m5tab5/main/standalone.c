@@ -33,6 +33,7 @@
 #include "feckless_shim_import.h"   /* u-errant-0013 */
 #include "feckless_abi.h"
 #include "feckless_box_calls.h"
+#include "feckless_launcher.h"      /* 0047 */
 #include "feckless_umode_idf.h"
 #include "feckless_umode_load.h"
 #include "gfx.h"
@@ -135,5 +136,10 @@ void app_main(void)
              end.reason == FECKLESS_UMODE_END_FAULT ? feckless_umode_cause_name(end.mcause) : "-",
              (unsigned)end.pc);
     feckless_umode_unload(app);
+    /* 0047: "Exit to launcher" ends the map asking for the launcher; this
+     * firmware is in a launcher's slot then (the button shows only where
+     * one is), and goes back to it. */
+    const feckless_box_wish_t wish = feckless_box_calls_wish();
     feckless_box_calls_end();
+    if (wish == FECKLESS_BOX_WISH_LAUNCHER) feckless_launcher_exit();
 }

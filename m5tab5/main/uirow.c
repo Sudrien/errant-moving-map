@@ -77,7 +77,8 @@ int ui_panel_at(int px, int py, int sw, int sh)
     ui_panel_rect(sw, sh, &r);
     if (px < r.x || px >= r.x + r.w || py < r.y || py >= r.y + r.h) return UI_PANEL_OUTSIDE;
     if (py > r.y + r.h - UI_SP_FOOT_H)
-        return px < r.x + UI_SP_CLOSE_W ? UI_PANEL_CLOSE : UI_PANEL_NOTHING;
+        return px < r.x + UI_SP_CLOSE_W ? UI_PANEL_CLOSE
+             : px >= r.x + r.w - UI_SP_EXIT_W ? UI_PANEL_EXIT : UI_PANEL_NOTHING;
     if (py < r.y + UI_SP_HEAD_H) return UI_PANEL_NOTHING;
     const int row = (py - (r.y + UI_SP_HEAD_H)) / UI_SP_ROW_H;
     return row < UI_SET_COUNT ? row : UI_PANEL_NOTHING;

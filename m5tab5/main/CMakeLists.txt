@@ -13,6 +13,7 @@ if(NOT _errant_elf)
                       feckless_drivers feckless_storage_handler
                       feckless_graphics_handler   # u-errant-0005: the panel, up before the box
                       feckless_umode feckless_box_calls esp_timer   # u-errant-0005: the box
+                      feckless_launcher   # 0047: the way back, when the map asks
     )
     if(NOT CMAKE_BUILD_EARLY_EXPANSION)
         include(ExternalProject)
@@ -129,6 +130,7 @@ idf_component_register(
     REQUIRES mapcore feckless_drivers feckless_graphics_handler feckless_storage_handler feckless_network_handler
              feckless_abi feckless_abi_storage feckless_abi_network   # 0043
              feckless_box_libc           # u-errant-0005: linked into the ELF
+             feckless_launcher           # 0047: the settings' way back; linked into the ELF
              esp_driver_uart esp_driver_gpio esp_driver_i2c esp_timer fatfs esp_app_format esp_http_client mbedtls nvs_flash
              esp_http_server lwip app_update spi_flash ${ERRANT_JSON}
 )

@@ -70,7 +70,8 @@ project(errant_map)
 # (0044: a bare "cjson" has no target, and the ELF's link stopped at
 # "No rule to make target '__idf_cjson/fast'"). Whichever it is, it is
 # the component whose name ends so, as Lothesome finds esp-dsp.
-set(ELF_COMPONENTS mapcore)
+set(ELF_COMPONENTS mapcore
+    feckless_launcher)   # 0047: the settings' way back (feckless 9023)
 idf_build_get_property(_comps BUILD_COMPONENTS)
 foreach(_c IN LISTS _comps)
     if(_c MATCHES "(^|__)c?json$")

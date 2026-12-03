@@ -1440,6 +1440,30 @@ feckless_net_started added), the .bin 0x1ee220. Needs a launcher with
 has not started the network, and has none. Not on a Tab5.
 
 
+### 0047 -- the way back to the launcher
+
+The settings panel's footer has **to launcher** at its right end, drawn and
+taken only where `feckless_launcher_present()` says a launcher is above; a
+tap calls `feckless_launcher_exit()`. In the boxed ELF both are the box's
+(feckless-libs 9023): present is the launcher's answer from its own
+partition table -- true under Avoidant, false for this firmware's .bin
+flashed alone, true for it installed in a launcher's slot -- and exit ends
+the map asking for the launcher. Avoidant's menu comes back of itself;
+`standalone.c` reads the wish and calls its own `feckless_launcher_exit()`.
+`launcher_present()` (M5Launcher's saved networks, launcher_import.c) is
+another question and is untouched.
+
+`uirow.c`'s `ui_panel_at()` returns `UI_PANEL_EXIT` for the footer's
+right `UI_SP_EXIT_W`; `test/uirowtest.c` checks it and that it is clear of
+close. `feckless_launcher`, already in the manifest for the shim's import,
+joins the ELF's components and both builds; every feckless pin moves to
+v0.13.0, the first with 9023.
+
+*Checked:* `test/uirowtest.c` (114 checks); errant.c and standalone.c
+compiled with ESP-IDF 6.1.1's compiler and component flags against
+feckless-libs 9023's headers. *Not checked:* `idf.py build` (v0.13.0 is
+not tagged yet); a board.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

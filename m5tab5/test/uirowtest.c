@@ -96,7 +96,9 @@ int main(void)
             CHECK(ui_panel_at(p.x + p.w / 2, y, SW, SH) == i, "row %d", i);
         }
         CHECK(ui_panel_at(p.x + 20, p.y + p.h - 20, SW, SH) == UI_PANEL_CLOSE, "close");
-        CHECK(ui_panel_at(p.x + p.w - 20, p.y + p.h - 20, SW, SH) == UI_PANEL_NOTHING, "the footer's right");
+        CHECK(ui_panel_at(p.x + p.w / 2, p.y + p.h - 20, SW, SH) == UI_PANEL_NOTHING, "the footer's middle");
+        CHECK(ui_panel_at(p.x + p.w - 20, p.y + p.h - 20, SW, SH) == UI_PANEL_EXIT, "the footer's right: exit (0047)");
+        CHECK(UI_SP_CLOSE_W + UI_SP_EXIT_W < p.w, "close and exit apart");
         /* On a short screen it is held to the screen less 40. */
         ui_panel_rect(SW, 200, &p);
         CHECK(p.h == 160, "short screen %d", p.h);

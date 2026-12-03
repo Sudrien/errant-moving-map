@@ -79,6 +79,9 @@ enum { UI_SET_THEME = 0, UI_SET_BRIGHT, UI_SET_LABELS, UI_SET_WIFILOC, UI_SET_WI
 /* The close button in the footer. src: original drawSetPanel(): 150 x 44
  * at 14 in; its touch reaches 170 across, as setPanelTouch(). */
 #define UI_SP_CLOSE_W   (170)
+/* 0047: "to launcher", the footer's right end, drawn and taken only where a
+ * launcher is above (feckless_launcher_present()). */
+#define UI_SP_EXIT_W    (260)
 
 /* src: original setPanelRect(): three quarters of the width, centred,
  * no taller than the screen less 40. */
@@ -88,6 +91,7 @@ typedef enum {
     UI_PANEL_OUTSIDE = -3,  /* closes it */
     UI_PANEL_CLOSE   = -2,  /* the close button: closes it */
     UI_PANEL_NOTHING = -1,  /* the heading or the footer's empty part */
+    UI_PANEL_EXIT    = -4,  /* 0047: the footer's right end: back to the launcher */
 } ui_panel_hit_t;
 
 /* A row's index, or one of the above. */

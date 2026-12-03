@@ -60,6 +60,7 @@
 #include "feckless_abi_network.h"
 #include "feckless_abi_storage.h"
 #include "feckless_box.h"          /* u-errant-0002 */
+#include "feckless_launcher.h"     /* 0047: the settings' way back */
 #include "feckless_net.h"
 #include "wifi.h"
 #include "wifistore.h"
@@ -1133,6 +1134,12 @@ static void draw_panel(void)
     }
     box(p.x + 14, p.y + p.h - 56, 150, 44, COL_BTN, COL_BTN_EDGE);
     text_centred(p.x + 89, p.y + p.h - 34, "close", 140, COL_STATUS_FG);
+    /* 0047: the way back, where a launcher is above */
+    if (feckless_launcher_present()) {
+        const int ew = UI_SP_EXIT_W - 24, ex = p.x + p.w - 14 - ew;
+        box(ex, p.y + p.h - 56, ew, 44, COL_BTN, COL_BTN_EDGE);
+        text_centred(ex + ew / 2, p.y + p.h - 34, "to launcher", ew - 10, COL_STATUS_FG);
+    }
 }
 
 /* src: original drawPinPanel()'s and draw_pins()' colours. */
@@ -2165,7 +2172,10 @@ static void ui_touch(const gnss_fix_t *fix)
     if (s_panel) {
         const int hit = ui_panel_at(x, y, W, H);
         if (hit == UI_PANEL_OUTSIDE || hit == UI_PANEL_CLOSE) s_panel = false;
-        else if (hit >= 0) row_tap(hit);
+        else if (hit == UI_PANEL_EXIT && feckless_launcher_present()) {
+            ESP_LOGI(TAG, "exit to the launcher");
+            feckless_launcher_exit();   /* the map ends here */
+        } else if (hit >= 0) row_tap(hit);
         touch_swallow();
         return;
     }
