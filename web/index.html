@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maps for the card · Errant Moving Map</title>
+<meta name="description" content="Cut a country or state out of a Protomaps build, in the browser, as .pmtiles files for Errant Moving Map's microSD card.">
+<!--
+  web/index.html -- the card's maps, cut in the browser (0051).
+
+  The same job as m5tab5/tools/plan_extracts.py and `pmtiles extract`,
+  with nothing to install: read the build's directories over HTTP range
+  requests, pick the tiles a region's outline touches, and write new
+  PMTiles archives -- split under FAT32's 4 GiB, or one file for exFAT --
+  straight to a folder (Chromium's File System Access) or to the
+  browser's private storage and then a download (everything else).
+
+  Everything between "core" and "ui" has no DOM in it and is checked by
+  m5tab5/test/webextracttest.js under Node.
+
+  SPDX-License-Identifier: MIT
+-->
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f1; --fg: #1d1d1b; --mut: #6b6a64; --line: #d9d7cf;
+  --card: #ffffff; --acc: #2463eb; --acc-fg: #fff; --warn: #a15c00; --bad: #b42318;
+  --shape: #2463eb33; --shape-line: #2463eb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615; --fg: #ecebe6; --mut: #9c9a92; --line: #33322f;
+    --card: #1f1f1d; --acc: #6b9bff; --acc-fg: #0b1020; --warn: #f0a640; --bad: #ff7a6e;
+    --shape: #6b9bff33; --shape-line: #6b9bff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+.lede { color: var(--mut); margin: 0 0 20px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px; margin: 0 0 14px; }
+section h2 { font-size: 1rem; margin: 0 0 10px; }
+section h2 .n { display: inline-block; width: 1.5em; color: var(--mut); }
+label { display: block; margin: 8px 0 4px; font-weight: 600; font-size: .9rem; }
+input[type=text], input[type=url], input[type=search], select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font: inherit; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > input, .row > select { flex: 1 1 200px; }
+button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--fg); cursor: pointer; }
+button.primary { background: var(--acc); color: var(--acc-fg); border-color: var(--acc); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.hint { color: var(--mut); font-size: .85rem; margin: 6px 0 0; }
+.warn { color: var(--warn); }
+.bad { color: var(--bad); }
+#results { list-style: none; margin: 6px 0 0; padding: 0; max-height: 220px; overflow: auto;
+  border: 1px solid var(--line); border-radius: 6px; }
+#results:empty { display: none; }
+#results li { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid var(--line); }
+#results li:last-child { border-bottom: 0; }
+#results li:hover, #results li.on { background: var(--shape); }
+#results .code { color: var(--mut); font-size: .85rem; }
+#chosen { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+#chosen svg { flex: 0 0 120px; height: 90px; background: var(--bg); border-radius: 6px; }
+#chosen path { fill: var(--shape); stroke: var(--shape-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+details { margin-top: 10px; }
+summary { cursor: pointer; color: var(--mut); }
+.choices label { font-weight: normal; display: flex; gap: 8px; align-items: baseline; margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .9rem; }
+th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+progress { width: 100%; height: 10px; margin-top: 10px; }
+#status { margin-top: 6px; font-size: .9rem; min-height: 1.4em; }
+.foot { max-width: 760px; margin: 0 auto; padding: 0 16px 32px; color: var(--mut); font-size: .8rem; }
+.foot a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Maps for the card</h1>
+  <p class="lede">Cut a country or state out of a Protomaps build as
+    <code>.pmtiles</code> files for Errant Moving Map's microSD card. It all
+    happens in this page: nothing is uploaded anywhere.</p>
+
+  <section>
+    <h2><span class="n">1</span>Where the tiles come from</h2>
+    <div class="row">
+      <input type="url" id="src" spellcheck="false" autocomplete="off">
+      <button id="newest" type="button">Newest Protomaps daily</button>
+    </div>
+    <p class="hint">Any PMTiles archive that answers range requests and allows
+      requests from this page (CORS). Protomaps ask that their build bucket not
+      be hotlinked for regular use; the default is the
+      <a href="https://source.coop/protomaps/openstreetmap">Source Cooperative mirror</a>.</p>
+    <p id="srcinfo" class="hint"></p>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>Area</h2>
+    <label for="q">Country or state</label>
+    <input type="search" id="q" placeholder="Oregon, US-OR, Portugal, PT …" autocomplete="off">
+    <ul id="results" role="listbox"></ul>
+    <p id="regionsnote" class="hint"></p>
+    <div id="chosen" hidden>
+      <svg id="shape" viewBox="0 0 120 90" preserveAspectRatio="xMidYMid meet"><path/></svg>
+      <div>
+        <div id="chosenname"></div>
+        <div id="chosenbox" class="hint"></div>
+        <label style="font-weight:normal"><input type="checkbox" id="mainland">
+          Mainland only (leave out overseas parts)</label>
+      </div>
+    </div>
+    <details>
+      <summary>Or your own area</summary>
+      <label for="gj">A GeoJSON file (Polygon or MultiPolygon)</label>
+      <input type="file" id="gj" accept=".geojson,.json,application/geo+json,application/json">
+      <label for="bbox">Or a box: west, south, east, north</label>
+      <div class="row">
+        <input type="text" id="bbox" placeholder="-124.6, 42.0, -116.4, 46.3" spellcheck="false">
+        <button id="usebbox" type="button">Use box</button>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span>What to include</h2>
+    <label for="zooms">Zoom levels</label>
+    <select id="zooms">
+      <option value="6">6–14: the map, the soft overview, town and region names (recommended)</option>
+      <option value="12">12–14: the map, the overview and town names</option>
+      <option value="14">14 only: the map</option>
+      <option value="0">0–14: everything</option>
+    </select>
+    <label>The card</label>
+    <div class="choices">
+      <label><input type="radio" name="fs" value="fat32" checked> FAT32: split into files under 4 GB</label>
+      <label><input type="radio" name="fs" value="exfat"> exFAT: one file of any size</label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="plan" class="primary" type="button" disabled>Work out the files</button>
+      <button id="cancel" type="button" hidden>Cancel</button>
+    </div>
+    <progress id="prog" hidden></progress>
+    <div id="status" aria-live="polite"></div>
+  </section>
+
+  <section id="out" hidden>
+    <h2><span class="n">4</span>Save</h2>
+    <table id="files"><thead><tr><th>File</th><th class="num">Tiles</th><th class="num">Size</th><th>Longitude</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:12px">
+      <button id="saveall" class="primary" type="button" hidden>Choose the card (or a folder) and save</button>
+    </div>
+    <p id="savehint" class="hint"></p>
+  </section>
+</main>
+<!-- The commit this was published from: .github/workflows/pages.yml
+     writes it into data-build; anywhere else it reads "local". -->
+<footer class="foot">
+  Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL),
+  through the <a href="https://protomaps.com">Protomaps</a> basemap. Region outlines:
+  <a href="https://www.naturalearthdata.com">Natural Earth</a>, public domain.<br>
+  <a href="https://github.com/Sudrien/errant-moving-map-for-m5tab5">github.com/Sudrien/errant-moving-map-for-m5tab5</a> ·
+  <span id="build" data-build="__BUILD_SHA__">local</span>
+</footer>
+<script>
+'use strict';
+/* ---------- core */
+
+// src: the PMTiles v3 specification: a 127-byte header, and a root
+// directory that fits in the first 16 KiB together with it.
+const HEADER_LEN = 127, ROOT_MAX = 16384;
+const PMT_NONE = 1, PMT_GZIP = 2;
+// src: README.md: FAT32 caps a file at 2^32 bytes; the plan aims under
+// it as plan_extracts.py's TARGET_DEFAULT does.
+const FAT32_BYTES = 4294967295, TARGET_BYTES = 3.2e9;
+// src: Web Mercator's limit, atan(sinh(pi)).
+const MAX_LAT = 85.0511287798;
+// Chosen, not measured: ranges closer than this are read in one request
+// (the gap is fetched and dropped), and no request is longer than CHUNK.
+const GAP = 65536, CHUNK = 8 << 20, PARALLEL = 4;
+// Chosen: a country at z14 is a few million tiles; this many is a few
+// hundred MB of the browser's memory, past which the page says no.
+const MAX_TILES = 25e6;
+// src: plan_extracts.py MAINLAND_NEAR.
+const MAINLAND_NEAR = 2.0;
+
+// ---- tile ids: the PMTiles Hilbert numbering (go-pmtiles ZxyToID)
+function zxyToId(z, x, y) {
+  let acc = (Math.pow(4, z) - 1) / 3;
+  for (let a = z - 1; a >= 0; a--) {
+    const s = 1 << a, rx = (x & s) ? 1 : 0, ry = (y & s) ? 1 : 0;
+    acc += ((3 * rx) ^ ry) * s * s;
+    x &= s - 1; y &= s - 1;
+    if (!ry) {
+      if (rx) { x = s - 1 - x; y = s - 1 - y; }
+      const t = x; x = y; y = t;
+    }
+  }
+  return acc;
+}
+
+function idToZxy(id) {
+  let z = 0, acc = 0;
+  while (acc + Math.pow(4, z) <= id) { acc += Math.pow(4, z); z++; }
+  let t = id - acc, x = 0, y = 0;
+  const n = Math.pow(2, z);
+  for (let s = 1; s < n; s *= 2) {
+    const rx = Math.floor(t / 2) % 2, ry = (t % 2) ^ rx;
+    if (!ry) {
+      if (rx) { x = s - 1 - x; y = s - 1 - y; }
+      const tt = x; x = y; y = tt;
+    }
+    x += s * rx; y += s * ry;
+    t = Math.floor(t / 4);
+  }
+  return [z, x, y];
+}
+
+// ---- bytes
+class Bytes {
+  constructor(n) { this.b = new Uint8Array(n || 1024); this.n = 0; }
+  push(v) {
+    if (this.n === this.b.length) { const nb = new Uint8Array(this.b.length * 2); nb.set(this.b); this.b = nb; }
+    this.b[this.n++] = v;
+  }
+  varint(v) {
+    while (v >= 128) { this.push((v % 128) | 128); v = Math.floor(v / 128); }
+    this.push(v);
+  }
+  bytes() { return this.b.subarray(0, this.n); }
+}
+
+function readVarint(b, p) {
+  let v = 0, m = 1, c;
+  do {
+    if (p.i >= b.length) throw new Error('directory ends inside a number');
+    c = b[p.i++]; v += (c & 0x7f) * m; m *= 128;
+  } while (c & 0x80);
+  return v;
+}
+
+function concat(parts) {
+  let n = 0; for (const p of parts) n += p.length;
+  const out = new Uint8Array(n); let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+async function pipeBytes(u8, ts) {
+  const s = new Blob([u8]).stream().pipeThrough(ts);
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+const gzip = u8 => pipeBytes(u8, new CompressionStream('gzip'));
+const gunzip = u8 => pipeBytes(u8, new DecompressionStream('gzip'));
+function decompress(u8, c) {
+  if (c === PMT_NONE) return Promise.resolve(u8);
+  if (c === PMT_GZIP) return gunzip(u8);
+  throw new Error('this archive uses compression ' + c + '; only gzip and none are read');
+}
+
+// ---- directories: parallel arrays, entries sorted by tile id
+function parseDir(u8) {
+  const p = { i: 0 }, n = readVarint(u8, p);
+  const ids = new Float64Array(n), runs = new Float64Array(n),
+        lens = new Float64Array(n), offs = new Float64Array(n);
+  let last = 0;
+  for (let i = 0; i < n; i++) { last += readVarint(u8, p); ids[i] = last; }
+  for (let i = 0; i < n; i++) runs[i] = readVarint(u8, p);
+  for (let i = 0; i < n; i++) lens[i] = readVarint(u8, p);
+  for (let i = 0; i < n; i++) {
+    const v = readVarint(u8, p);
+    offs[i] = (v === 0 && i > 0) ? offs[i - 1] + lens[i - 1] : v - 1;
+  }
+  return { ids, runs, lens, offs };
+}
+
+function serializeDir(d, a, b) {
+  const out = new Bytes(16 + (b - a) * 6);
+  out.varint(b - a);
+  let last = 0;
+  for (let i = a; i < b; i++) { out.varint(d.ids[i] - last); last = d.ids[i]; }
+  for (let i = a; i < b; i++) out.varint(d.runs[i]);
+  for (let i = a; i < b; i++) out.varint(d.lens[i]);
+  for (let i = a; i < b; i++) {
+    if (i > a && d.offs[i] === d.offs[i - 1] + d.lens[i - 1]) out.varint(0);
+    else out.varint(d.offs[i] + 1);
+  }
+  return out.bytes();
+}
+
+// go-pmtiles optimizeDirectories: the root alone if it fits the first
+// 16 KiB, else leaves of leafSize entries, grown by 1.2 until the root
+// of leaf pointers fits. leafMin is for tests.
+async function buildDirs(d, compress, leafMin) {
+  const n = d.ids.length, room = ROOT_MAX - HEADER_LEN;
+  if (!leafMin) {
+    const root = await compress(serializeDir(d, 0, n));
+    if (root.length <= room) return { root, leaves: new Uint8Array(0) };
+  }
+  let leafSize = Math.max(leafMin || 4096, n / 3500);
+  for (;;) {
+    const size = Math.floor(leafSize), parts = [], r = { ids: [], runs: [], lens: [], offs: [] };
+    let off = 0;
+    for (let i = 0; i < n; i += size) {
+      const leaf = await compress(serializeDir(d, i, Math.min(n, i + size)));
+      r.ids.push(d.ids[i]); r.runs.push(0); r.lens.push(leaf.length); r.offs.push(off);
+      off += leaf.length; parts.push(leaf);
+    }
+    const root = await compress(serializeDir(r, 0, r.ids.length));
+    if (root.length <= room || leafMin) return { root, leaves: concat(parts) };
+    leafSize *= 1.2;
+  }
+}
+
+// ---- header
+function u64(dv, o) { return dv.getUint32(o, true) + dv.getUint32(o + 4, true) * 4294967296; }
+function setU64(dv, o, v) { dv.setUint32(o, v % 4294967296, true); dv.setUint32(o + 4, Math.floor(v / 4294967296), true); }
+
+function parseHeader(b) {
+  if (b.length < HEADER_LEN) throw new Error('too short to be a PMTiles archive');
+  if (String.fromCharCode(...b.subarray(0, 7)) !== 'PMTiles') throw new Error('not a PMTiles archive');
+  if (b[7] !== 3) throw new Error('PMTiles version ' + b[7] + '; only version 3 is read');
+  const dv = new DataView(b.buffer, b.byteOffset, HEADER_LEN);
+  return {
+    rootOff: u64(dv, 8), rootLen: u64(dv, 16), metaOff: u64(dv, 24), metaLen: u64(dv, 32),
+    leafOff: u64(dv, 40), leafLen: u64(dv, 48), dataOff: u64(dv, 56), dataLen: u64(dv, 64),
+    addressed: u64(dv, 72), entries: u64(dv, 80), contents: u64(dv, 88),
+    clustered: b[96], internal: b[97], tileComp: b[98], tileType: b[99],
+    minZoom: b[100], maxZoom: b[101],
+    minLon: dv.getInt32(102, true) / 1e7, minLat: dv.getInt32(106, true) / 1e7,
+    maxLon: dv.getInt32(110, true) / 1e7, maxLat: dv.getInt32(114, true) / 1e7,
+    centerZoom: b[118], centerLon: dv.getInt32(119, true) / 1e7, centerLat: dv.getInt32(123, true) / 1e7,
+  };
+}
+
+function writeHeader(h) {
+  const b = new Uint8Array(HEADER_LEN), dv = new DataView(b.buffer);
+  b.set([80, 77, 84, 105, 108, 101, 115], 0); b[7] = 3;   // "PMTiles", 3
+  setU64(dv, 8, h.rootOff); setU64(dv, 16, h.rootLen); setU64(dv, 24, h.metaOff); setU64(dv, 32, h.metaLen);
+  setU64(dv, 40, h.leafOff); setU64(dv, 48, h.leafLen); setU64(dv, 56, h.dataOff); setU64(dv, 64, h.dataLen);
+  setU64(dv, 72, h.addressed); setU64(dv, 80, h.entries); setU64(dv, 88, h.contents);
+  b[96] = h.clustered; b[97] = h.internal; b[98] = h.tileComp; b[99] = h.tileType;
+  b[100] = h.minZoom; b[101] = h.maxZoom;
+  const e7 = v => Math.round(v * 1e7);
+  dv.setInt32(102, e7(h.minLon), true); dv.setInt32(106, e7(h.minLat), true);
+  dv.setInt32(110, e7(h.maxLon), true); dv.setInt32(114, e7(h.maxLat), true);
+  b[118] = h.centerZoom; dv.setInt32(119, e7(h.centerLon), true); dv.setInt32(123, e7(h.centerLat), true);
+  return b;
+}
+
+// ---- geography
+function lonToX(lon, n) { return (lon + 180) / 360 * n; }
+function latToY(lat, n) {
+  const r = Math.max(-MAX_LAT, Math.min(MAX_LAT, lat)) * Math.PI / 180;
+  return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
+}
+function xToLon(x, n) { return x / n * 360 - 180; }
+function yToLat(y, n) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI; }
+
+function polygonsOf(g) {
+  if (!g || typeof g !== 'object') throw new Error('not GeoJSON');
+  switch (g.type) {
+    case 'Polygon': return [g.coordinates];
+    case 'MultiPolygon': return g.coordinates.slice();
+    case 'Feature': return polygonsOf(g.geometry);
+    case 'FeatureCollection': return g.features.flatMap(polygonsOf);
+    case 'GeometryCollection': return g.geometries.flatMap(polygonsOf);
+  }
+  throw new Error('not an area: ' + g.type);
+}
+
+function boundsOf(polys) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  for (const poly of polys) for (const ring of poly) for (const [x, y] of ring) {
+    if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y;
+  }
+  return w === Infinity ? null : [w, s, e, n];
+}
+
+function ringArea(r) {
+  let a = 0;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1];
+  return Math.abs(a) / 2;
+}
+
+// plan_extracts.py mainland(): the largest part and the parts whose box
+// comes within MAINLAND_NEAR degrees of its box.
+function mainland(polys, near) {
+  near = near === undefined ? MAINLAND_NEAR : near;
+  let big = polys[0];
+  for (const p of polys) if (ringArea(p[0]) > ringArea(big[0])) big = p;
+  const [w, s, e, n] = boundsOf([big]);
+  return polys.filter(p => {
+    const [pw, ps, pe, pn] = boundsOf([p]);
+    return pe >= w - near && pw <= e + near && pn >= s - near && ps <= n + near;
+  });
+}
+
+function boxPolygon(w, s, e, n) { return [[[[w, s], [e, s], [e, n], [w, n], [w, s]]]]; }
+
+function mergeSpans(sp) {
+  if (sp.length < 2) return sp;
+  sp.sort((a, b) => a[0] - b[0]);
+  const out = [sp[0].slice()];
+  for (let i = 1; i < sp.length; i++) {
+    const l = out[out.length - 1];
+    if (sp[i][0] <= l[1] + 1) { if (sp[i][1] > l[1]) l[1] = sp[i][1]; }
+    else out.push(sp[i].slice());
+  }
+  return out;
+}
+
+// The tiles at zoom z that the outline touches, and one ring round them:
+// [{y, spans: [[x0, x1], ...]}], x and y inclusive. The ring is what
+// pmtiles extract's cover of a border gets from touching; here it also
+// covers the deploy's simplified outlines (tools/web_regions.py), which
+// stray a few hundred metres, and a road along a border.
+function cover(polys, z) {
+  const n = Math.pow(2, z), clampX = v => Math.max(0, Math.min(n - 1, v));
+  const rows = new Map(), add = (y, x0, x1) => {
+    if (y < 0 || y >= n) return;
+    x0 = clampX(Math.floor(x0)); x1 = clampX(Math.floor(x1));
+    if (x1 < x0) return;
+    let r = rows.get(y); if (!r) rows.set(y, r = []);
+    r.push([x0, x1]);
+  };
+  for (const poly of polys) {
+    const edges = [];
+    for (const ring of poly) {
+      const pts = ring.map(([lon, lat]) => [lonToX(lon, n), latToY(lat, n)]);
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+        edges.push([x1, y1, x2, y2]);
+        // the edge itself: in each row it passes through, the tiles
+        // between where it enters and where it leaves
+        const ya = Math.min(y1, y2), yb = Math.max(y1, y2);
+        if (ya === yb) { add(Math.floor(ya), Math.min(x1, x2), Math.max(x1, x2)); continue; }
+        for (let r = Math.max(0, Math.floor(ya)); r <= Math.min(n - 1, Math.floor(yb)); r++) {
+          const t0 = (Math.max(ya, r) - y1) / (y2 - y1), t1 = (Math.min(yb, r + 1) - y1) / (y2 - y1);
+          const xa = x1 + t0 * (x2 - x1), xb = x1 + t1 * (x2 - x1);
+          add(r, Math.min(xa, xb), Math.max(xa, xb));
+        }
+      }
+    }
+    // the inside: even-odd at each row's middle, over an active edge list
+    edges.sort((a, b) => Math.min(a[1], a[3]) - Math.min(b[1], b[3]));
+    let next = 0, active = [];
+    const r0 = edges.length ? Math.max(0, Math.floor(Math.min(edges[0][1], edges[0][3]))) : 0;
+    const yMax = edges.reduce((m, e) => Math.max(m, e[1], e[3]), -Infinity);
+    for (let r = r0; r <= Math.min(n - 1, Math.floor(yMax)); r++) {
+      const yc = r + 0.5;
+      while (next < edges.length && Math.min(edges[next][1], edges[next][3]) <= yc) active.push(edges[next++]);
+      active = active.filter(e => Math.max(e[1], e[3]) > yc);
+      const xs = [];
+      for (const [x1, y1, x2, y2] of active)
+        if ((y1 <= yc) !== (y2 <= yc)) xs.push(x1 + (yc - y1) * (x2 - x1) / (y2 - y1));
+      xs.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < xs.length; i += 2) add(r, xs[i], xs[i + 1]);
+    }
+  }
+  // one ring round it
+  const out = [];
+  const ys = [...rows.keys()].sort((a, b) => a - b);
+  const want = new Set();
+  for (const y of ys) for (let d = -1; d <= 1; d++) if (y + d >= 0 && y + d < n) want.add(y + d);
+  for (const y of [...want].sort((a, b) => a - b)) {
+    const sp = [];
+    for (let d = -1; d <= 1; d++) for (const [a, b] of rows.get(y + d) || []) sp.push([clampX(a - 1), clampX(b + 1)]);
+    out.push({ y, spans: mergeSpans(sp) });
+  }
+  return out;
+}
+
+function countCover(c) { let k = 0; for (const r of c) for (const [a, b] of r.spans) k += b - a + 1; return k; }
+
+// Every wanted tile id, minZoom..maxZoom, sorted.
+function wantedIds(polys, minZoom, maxZoom) {
+  const covers = [];
+  let total = 0;
+  for (let z = minZoom; z <= maxZoom; z++) { const c = cover(polys, z); covers.push([z, c]); total += countCover(c); }
+  if (total > MAX_TILES)
+    throw new Error(`${Math.round(total / 1e6)} million tiles is more than this page can hold; choose a smaller area, or use plan_extracts.py`);
+  const ids = new Float64Array(total);
+  let k = 0;
+  for (const [z, c] of covers) for (const { y, spans } of c) for (const [a, b] of spans)
+    for (let x = a; x <= b; x++) ids[k++] = zxyToId(z, x, y);
+  ids.sort();
+  return ids;
+}
+
+function lowerBound(a, v) {
+  let lo = 0, hi = a.length;
+  while (lo < hi) { const m = (lo + hi) >>> 1; if (a[m] < v) lo = m + 1; else hi = m; }
+  return lo;
+}
+
+// ---- reading an archive
+class HttpSource {
+  constructor(url, signal) { this.url = url; this.signal = signal; }
+  async read(off, len, allowShort) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        let r;
+        try {
+          r = await fetch(this.url, { headers: { Range: `bytes=${off}-${off + len - 1}` }, signal: this.signal });
+        } catch (e) {
+          if (e.name === 'AbortError') throw e;
+          throw new Error('could not reach the source; it may not allow requests from this page (CORS), or be offline');
+        }
+        if (r.status === 200) throw Object.assign(new Error('the source ignored the byte range (HTTP 200), so it cannot be read in pieces'), { fatal: true });
+        if (r.status !== 206) throw Object.assign(new Error('the source answered HTTP ' + r.status), { fatal: r.status < 500 && r.status !== 429 });
+        const b = new Uint8Array(await r.arrayBuffer());
+        if (b.length !== len && !(allowShort && b.length < len)) throw new Error(`asked ${len} bytes at ${off}, got ${b.length}`);
+        return b;
+      } catch (e) {
+        if (e.name === 'AbortError' || e.fatal || attempt >= 3) throw e;
+        await new Promise(res => setTimeout(res, 1000 * Math.pow(2, attempt)));
+      }
+    }
+  }
+}
+
+async function openArchive(src) {
+  const first = await src.read(0, ROOT_MAX, true);
+  const h = parseHeader(first);
+  const rootRaw = h.rootOff + h.rootLen <= first.length
+    ? first.subarray(h.rootOff, h.rootOff + h.rootLen) : await src.read(h.rootOff, h.rootLen);
+  const root = parseDir(await decompress(rootRaw, h.internal));
+  let meta = {};
+  if (h.metaLen) {
+    const raw = h.metaOff + h.metaLen <= first.length
+      ? first.subarray(h.metaOff, h.metaOff + h.metaLen) : await src.read(h.metaOff, h.metaLen);
+    try { meta = JSON.parse(new TextDecoder().decode(await decompress(raw, h.internal))); } catch (e) { meta = {}; }
+  }
+  return { h, root, meta };
+}
+
+// Ranges, sorted by offset, gathered into requests: [{off, len, items:[i...]}].
+function gather(offs, lens, order) {
+  const out = [];
+  let cur = null;
+  for (const i of order) {
+    const o = offs[i], l = lens[i];
+    if (cur && o >= cur.off && o - (cur.off + cur.len) <= GAP && o + l - cur.off <= CHUNK) {
+      cur.len = Math.max(cur.len, o + l - cur.off); cur.items.push(i);
+    } else { cur = { off: o, len: l, items: [i] }; out.push(cur); }
+  }
+  return out;
+}
+
+// In order, PARALLEL at a time: each request's bytes handed to use().
+async function fetchInOrder(src, reqs, use, signal) {
+  const pending = [];
+  for (const q of reqs) {
+    if (signal && signal.aborted) throw new DOMException('cancelled', 'AbortError');
+    pending.push(src.read(q.off, q.len).then(b => [q, b]));
+    if (pending.length >= PARALLEL) { const [qq, b] = await pending.shift(); await use(qq, b); }
+  }
+  while (pending.length) { const [qq, b] = await pending.shift(); await use(qq, b); }
+}
+
+class Grow {
+  constructor() { this.n = 0; this.ids = new Float64Array(1024); this.offs = new Float64Array(1024); this.lens = new Float64Array(1024); }
+  push(id, off, len) {
+    if (this.n === this.ids.length) for (const k of ['ids', 'offs', 'lens']) { const a = new Float64Array(this.n * 2); a.set(this[k]); this[k] = a; }
+    this.ids[this.n] = id; this.offs[this.n] = off; this.lens[this.n] = len; this.n++;
+  }
+}
+
+// The tiles of an archive whose ids are in `want`, sorted by id:
+// {ids, offs, lens}, offsets relative to the archive's tile data.
+async function collectTiles(src, arch, want, progress, signal) {
+  const { h } = arch, got = new Grow();
+  let leaves = [], dirBytes = 0;
+  const visit = d => {
+    const n = d.ids.length;
+    for (let i = 0; i < n; i++) {
+      const lo = d.ids[i];
+      if (d.runs[i] > 0) {
+        let k = lowerBound(want, lo);
+        const hi = lo + d.runs[i];
+        for (; k < want.length && want[k] < hi; k++) got.push(want[k], d.offs[i], d.lens[i]);
+      } else {
+        const hi = i + 1 < n ? d.ids[i + 1] : Infinity, k = lowerBound(want, lo);
+        if (k < want.length && want[k] < hi) leaves.push([h.leafOff + d.offs[i], d.lens[i]]);
+      }
+    }
+  };
+  visit(arch.root);
+  while (leaves.length) {
+    const todo = leaves; leaves = [];
+    todo.sort((a, b) => a[0] - b[0]);
+    const offs = todo.map(t => t[0]), lens = todo.map(t => t[1]);
+    const reqs = gather(offs, lens, todo.map((_, i) => i));
+    await fetchInOrder(src, reqs, async (q, b) => {
+      for (const i of q.items) {
+        const raw = b.subarray(offs[i] - q.off, offs[i] - q.off + lens[i]);
+        visit(parseDir(await decompress(raw, h.internal)));
+        dirBytes += lens[i];
+      }
+      if (progress) progress(dirBytes, got.n);
+    }, signal);
+  }
+  // leaves are visited after the root, so put it all in id order
+  const n = got.n, perm = new Uint32Array(n);
+  for (let i = 0; i < n; i++) perm[i] = i;
+  let sorted = true;
+  for (let i = 1; i < n && sorted; i++) if (got.ids[i] < got.ids[i - 1]) sorted = false;
+  if (!sorted) perm.sort((a, b) => got.ids[a] - got.ids[b]);
+  const ids = new Float64Array(n), offs = new Float64Array(n), lens = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const j = perm[i]; ids[i] = got.ids[j]; offs[i] = got.offs[j]; lens[i] = got.lens[j]; }
+  return { ids, offs, lens, dirBytes };
+}
+
+// ---- the files
+// Split by longitude, as plan_extracts.py does, because the device picks
+// an archive by the box in its header (mapset.c mapset_covers). Cut on
+// maxZoom tile columns, so the boxes meet at tile edges and neither
+// claims the other's tiles. A tile below maxZoom goes into every file
+// whose columns it overlaps: those are a small part of the whole.
+function planFiles(t, minZoom, maxZoom, target) {
+  const n = t.ids.length, zs = new Uint8Array(n), xs = new Uint32Array(n), ys = new Uint32Array(n);
+  for (let i = 0; i < n; i++) { const [z, x, y] = idToZxy(t.ids[i]); zs[i] = z; xs[i] = x; ys[i] = y; }
+  const span = i => { const k = Math.pow(2, maxZoom - zs[i]); return [xs[i] * k, xs[i] * k + k - 1]; };
+
+  // bytes by maxZoom column, a shared tile (the sea) counted once
+  const col = new Map(), seen = new Set();
+  for (let i = 0; i < n; i++) {
+    if (seen.has(t.offs[i])) continue;
+    seen.add(t.offs[i]);
+    const c = span(i)[0];
+    col.set(c, (col.get(c) || 0) + t.lens[i]);
+  }
+  const cols = [...col.keys()].sort((a, b) => a - b);
+  const bands = [];
+  if (!target || !cols.length) bands.push([cols[0] || 0, cols[cols.length - 1] || 0]);
+  else {
+    let start = cols[0], acc = 0;
+    for (let j = 0; j < cols.length; j++) {
+      const b = col.get(cols[j]);
+      if (acc > 0 && acc + b > target) { bands.push([start, cols[j] - 1]); start = cols[j]; acc = 0; }
+      acc += b;
+    }
+    bands.push([start, cols[cols.length - 1]]);
+  }
+
+  const N = Math.pow(2, maxZoom);
+  return bands.map(([c0, c1]) => {
+    const idx = [];
+    let bytes = 0, y0 = Infinity, y1 = -Infinity, x0 = Infinity, x1 = -Infinity;
+    const used = new Set();
+    for (let i = 0; i < n; i++) {
+      const [a, b] = span(i);
+      if (b < c0 || a > c1) continue;
+      idx.push(i);
+      if (!used.has(t.offs[i])) { used.add(t.offs[i]); bytes += t.lens[i]; }
+      // the box: every tile's extent, in maxZoom tiles, with its
+      // longitude held to this file's columns
+      const k = Math.pow(2, maxZoom - zs[i]), ya = ys[i] * k, yb = ya + k - 1;
+      if (ya < y0) y0 = ya; if (yb > y1) y1 = yb;
+      if (Math.max(a, c0) < x0) x0 = Math.max(a, c0); if (Math.min(b, c1) > x1) x1 = Math.min(b, c1);
+    }
+    if (x0 === Infinity) { x0 = c0; x1 = c1; y0 = 0; y1 = N - 1; }
+    // src: a directory entry is a few bytes compressed; 4 is generous.
+    const est = HEADER_LEN + bytes + idx.length * 4 + ROOT_MAX;
+    return {
+      idx: Uint32Array.from(idx), tiles: idx.length, bytes: est,
+      bounds: [xToLon(x0, N), yToLat(y1 + 1, N), xToLon(x1 + 1, N), yToLat(y0, N)],
+    };
+  });
+}
+
+function fmtBytes(v) {
+  if (v < 1e3) return v + ' B';
+  const u = ['kB', 'MB', 'GB', 'TB']; let i = -1;
+  do { v /= 1000; i++; } while (v >= 1000 && i < u.length - 1);
+  return v.toFixed(v < 10 ? 2 : v < 100 ? 1 : 0) + ' ' + u[i];
+}
+
+// Writes go to the sink in big pieces: a file system's writable is slow
+// per call.
+class Buffered {
+  constructor(sink, size) { this.sink = sink; this.size = size || (8 << 20); this.parts = []; this.n = 0; }
+  async write(b) {
+    this.parts.push(b); this.n += b.length;
+    if (this.n >= this.size) await this.flush();
+  }
+  async flush() { if (this.n) { await this.sink.write(concat(this.parts)); this.parts = []; this.n = 0; } }
+  async close() { await this.flush(); await this.sink.close(); }
+}
+
+// One archive: entries t.idx of t (sorted by id), the tile data copied
+// out of src in its own order. opts: {minZoom, maxZoom, meta, leafMin,
+// progress(done, total), signal}.
+async function writeArchive(src, arch, t, file, sink, opts) {
+  const idx = file.idx, m = idx.length;
+  // contents in source order, each once
+  const perm = new Uint32Array(m);
+  for (let p = 0; p < m; p++) perm[p] = p;
+  perm.sort((a, b) => t.offs[idx[a]] - t.offs[idx[b]]);
+  const newOff = new Float64Array(m), cOff = [], cLen = [];
+  let dataLen = 0, prev = -1, cur = 0;
+  for (const p of perm) {
+    const o = t.offs[idx[p]];
+    if (o !== prev) { cur = dataLen; dataLen += t.lens[idx[p]]; cOff.push(o); cLen.push(t.lens[idx[p]]); prev = o; }
+    newOff[p] = cur;
+  }
+  // entries, runs of one content folded
+  const d = { ids: [], runs: [], lens: [], offs: [] };
+  let addressed = 0, clustered = 1, nextNew = 0;
+  for (let p = 0; p < m; p++) {
+    const id = t.ids[idx[p]], len = t.lens[idx[p]], o = newOff[p], k = d.ids.length - 1;
+    addressed++;
+    if (o === nextNew) nextNew += len; else if (o > nextNew) clustered = 0;
+    if (k >= 0 && d.offs[k] === o && d.ids[k] + d.runs[k] === id && d.runs[k] < 4294967295) { d.runs[k]++; continue; }
+    d.ids.push(id); d.runs.push(1); d.lens.push(len); d.offs.push(o);
+  }
+  const dirs = await buildDirs(d, gzip, opts.leafMin);
+  const meta = Object.assign({}, arch.meta, opts.meta || {});
+  const metaBytes = await gzip(new TextEncoder().encode(JSON.stringify(meta)));
+  const [w, s, e, n] = file.bounds;
+  const hdr = {
+    rootOff: HEADER_LEN, rootLen: dirs.root.length,
+    metaOff: HEADER_LEN + dirs.root.length, metaLen: metaBytes.length,
+    leafOff: HEADER_LEN + dirs.root.length + metaBytes.length, leafLen: dirs.leaves.length,
+    dataLen, addressed, entries: d.ids.length, contents: cOff.length,
+    clustered, internal: PMT_GZIP, tileComp: arch.h.tileComp, tileType: arch.h.tileType,
+    minZoom: opts.minZoom, maxZoom: opts.maxZoom,
+    minLon: w, minLat: s, maxLon: e, maxLat: n,
+    centerZoom: Math.max(opts.minZoom, Math.min(opts.maxZoom, arch.h.centerZoom || opts.maxZoom)),
+    centerLon: (w + e) / 2, centerLat: (s + n) / 2,
+  };
+  hdr.dataOff = hdr.leafOff + hdr.leafLen;
+  const total = hdr.dataOff + dataLen;
+  const out = new Buffered(sink);
+  await out.write(writeHeader(hdr));
+  await out.write(dirs.root); await out.write(metaBytes); await out.write(dirs.leaves);
+  let done = hdr.dataOff;
+  const base = arch.h.dataOff, order = cOff.map((_, i) => i);
+  const reqs = gather(cOff.map(o => o + base), cLen, order);
+  await fetchInOrder(src, reqs, async (q, b) => {
+    for (const i of q.items) {
+      const at = cOff[i] + base - q.off;
+      await out.write(b.subarray(at, at + cLen[i]));
+      done += cLen[i];
+    }
+    if (opts.progress) opts.progress(done, total);
+  }, opts.signal);
+  await out.close();
+  return { bytes: total, header: hdr };
+}
+
+/* ---------- ui */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+};
+// src: source.coop/protomaps/openstreetmap, the mirror of the newest build.
+const SRC_DEFAULT = 'https://data.source.coop/protomaps/openstreetmap/v4.pmtiles';
+// src: m5tab5/main/Kconfig.projbuild ERRANT_TILE_BASE, and netremote.c's
+// MAX_PROBE_DAYS: Protomaps keep about a week of daily builds.
+const PROTOMAPS_BASE = 'https://build.protomaps.com/', PROBE_DAYS = 8;
+
+const ui = { region: null, regionsIndex: null, plan: null, abort: null };
+
+function setStatus(msg, cls) { const s = $('status'); s.textContent = msg; s.className = cls || ''; }
+function busy(on) {
+  $('plan').disabled = on || !ui.region; $('cancel').hidden = !on; $('prog').hidden = !on;
+  for (const b of document.querySelectorAll('#out button')) b.disabled = on;
+  if (on) $('prog').removeAttribute('value');
+}
+function progress(v, max) { const p = $('prog'); p.max = max; p.value = v; }
+
+// ---- source
+$('src').value = store.get('errant.src') || SRC_DEFAULT;
+$('src').addEventListener('change', () => { store.set('errant.src', $('src').value.trim()); checkSource(); });
+async function checkSource() {
+  const info = $('srcinfo'); info.textContent = 'Checking…'; info.className = 'hint';
+  try {
+    const a = await openArchive(new HttpSource($('src').value.trim()));
+    const when = a.meta['planetiler:osm:osmosisreplicationtime'] || '';
+    info.textContent = `Zoom ${a.h.minZoom}–${a.h.maxZoom}` + (when ? `, OpenStreetMap data of ${when.slice(0, 10)}` : '') + '.';
+    if (a.h.maxZoom < 14) { info.textContent += ' It stops short of zoom 14, which the map needs.'; info.className = 'hint bad'; }
+    return a;
+  } catch (e) { info.textContent = e.message; info.className = 'hint bad'; return null; }
+}
+$('newest').addEventListener('click', async () => {
+  const info = $('srcinfo');
+  for (let d = 0; d < PROBE_DAYS; d++) {
+    const t = new Date(Date.now() - d * 864e5);
+    const name = t.toISOString().slice(0, 10).replace(/-/g, '');
+    info.textContent = 'Looking for ' + name + '.pmtiles…';
+    try {
+      await new HttpSource(PROTOMAPS_BASE + name + '.pmtiles').read(0, HEADER_LEN);
+      $('src').value = PROTOMAPS_BASE + name + '.pmtiles';
+      store.set('errant.src', $('src').value);
+      return checkSource();
+    } catch (e) { if (/CORS/.test(e.message)) { info.textContent = e.message; info.className = 'hint bad'; return; } }
+  }
+  info.textContent = `No Protomaps build answered for the last ${PROBE_DAYS} days.`; info.className = 'hint bad';
+});
+
+// ---- regions
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+async function loadRegions() {
+  try {
+    const r = await fetch('regions/index.json');
+    if (!r.ok) throw new Error();
+    ui.regionsIndex = (await r.json()).map(e => Object.assign(e, { f: fold(e.n), fc: fold(e.c || ''), fa: fold(e.a || '') }));
+    $('regionsnote').textContent = `${ui.regionsIndex.length} countries and states.`;
+  } catch (e) {
+    $('regionsnote').textContent = 'The list of countries and states is not here (it is added when the site is published). Use a GeoJSON file or a box below.';
+    $('q').disabled = true;
+  }
+}
+function search(q) {
+  q = fold(q); if (!q || !ui.regionsIndex) return [];
+  let state = q, country = null;
+  if (q.includes(',')) { const i = q.lastIndexOf(','); state = q.slice(0, i).trim(); country = q.slice(i + 1).trim(); }
+  const scored = [];
+  for (const e of ui.regionsIndex) {
+    if (country !== null && !(e.a && (e.fa.startsWith(country) || country === fold(e.ac || '')))) continue;
+    let s = -1;
+    if (e.fc === state) s = 0;
+    else if (e.f === state) s = 1;
+    else if (e.f.startsWith(state)) s = 2;
+    else if (e.f.includes(state)) s = 3;
+    if (s >= 0) scored.push([s + (e.a ? 0.5 : 0), e]);
+  }
+  // ties: the bigger place first (FR is France before Clipperton Island)
+  const area = e => (e.b[2] - e.b[0]) * (e.b[3] - e.b[1]);
+  return scored.sort((a, b) => a[0] - b[0] || area(b[1]) - area(a[1])).slice(0, 40).map(x => x[1]);
+}
+let hits = [], hitOn = -1;
+function showHits() {
+  const ul = $('results'); ul.textContent = '';
+  hits.forEach((e, i) => {
+    const li = document.createElement('li'); li.role = 'option';
+    li.className = i === hitOn ? 'on' : '';
+    li.append(e.n + (e.a ? ', ' + e.a : '') + ' ');
+    const c = document.createElement('span'); c.className = 'code'; c.textContent = e.c || ''; li.append(c);
+    li.addEventListener('click', () => pickRegion(e));
+    ul.append(li);
+  });
+}
+$('q').addEventListener('input', () => { hits = search($('q').value); hitOn = hits.length ? 0 : -1; showHits(); });
+$('q').addEventListener('keydown', ev => {
+  if (ev.key === 'ArrowDown' && hits.length) { hitOn = Math.min(hits.length - 1, hitOn + 1); showHits(); ev.preventDefault(); }
+  else if (ev.key === 'ArrowUp' && hits.length) { hitOn = Math.max(0, hitOn - 1); showHits(); ev.preventDefault(); }
+  else if (ev.key === 'Enter' && hitOn >= 0) { pickRegion(hits[hitOn]); ev.preventDefault(); }
+});
+async function pickRegion(e) {
+  hits = []; showHits();
+  $('q').value = e.n + (e.a ? ', ' + e.a : '');
+  try {
+    const r = await fetch('regions/' + e.k + '.json');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    setRegion(e.n + (e.a ? ', ' + e.a : ''), e.c || e.k, polygonsOf(await r.json()));
+  } catch (err) { setStatus('Could not load that outline: ' + err.message, 'bad'); }
+}
+function setRegion(name, code, polys, stem) {
+  ui.region = { name, code, polys, stem: stem || code || name };
+  if (!code) $('q').value = ''; ui.plan = null; $('out').hidden = true;
+  $('chosen').hidden = false; $('chosenname').textContent = name + (code ? ' (' + code + ')' : '');
+  drawRegion(); $('plan').disabled = false; setStatus('');
+}
+function regionPolys() {
+  const p = ui.region.polys;
+  return $('mainland').checked && p.length > 1 ? mainland(p) : p;
+}
+function drawRegion() {
+  const polys = regionPolys(), b = boundsOf(polys);
+  $('chosenbox').textContent = `lon ${b[0].toFixed(2)} … ${b[2].toFixed(2)}, lat ${b[1].toFixed(2)} … ${b[3].toFixed(2)}`;
+  const N = 1, x0 = lonToX(b[0], N), x1 = lonToX(b[2], N), y0 = latToY(b[3], N), y1 = latToY(b[1], N);
+  const sc = Math.min(112 / Math.max(x1 - x0, 1e-9), 82 / Math.max(y1 - y0, 1e-9));
+  const ox = (120 - (x1 - x0) * sc) / 2, oy = (90 - (y1 - y0) * sc) / 2;
+  let d = '';
+  for (const poly of polys) for (const ring of poly) {
+    const step = Math.max(1, Math.floor(ring.length / 400));
+    ring.forEach(([lon, lat], i) => {
+      if (i % step && i !== ring.length - 1) return;
+      d += (i ? 'L' : 'M') + ((lonToX(lon, N) - x0) * sc + ox).toFixed(1) + ' ' + ((latToY(lat, N) - y0) * sc + oy).toFixed(1);
+    });
+    d += 'Z';
+  }
+  $('shape').querySelector('path').setAttribute('d', d);
+}
+$('mainland').addEventListener('change', () => { if (ui.region) { drawRegion(); ui.plan = null; $('out').hidden = true; } });
+$('gj').addEventListener('change', async () => {
+  const f = $('gj').files[0]; if (!f) return;
+  try {
+    const polys = polygonsOf(JSON.parse(await f.text()));
+    if (!boundsOf(polys)) throw new Error('it has no area');
+    setRegion(f.name.replace(/\.(geo)?json$/i, ''), '', polys);
+  } catch (e) { setStatus(f.name + ': ' + e.message, 'bad'); }
+});
+$('usebbox').addEventListener('click', () => {
+  const v = $('bbox').value.split(/[\s,]+/).filter(Boolean).map(Number);
+  if (v.length !== 4 || v.some(isNaN) || v[0] >= v[2] || v[1] >= v[3] || v[0] < -180 || v[2] > 180 || v[1] < -90 || v[3] > 90) {
+    setStatus('A box is four numbers: west, south, east, north, in degrees.', 'bad'); return;
+  }
+  setRegion('Box ' + v.map(x => x.toFixed(2)).join(', '), '', boxPolygon(...v), 'box');
+});
+for (const el of [$('zooms'), ...document.querySelectorAll('input[name=fs]')])
+  el.addEventListener('change', () => { ui.plan = null; $('out').hidden = true; });
+
+// ---- plan
+function slug(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'region'; }
+$('cancel').addEventListener('click', () => { if (ui.abort) ui.abort.abort(); });
+$('plan').addEventListener('click', async () => {
+  ui.abort = new AbortController();
+  const signal = ui.abort.signal;
+  busy(true); $('out').hidden = true;
+  try {
+    const src = new HttpSource($('src').value.trim(), signal);
+    setStatus('Reading the build\'s header…');
+    const arch = await openArchive(src);
+    const maxZoom = 14, minZoom = Math.max(+$('zooms').value, arch.h.minZoom);
+    if (arch.h.maxZoom < maxZoom) throw new Error('the source stops at zoom ' + arch.h.maxZoom + '; the map needs 14');
+    setStatus('Working out which tiles the area touches…');
+    await new Promise(r => setTimeout(r, 0));
+    const polys = regionPolys(), want = wantedIds(polys, minZoom, maxZoom);
+    setStatus(`Reading the build's directories for ${want.length.toLocaleString()} tiles…`);
+    const t = await collectTiles(src, arch, want, (b, n) => setStatus(`Reading directories: ${fmtBytes(b)}, ${n.toLocaleString()} tiles found…`), signal);
+    if (!t.ids.length) throw new Error('the build has no tiles there');
+    const exfat = document.querySelector('input[name=fs]:checked').value === 'exfat';
+    const files = planFiles(t, minZoom, maxZoom, exfat ? 0 : TARGET_BYTES);
+    const zl = minZoom === maxZoom ? 'z' + maxZoom : `z${minZoom}-${maxZoom}`;
+    const stem = slug(ui.region.stem) + '_' + zl;
+    files.forEach((f, i) => { f.name = files.length === 1 ? stem + '.pmtiles' : `${stem}_${String(i).padStart(2, '0')}.pmtiles`; });
+    ui.plan = { src, arch, t, files, minZoom, maxZoom };
+    showPlan();
+    const total = files.reduce((a, f) => a + f.bytes, 0);
+    setStatus(`${files.length} file${files.length > 1 ? 's' : ''}, about ${fmtBytes(total)}.` +
+      (files.some(f => f.bytes > FAT32_BYTES) && !exfat ? ' One is over 4 GB even so: a very dense area. Use exFAT, or a smaller area.' : ''),
+      files.some(f => f.bytes > FAT32_BYTES) && !exfat ? 'warn' : '');
+  } catch (e) {
+    setStatus(e.name === 'AbortError' ? 'Cancelled.' : e.message, e.name === 'AbortError' ? '' : 'bad');
+  } finally { busy(false); }
+});
+
+// ---- save
+const canPickFolder = typeof window.showDirectoryPicker === 'function';
+const canOpfs = !!(navigator.storage && navigator.storage.getDirectory);
+function showPlan() {
+  const tb = $('files').querySelector('tbody'); tb.textContent = '';
+  ui.plan.files.forEach((f, i) => {
+    const tr = document.createElement('tr');
+    const cells = [f.name, f.tiles.toLocaleString(), '≈ ' + fmtBytes(f.bytes), `${f.bounds[0].toFixed(2)} … ${f.bounds[2].toFixed(2)}`];
+    cells.forEach((c, j) => { const td = document.createElement('td'); td.textContent = c; if (j === 1 || j === 2) td.className = 'num'; tr.append(td); });
+    const td = document.createElement('td');
+    if (!canPickFolder) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Download';
+      b.addEventListener('click', () => downloadOne(i, b)); td.append(b);
+    }
+    tr.append(td); tb.append(tr);
+  });
+  $('saveall').hidden = !canPickFolder;
+  $('savehint').textContent = canPickFolder
+    ? 'Pick the card\'s top folder: the map opens every .pmtiles file there. Each file is written as it downloads.'
+    : canOpfs
+      ? 'This browser cannot write to a folder you choose, so each file is built in its private storage first and then downloaded. Do one at a time; copy each to the top folder of the card. Chrome or Edge can save to the card directly.'
+      : 'This browser has neither folder access nor private storage; files are built in memory, which may fail for large ones. Chrome or Edge can save to the card directly.';
+  $('out').hidden = false;
+}
+
+function extractMeta() {
+  return { 'errant:extract': {
+    region: ui.region.name, code: ui.region.code || undefined, source: ui.plan.src.url,
+    made: new Date().toISOString(), by: 'errant-moving-map web/index.html',
+  } };
+}
+
+async function runOne(i, sink) {
+  const p = ui.plan, f = p.files[i];
+  return writeArchive(p.src, p.arch, p.t, f, sink, {
+    minZoom: p.minZoom, maxZoom: p.maxZoom, meta: extractMeta(), signal: ui.abort.signal,
+    progress: (d, tot) => { progress(d, tot); setStatus(`${f.name}: ${fmtBytes(d)} of ${fmtBytes(tot)}`); },
+  });
+}
+
+$('saveall').addEventListener('click', async () => {
+  let dir;
+  try { dir = await window.showDirectoryPicker({ id: 'errant-card', mode: 'readwrite' }); }
+  catch (e) { return; }
+  ui.abort = new AbortController(); busy(true);
+  const p = ui.plan;
+  try {
+    for (let i = 0; i < p.files.length; i++) {
+      const fh = await dir.getFileHandle(p.files[i].name, { create: true });
+      const w = await fh.createWritable();
+      try { await runOne(i, w); }
+      catch (e) { try { await w.abort(); } catch (e2) { /* gone */ } throw e; }
+    }
+    setStatus(`Saved ${p.files.length} file${p.files.length > 1 ? 's' : ''} to “${dir.name}”.`);
+  } catch (e) {
+    setStatus(e.name === 'AbortError' ? 'Cancelled; the file being written was discarded.' : e.message, e.name === 'AbortError' ? '' : 'bad');
+  } finally { busy(false); }
+});
+
+// Memory, for a browser with neither: the parts become a Blob.
+class MemorySink {
+  constructor() { this.parts = []; }
+  async write(b) { this.parts.push(b.slice()); }
+  async close() { this.blob = new Blob(this.parts); this.parts = null; }
+}
+
+let lastUrl = null;
+async function downloadOne(i, button) {
+  ui.abort = new AbortController(); busy(true);
+  const f = ui.plan.files[i];
+  try {
+    if (lastUrl) { URL.revokeObjectURL(lastUrl); lastUrl = null; }
+    let blob;
+    if (canOpfs) {
+      const root = await navigator.storage.getDirectory();
+      // one at a time: whatever an earlier one left is cleared first
+      for await (const name of root.keys()) if (name.endsWith('.pmtiles')) await root.removeEntry(name);
+      const fh = await root.getFileHandle(f.name, { create: true });
+      if (typeof fh.createWritable !== 'function') throw new Error('this browser cannot write to its private storage from a page; try a newer one, or Chrome');
+      const w = await fh.createWritable();
+      try { await runOne(i, w); } catch (e) { try { await w.abort(); } catch (e2) { /* gone */ } throw e; }
+      blob = await fh.getFile();
+    } else {
+      const m = new MemorySink(); await runOne(i, m); blob = m.blob;
+    }
+    lastUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = lastUrl; a.download = f.name;
+    document.body.append(a); a.click(); a.remove();
+    setStatus(`${f.name} is downloading. Copy it to the top folder of the card.`);
+    button.textContent = 'Again';
+  } catch (e) {
+    setStatus(e.name === 'AbortError' ? 'Cancelled.' : e.message, e.name === 'AbortError' ? '' : 'bad');
+  } finally { busy(false); }
+}
+
+if (!window.CompressionStream) setStatus('This browser is too old for this page (no CompressionStream).', 'bad');
+loadRegions();
+checkSource();
+</script>
+</body>
+</html>

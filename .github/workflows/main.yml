@@ -83,8 +83,8 @@ jobs:
           echo "ref=$REF_NAME" >> "$GITHUB_OUTPUT"
           echo "name=${REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
 
-      # Before the firmware build: the host tests need only a C compiler
-      # and python3 (README), so a regression fails here in seconds.
+      # Before the firmware build: the host tests need only a C compiler,
+      # python3 and node (README), so a regression fails here in seconds.
       - name: Host tests
         run: make -C test
 

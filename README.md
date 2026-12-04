@@ -209,6 +209,15 @@ in them; zoom 12 as well gives the soft overview while tiles arrive and
 the town in the status line, and zoom 6 the region and country. What
 the card lacks comes over the network, when there is one, and is kept.
 
+**The easy way:** the maps page,
+[sudrien.github.io/errant-moving-map-for-m5tab5](https://sudrien.github.io/errant-moving-map-for-m5tab5/)
+(`web/index.html`). Pick a country or state, and it cuts the files out
+of a Protomaps build in the browser and saves them -- in Chrome or Edge,
+desktop or Android, straight to the card; in Firefox and Safari as
+downloads, one file at a time. The source must allow requests from the
+page (CORS); the default is the Source Cooperative mirror of the newest
+build.
+
 The card can be **FAT32 or exFAT**. On FAT32 each file is under 4 GB, so
 split a large area into bands with `m5tab5/tools/plan_extracts.py`,
 which also cuts a country or state out by name:
@@ -261,8 +270,15 @@ make -C m5tab5/test
 
 The map pipeline on a synthetic archive, the grid that follows the
 position, the tile cache and the order tiles are looked for in, and the
-NMEA parser. Only a C compiler is needed;
+NMEA parser, the extract tools, and the maps page's extract. A C
+compiler, python3 and Node 18 or newer are needed;
 `m5tab5/test/make_fixture.py` regenerates the archive.
+
+To try the maps page locally, make its outlines and serve `web/` over
+HTTP (the page cannot fetch them from a file:// URL):
+
+    python3 m5tab5/tools/web_regions.py web/regions
+    python3 -m http.server -d web
 
 ## Licence
 

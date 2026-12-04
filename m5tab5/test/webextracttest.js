@@ -1,0 +1,257 @@
+// webextracttest.js -- web/index.html's extract, from the page's own code.
+//
+// Takes everything between "core" and "ui" out of the page and runs it
+// under Node (18 or newer: Blob, Response and the compression streams are
+// global) on:
+//
+//   - tile ids: the PMTiles numbering's known values, and back again;
+//   - the cover of a box: its tiles and one ring round them;
+//   - test/fixture.pmtiles cut to a box, every tile byte for byte, the
+//     result read again by tools/fetch_worldtile.py, an independent
+//     reader;
+//   - a made-up archive with leaf directories, shared tiles and runs, cut
+//     to a triangle and split into several files: every tile in a file
+//     whose header box the device (mapset.c mapset_covers) would ask,
+//     each maxZoom tile in exactly one, and every byte right.
+//
+// Usage: node webextracttest.js [web/index.html]
+//
+// SPDX-License-Identifier: MIT
+'use strict';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const HERE = __dirname;
+const html = fs.readFileSync(process.argv[2] || path.join(HERE, '..', '..', 'web', 'index.html'), 'utf8');
+const core = html.slice(html.indexOf('/* ---------- core */'), html.indexOf('/* ---------- ui */'));
+const X = new Function(`${core}; return { zxyToId, idToZxy, parseDir, serializeDir, buildDirs, parseHeader,
+  writeHeader, gzip, gunzip, decompress, cover, countCover, wantedIds, openArchive, collectTiles, planFiles,
+  writeArchive, boxPolygon, mainland, boundsOf, polygonsOf, lonToX, latToY, xToLon, yToLat, HEADER_LEN };`)();
+
+let checks = 0, failures = 0;
+const check = (ok, what) => { checks++; if (!ok) { failures++; if (failures <= 20) console.error('FAIL ' + what); } };
+const same = (a, b) => a.length === b.length && Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
+
+class BytesSource {
+  constructor(b) { this.b = b; this.url = 'memory'; }
+  async read(off, len, allowShort) {
+    const out = this.b.subarray(off, off + len);
+    if (out.length !== len && !allowShort) throw new Error(`short read at ${off}`);
+    return out;
+  }
+}
+class MemSink {
+  constructor() { this.parts = []; }
+  async write(b) { this.parts.push(Buffer.from(b)); }
+  async close() { this.bytes = new Uint8Array(Buffer.concat(this.parts)); }
+}
+
+// One tile by id, walking the directories: an archive reader of the
+// test's own, so a mistake in collectTiles cannot hide itself.
+async function getTile(src, arch, id) {
+  let d = arch.root;
+  for (let depth = 0; depth < 4; depth++) {
+    let lo = 0, hi = d.ids.length - 1, at = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (d.ids[m] <= id) { at = m; lo = m + 1; } else hi = m - 1; }
+    if (at < 0) return null;
+    if (d.runs[at] > 0) {
+      if (id >= d.ids[at] + d.runs[at]) return null;
+      return src.read(arch.h.dataOff + d.offs[at], d.lens[at]);
+    }
+    d = X.parseDir(await X.decompress(await src.read(arch.h.leafOff + d.offs[at], d.lens[at]), arch.h.internal));
+  }
+  return null;
+}
+
+// mapset.c mapset_covers(), as the device decides which archive to ask.
+function covers(h, z, x, y) {
+  if (z < h.minZoom || z > h.maxZoom) return false;
+  const n = Math.pow(2, z);
+  const nLat = X.yToLat(y, n), wLon = X.xToLon(x, n), sLat = X.yToLat(y + 1, n), eLon = X.xToLon(x + 1, n);
+  return eLon > h.minLon && wLon < h.maxLon && nLat > h.minLat && sLat < h.maxLat;
+}
+
+function ids() {
+  const known = [[0, 0, 0, 0], [1, 0, 0, 1], [1, 0, 1, 2], [1, 1, 1, 3], [1, 1, 0, 4], [2, 0, 0, 5], [3, 0, 0, 21]];
+  for (const [z, x, y, id] of known) {
+    check(X.zxyToId(z, x, y) === id, `zxyToId(${z},${x},${y}) = ${X.zxyToId(z, x, y)}, not ${id}`);
+    const [zz, xx, yy] = X.idToZxy(id);
+    check(zz === z && xx === x && yy === y, `idToZxy(${id}) = ${zz}/${xx}/${yy}`);
+  }
+  let seed = 7;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) >>> 0; return (seed >>> 8) % n; };
+  let bad = 0;
+  for (let i = 0; i < 5000; i++) {
+    const z = rnd(18), n = 1 << z, x = rnd(n), y = rnd(n), [zz, xx, yy] = X.idToZxy(X.zxyToId(z, x, y));
+    if (zz !== z || xx !== x || yy !== y) bad++;
+  }
+  check(bad === 0, `${bad} of 5000 ids did not come back`);
+  // ids at a zoom are a permutation of that zoom's range
+  const z = 4, n = 16, seen = new Set();
+  for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) seen.add(X.zxyToId(z, x, y));
+  const base = (Math.pow(4, z) - 1) / 3;
+  check(seen.size === 256 && Math.min(...seen) === base && Math.max(...seen) === base + 255, 'zoom 4 fills its 256 ids');
+}
+
+function covering() {
+  // a box on tile edges at z10: x 100..104, y 200..202, 5 x 3 tiles
+  const n = 1024, w = X.xToLon(100.2, n), e = X.xToLon(104.8, n), north = X.yToLat(200.2, n), s = X.yToLat(202.8, n);
+  const c = X.cover(X.boxPolygon(w, s, e, north), 10);
+  check(X.countCover(c) === 7 * 5, `a 5 x 3 box covers 7 x 5 with its ring: ${X.countCover(c)}`);
+  check(c[0].y === 199 && c[c.length - 1].y === 203 && c[0].spans[0][0] === 99 && c[0].spans[0][1] === 105,
+    'the ring is one tile all round');
+  // a thin diagonal: every row it crosses, nothing left out
+  const tri = [[[[X.xToLon(10.5, n), X.yToLat(10.5, n)], [X.xToLon(30.5, n), X.yToLat(40.5, n)],
+    [X.xToLon(10.6, n), X.yToLat(10.6, n)], [X.xToLon(10.5, n), X.yToLat(10.5, n)]]]];
+  const ct = X.cover(tri, 10), rows = new Set(ct.map(r => r.y));
+  let all = true; for (let y = 10; y <= 40; y++) if (!rows.has(y)) all = false;
+  check(all, 'a sliver keeps every row it crosses');
+  // a hole is left out, past its ring
+  const outer = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]], hole = [[2, 2], [8, 2], [8, 8], [2, 8], [2, 2]];
+  const lonlat = r => r.map(([x, y]) => [X.xToLon(500 + x, n), X.yToLat(500 + y, n)]);
+  const ch = X.cover([[lonlat(outer), lonlat(hole)]], 10);
+  const row505 = ch.find(r => r.y === 505);
+  check(row505 && row505.spans.length === 2, 'a hole splits the row: ' + JSON.stringify(row505 && row505.spans));
+  const mp = X.mainland([X.boxPolygon(0, 0, 10, 10)[0], X.boxPolygon(11, 0, 12, 1)[0], X.boxPolygon(40, 0, 41, 1)[0]]);
+  check(mp.length === 2, 'mainland keeps the near island, not the far one');
+}
+
+async function fixture(tmp) {
+  const srcBytes = new Uint8Array(fs.readFileSync(path.join(HERE, 'fixture.pmtiles')));
+  const src = new BytesSource(srcBytes), arch = await X.openArchive(src);
+  check(arch.h.minZoom === 14 && arch.h.maxZoom === 14, 'the fixture is z14');
+  const polys = X.boxPolygon(arch.h.minLon, arch.h.minLat, arch.h.maxLon, arch.h.maxLat);
+  const want = X.wantedIds(polys, 14, 14);
+  const t = await X.collectTiles(src, arch, want);
+  check(t.ids.length === 9, `the fixture's 9 tiles found: ${t.ids.length}`);
+  const files = X.planFiles(t, 14, 14, 0);
+  check(files.length === 1 && files[0].tiles === 9, 'one file of 9');
+  const sink = new MemSink();
+  const res = await X.writeArchive(src, arch, t, files[0], sink, { minZoom: 14, maxZoom: 14, meta: { 'errant:extract': { region: 'test' } } });
+  check(res.bytes === sink.bytes.length, `the size written is the size said: ${res.bytes} vs ${sink.bytes.length}`);
+  const out = new BytesSource(sink.bytes), oa = await X.openArchive(out);
+  check(oa.h.addressed === 9 && oa.h.contents === 9, 'the header counts 9 tiles');
+  check(oa.meta['errant:extract'] && oa.meta['errant:extract'].region === 'test', 'metadata carried and added to');
+  check(oa.meta.name === arch.meta.name, 'the source metadata is kept: ' + oa.meta.name);
+  let ok = 0;
+  for (const id of t.ids) {
+    const a = await getTile(src, arch, id), b = await getTile(out, oa, id);
+    if (a && b && same(a, b)) ok++;
+  }
+  check(ok === 9, `every tile byte for byte: ${ok} of 9`);
+  // fetch_worldtile.py, its own reader, on the result
+  const file = path.join(tmp, 'cut.pmtiles'), tileOut = path.join(tmp, 'tile.bin');
+  fs.writeFileSync(file, sink.bytes);
+  try {
+    execFileSync('python3', ['-I', path.join(HERE, '..', 'tools', 'fetch_worldtile.py'), tileOut, '--file', file, '--zxy', '14/4823/6160']);
+    const want1 = await getTile(src, arch, X.zxyToId(14, 4823, 6160));
+    check(same(fs.readFileSync(tileOut), want1), 'fetch_worldtile.py reads 14/4823/6160 back from the cut');
+  } catch (e) { check(false, 'fetch_worldtile.py: ' + e.message); }
+}
+
+// A source of our own: z4..8 over a box, with a shared "sea" tile in runs
+// and leaf directories forced.
+async function synthetic() {
+  const box = [-20, 30, 20, 60], entries = [];
+  for (let z = 4; z <= 8; z++) {
+    const n = 1 << z;
+    const x0 = Math.floor(X.lonToX(box[0], n)), x1 = Math.floor(X.lonToX(box[2], n));
+    const y0 = Math.floor(X.latToY(box[3], n)), y1 = Math.floor(X.latToY(box[1], n));
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) entries.push([X.zxyToId(z, x, y), z, x, y]);
+  }
+  entries.sort((a, b) => a[0] - b[0]);
+  const sea = new TextEncoder().encode('sea'.repeat(40));
+  const datas = [], d = { ids: [], runs: [], lens: [], offs: [] };
+  let off = 0, seaOff = -1;
+  for (const [id, z, x, y] of entries) {
+    const isSea = (x + y) % 3 === 0;
+    let o, len;
+    if (isSea) {
+      if (seaOff < 0) { seaOff = off; datas.push(sea); off += sea.length; }
+      o = seaOff; len = sea.length;
+    } else {
+      const b = new TextEncoder().encode(`tile ${z}/${x}/${y} `.repeat(1 + (x * 7 + y) % 9));
+      o = off; len = b.length; datas.push(b); off += len;
+    }
+    const k = d.ids.length - 1;
+    if (k >= 0 && d.offs[k] === o && d.ids[k] + d.runs[k] === id) d.runs[k]++;
+    else { d.ids.push(id); d.runs.push(1); d.lens.push(len); d.offs.push(o); }
+  }
+  const dirs = await X.buildDirs(d, X.gzip, 64);
+  const meta = await X.gzip(new TextEncoder().encode('{"name":"synthetic"}'));
+  const h = {
+    rootOff: X.HEADER_LEN, rootLen: dirs.root.length, metaOff: X.HEADER_LEN + dirs.root.length, metaLen: meta.length,
+    leafOff: X.HEADER_LEN + dirs.root.length + meta.length, leafLen: dirs.leaves.length,
+    dataLen: off, addressed: entries.length, entries: d.ids.length, contents: datas.length,
+    clustered: 1, internal: 2, tileComp: 2, tileType: 1, minZoom: 4, maxZoom: 8,
+    minLon: box[0], minLat: box[1], maxLon: box[2], maxLat: box[3], centerZoom: 6, centerLon: 0, centerLat: 45,
+  };
+  h.dataOff = h.leafOff + h.leafLen;
+  const bytes = new Uint8Array(Buffer.concat([X.writeHeader(h), dirs.root, meta, dirs.leaves, ...datas].map(b => Buffer.from(b))));
+  check(dirs.leaves.length > 0, 'the made-up source has leaf directories');
+  return { bytes, entries };
+}
+
+async function splitting() {
+  const { bytes } = await synthetic();
+  const src = new BytesSource(bytes), arch = await X.openArchive(src);
+  check(arch.h.leafLen > 0 && X.parseHeader(bytes).entries > 0, 'header written and read');
+  const tri = [[[[-15, 35], [15, 35], [-15, 58], [-15, 35]]]];
+  const want = X.wantedIds(tri, 5, 8);
+  const t = await X.collectTiles(src, arch, want);
+  check(t.ids.length > 300, `tiles found under the triangle: ${t.ids.length}`);
+  let sorted = true; for (let i = 1; i < t.ids.length; i++) if (t.ids[i] <= t.ids[i - 1]) sorted = false;
+  check(sorted, 'collected in id order, each once');
+  // every collected id was wanted and is in the source
+  let inSrc = 0;
+  for (const id of t.ids) if (await getTile(src, arch, id)) inSrc++;
+  check(inSrc === t.ids.length, 'every collected tile is in the source');
+  // the bytes of the z8 tiles, so the target makes 3 or more files
+  let z8 = 0; for (let i = 0; i < t.ids.length; i++) if (X.idToZxy(t.ids[i])[0] === 8) z8 += t.lens[i];
+  const files = X.planFiles(t, 5, 8, z8 / 3.5);
+  check(files.length >= 3, `split into ${files.length} files`);
+  const outs = [];
+  for (const f of files) {
+    const sink = new MemSink();
+    await X.writeArchive(src, arch, t, f, sink, { minZoom: 5, maxZoom: 8, leafMin: 32 });
+    const os_ = new BytesSource(sink.bytes);
+    outs.push({ src: os_, arch: await X.openArchive(os_) });
+  }
+  check(outs.every(o => o.arch.h.leafLen > 0), 'the files have leaf directories (leafMin)');
+  for (let i = 1; i < files.length; i++)
+    check(files[i - 1].bounds[2] <= files[i].bounds[0] + 1e-9, `file ${i - 1}'s box ends where ${i}'s begins`);
+  let wrong = 0, notOnce = 0, unasked = 0;
+  for (let i = 0; i < t.ids.length; i++) {
+    const [z, x, y] = X.idToZxy(t.ids[i]), want1 = await getTile(src, arch, t.ids[i]);
+    let found = 0, asked = false;
+    for (const o of outs) {
+      const b = await getTile(o.src, o.arch, t.ids[i]);
+      if (!b) continue;
+      found++;
+      if (!same(b, want1)) wrong++;
+      if (covers(o.arch.h, z, x, y)) asked = true;
+    }
+    if (z === 8 ? found !== 1 : found < 1) notOnce++;
+    if (!asked) unasked++;
+  }
+  check(wrong === 0, `${wrong} tiles with the wrong bytes`);
+  check(notOnce === 0, `${notOnce} tiles not in exactly one file (z8) or in none`);
+  check(unasked === 0, `${unasked} tiles in no file the device would ask for them`);
+  // the shared tile is stored once a file
+  for (const o of outs) check(o.arch.h.contents < o.arch.h.addressed, 'shared tiles stored once');
+}
+
+(async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'webextract-'));
+  try {
+    ids();
+    covering();
+    await fixture(tmp);
+    await splitting();
+  } catch (e) { check(false, 'threw: ' + (e.stack || e)); }
+  finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  console.log(`webextracttest: ${checks} checks, ${failures} failed`);
+  process.exit(failures ? 1 : 0);
+})();

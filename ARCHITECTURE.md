@@ -1536,6 +1536,67 @@ pmtiles. Also run by hand: Natural Earth's real outlines looked up and
 clipped, and pmtiles 1.28.0's `extract --region` on test/fixture.pmtiles
 with a clipped outline. *Not checked:* a plan against a Protomaps build.
 
+### 0051 -- the maps page
+
+`web/index.html`, published to GitHub Pages by `.github/workflows/
+pages.yml` (unprofitable-mahjong's, plus the outlines): 0050's job with
+nothing to install. One self-contained page, no libraries.
+
+**It is `pmtiles extract`, in the page.** The build's header and root
+in one 16 KiB range request; the tile ids the region touches,
+minZoom..14, sorted; the directories walked, a leaf fetched only when a
+wanted id falls in its range, nearby leaves in one request; the tiles
+found, by id. Then new archives: each content once, in the source's
+order so its data is one forward pass of range requests (gaps under 64
+KiB read through, 8 MiB at most, 4 at a time, written in order); runs
+folded; directories as go-pmtiles optimizeDirectories builds them;
+metadata the source's plus `errant:extract` (region, source, date).
+`clustered` is set only when the layout is (a shared sea tile first met
+out of order clears it). Gzip both ways through CompressionStream.
+
+**The cover** is the outline's tiles at each zoom plus one ring round
+them: edges by row, the inside by even-odd at each row's middle. The
+ring is what pmtiles' cover of a border gets from touching, and it
+covers the outlines' simplification (below), which strays up to 550 m.
+
+**Splitting for FAT32** is by longitude, as 0050's: the bytes of each
+z14 column (a shared tile once), cut greedily at 3.2 GB. A tile below
+z14 goes in every file whose columns it overlaps. Each header's box is
+the extent of the file's tiles with longitude held to its columns, so
+neighbours meet at a tile edge and mapset_covers() asks the right file:
+the test checks that for every tile.
+
+**Saving.** Chromium (desktop from 86, Android from 132) has
+showDirectoryPicker: the card's folder is chosen once and every file is
+streamed into it. Firefox (111) and Safari (26) have createWritable only
+on the origin private file system: each file is built there and handed
+to a download from disk, one at a time, the last one cleared first.
+Neither: in memory, with a warning. Writes are buffered to 8 MiB.
+
+**The outlines** are Natural Earth 1:10m, as 0050's, made at deploy by
+`tools/web_regions.py`: Douglas-Peucker at 0.005 degrees, 4 decimals,
+one file each (Canada 0.7 MB) and an index (0.5 MB). Not committed; for
+a local try they go to web/regions/, which git ignores. A GeoJSON file
+or a box works without them.
+
+**The source** defaults to Source Cooperative's mirror of the newest
+Protomaps build, as Protomaps ask their bucket not be hotlinked; a
+button probes the last 8 days of their daily builds as netremote.c
+does. Either works only if it answers this page's origin (CORS), which
+could not be checked from here.
+
+Over 25 million tiles the page refuses (Canada at z6-14 is 11.9
+million, about 3 s to cover): plan_extracts.py is for bigger.
+
+Host: webextracttest (47 checks): the page's core under Node, the
+fixture cut and read back by fetch_worldtile.py, and a made-up archive
+with leaf directories split into files. Also run by hand: its output
+through pmtiles 1.28.0 `verify` and `show`, split and with leaves; the
+page in headless Chrome against a local range-serving copy of the
+fixture, with the folder picker removed to take the download path, and
+the result verified. *Not checked:* a real Protomaps build or mirror;
+CORS on either; Firefox and Safari; a file written to a real card.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
