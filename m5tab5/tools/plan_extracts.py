@@ -35,6 +35,12 @@ equator.
 
 **--exfat** skips the banding and plans one file, of any size.
 
+**File names** carry the date of the map data, as the maps page's do
+(us-or_z6-14_20261203_00.pmtiles): the OpenStreetMap date in the build's
+metadata (`pmtiles show --metadata`), else a daily build's own name, else
+today. The map asks the newest file first (0053). --prefix replaces the
+whole prefix, date included.
+
 Standard library only. Needs `pmtiles`
 (https://github.com/protomaps/go-pmtiles) for the sizes and the extracts.
 
@@ -42,6 +48,7 @@ SPDX-License-Identifier: MIT
 """
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -382,6 +389,27 @@ def plan_bands(pl, west_edge, east_edge, south, north, target):
     return [b for b in bands if b[2] > 0]
 
 
+def data_date(pmtiles, src, today=None):
+    """The date of the map data, YYYYMMDD, for the file names, as
+    web/index.html's dataDate(): the OpenStreetMap replication time from
+    the build's metadata, else a daily build's own name, else today."""
+    try:
+        r = subprocess.run([pmtiles, "show", src, "--metadata"],
+                           capture_output=True, text=True, timeout=120)
+        meta = json.loads(r.stdout) if r.returncode == 0 else {}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        meta = {}
+    t = meta.get("planetiler:osm:osmosisreplicationtime") or \
+        meta.get("osm:replication_time") if isinstance(meta, dict) else None
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", t) if isinstance(t, str) else None
+    if m:
+        return "".join(m.groups())
+    m = re.search(r"(?:^|/)(\d{8})\.pmtiles(?:$|[?#])", src)
+    if m:
+        return m.group(1)
+    return (today or datetime.date.today()).strftime("%Y%m%d")
+
+
 def slug(text):
     s = re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-").lower()
     return s or "region"
@@ -414,7 +442,9 @@ def main(argv=None):
     ap.add_argument("--south", type=float, default=-85.0)
     ap.add_argument("--north", type=float, default=85.0)
     ap.add_argument("--prefix", default=None,
-                    help="default z<zoom>_, or <code>_z<zoom>_ for a region")
+                    help="default z<zoom>_<date>_, or "
+                         "<code>_z<zoom>_<date>_ for a region; the date "
+                         "is the map data's")
     ap.add_argument("--ne-base", default=NE_BASE, help=argparse.SUPPRESS)
     ap.add_argument("--run", action="store_true", help="run the extracts too")
     a = ap.parse_args(argv)
@@ -450,12 +480,16 @@ def main(argv=None):
     zl = "z%d" % a.zoom if minzoom == a.zoom else "z%d-%d" % (minzoom, a.zoom)
     if a.prefix is not None:
         prefix = a.prefix
-    elif a.region:
-        # Named for the ISO code where there is one: us-or_z14_00.
-        m = re.search(r"\(([^()]+)\)$", label)
-        prefix = "%s_%s_" % (slug(m.group(1) if m else label), zl)
     else:
-        prefix = "%s_" % zl
+        # Dated by the data, as web/index.html names its files, so the map
+        # asks the newest first (0053): us-or_z14_20261203_00.
+        date = data_date(pmtiles, a.src)
+        if a.region:
+            # Named for the ISO code where there is one.
+            m = re.search(r"\(([^()]+)\)$", label)
+            prefix = "%s_%s_%s_" % (slug(m.group(1) if m else label), zl, date)
+        else:
+            prefix = "%s_%s_" % (zl, date)
 
     with tempfile.TemporaryDirectory() as tmp:
         pl = Planner(pmtiles, a.src, minzoom, a.zoom, polys, tmp)

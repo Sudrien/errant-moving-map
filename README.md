@@ -234,7 +234,8 @@ which also cuts a country or state out by name:
 
 It prints the `pmtiles extract` commands with their sizes, or runs them
 with `--run`; `--mainland` leaves out overseas parts, `--exfat` makes
-one file. On exFAT
+one file. Its files are dated as the page's are
+(`us-or_z6-14_20261203_00.pmtiles`). On exFAT
 one file can be any size, including a whole planet build -- about 126 GB,
 so a card of 129 GB or more, since the filesystem needs room of its own.
 

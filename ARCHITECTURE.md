@@ -1630,12 +1630,28 @@ archive's.
 
 Only the order changes: every archive whose box covers a tile is still
 asked until one has it, so a tile the newer file lacks still comes from
-the older one. plan_extracts.py's names carry no date and sort as old.
+the older one. plan_extracts.py's names carry no date and sort as old
+(0054 dates them).
 
 Host: mapsettest (51 checks): names, the order, a full set, and the
 fixture opened twice -- undated first, dated second -- with the tile
 read from the dated one and the other not read at all. The whole suite
 passes. Device: errant.c's two-line change not compiled here.
+
+### 0054 -- plan_extracts.py dates its files too
+
+0052 dated the maps page's files and 0053 orders the card by that date,
+but plan_extracts.py still wrote `us-or_z14_00.pmtiles`, which 0053
+counts as older than anything dated. Its default names now carry the
+date as the page's do -- `us-or_z6-14_20261203_00.pmtiles`,
+`z14_20261203_00.pmtiles` for the world -- found the same way
+(web/index.html dataDate()): the OpenStreetMap replication time from
+`pmtiles show --metadata`, else a daily build's name, else today.
+`--prefix` still replaces the whole prefix, date and all.
+
+Host: planextractstest, 43 checks (data_date() with stand-in pmtiles
+that have the date, lack it, fail, or are missing). Also run by hand
+with pmtiles 1.28.0 on the fixture, which has no date: today's.
 
 ## The `umode` branch
 

@@ -169,7 +169,10 @@ for a in args:
         g = json.load(open(a[9:]))
         xs = [p[0] for poly in g["coordinates"] for r in poly for p in r]
         w, e = min(xs), max(xs)
-if "--dry-run" in args:
+if args[0] == "show":
+    print('{"name":"stand-in",'
+          '"planetiler:osm:osmosisreplicationtime":"2026-12-03T05:00:00Z"}')
+elif "--dry-run" in args:
     print("Extract transferred 1 kB for an archive size of %.3f GB" % (e - w))
 else:
     open(args[2], "w").write("%r %r\n" % (w, e))
@@ -193,7 +196,8 @@ def plan(d):
                               "--ne-base", d, "--run"])
             check(rc == 0, "a plan for Oregon runs")
             made = sorted(f for f in os.listdir(tmp) if f.endswith(".pmtiles"))
-            check(len(made) == 3 and made[0] == "us-or_z14_00.pmtiles",
+            check(len(made) == 3
+                  and made[0] == "us-or_z14_20261203_00.pmtiles",
                   "8 degrees at 3.2 GB a file is 3 files: %r" % made)
             edges = []
             for name in made:
@@ -219,7 +223,7 @@ def plan(d):
             check("2 of 3 parts" in text and "1 files, 11.0 GB" in text,
                   "--mainland --exfat: one file over the mainland:\n" + text)
             check("--minzoom=6 --maxzoom=14" in text
-                  and "tl_z6-14.pmtiles" in text,
+                  and "tl_z6-14_20261203.pmtiles" in text,
                   "a zoom range, named for the region")
 
             msg = quiet_exit(pe.main, ["--zoom", "14", "--target", "5"])
@@ -229,12 +233,40 @@ def plan(d):
             os.chdir(cwd)
 
 
+def dating():
+    import datetime
+    day = datetime.date(2026, 12, 4)
+    with tempfile.TemporaryDirectory() as tmp:
+        def fake(body):
+            p = os.path.join(tmp, "pm%d" % len(os.listdir(tmp)))
+            with open(p, "w") as f:
+                f.write("#!/usr/bin/env python3\n" + body)
+            os.chmod(p, os.stat(p).st_mode | stat.S_IEXEC)
+            return p
+        meta = fake('print(\'{"planetiler:osm:osmosisreplicationtime":'
+                    '"2026-11-30T05:00:00Z"}\')\n')
+        plain = fake('print(\'{"name":"x"}\')\n')
+        broken = fake("import sys; sys.exit(1)\n")
+        daily = "https://build.protomaps.com/20261201.pmtiles"
+        check(pe.data_date(meta, daily, day) == "20261130",
+              "the metadata's date wins over the name")
+        check(pe.data_date(plain, daily, day) == "20261201",
+              "a daily build's name without it")
+        check(pe.data_date(broken, daily, day) == "20261201",
+              "a pmtiles that fails is no date")
+        check(pe.data_date(plain, "https://x/v4.pmtiles", day) == "20261204",
+              "today, with neither")
+        check(pe.data_date("/nonexistent/pmtiles", "a20261201.pmtiles", day)
+              == "20261204", "no pmtiles at all, and digits in a word")
+
+
 def main():
     with tempfile.TemporaryDirectory() as d:
         write_ne(d)
         geometry()
         lookup(d)
         sizes()
+        dating()
         plan(d)
     print("planextractstest: %d checks, %d failed" % (checks, failures))
     return 1 if failures else 0
