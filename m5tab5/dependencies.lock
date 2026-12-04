@@ -549,6 +549,6 @@ direct_dependencies:
 - idf
 - usb_host_msc
 - usb_host_uac
-manifest_hash: 6dd07f2a60db38f07ce986631e40a3500d1c6776acc5dc824a40c4503bca6c89
+manifest_hash: 3a7a1c255b0e857c28f0ecfa021bda7986af45148b5461b739031005df7c95e2
 target: esp32p4
 version: 3.0.0
