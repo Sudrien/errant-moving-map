@@ -26,34 +26,34 @@ dependencies:
   feckless_abi:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_abi
-    version: "v0.13.x"
+    version: "main"
   feckless_abi_storage:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_abi_storage
-    version: "v0.13.x"
+    version: "main"
   feckless_abi_network:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_abi_network
-    version: "v0.13.x"
+    version: "main"
   feckless_drivers:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_drivers
-    version: "v0.13.x"
+    version: "main"
   feckless_graphics_handler:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_graphics_handler
-    version: "v0.13.x"
+    version: "main"
   feckless_storage_handler:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_storage_handler
-    version: "v0.13.x"
+    version: "main"
   # Wi-Fi through the C6, saved networks, USB Ethernet. Brings
   # esp_hosted, esp_wifi_remote, esp_usbh_asix and iot_usbh_ecm with it;
   # its idf_component.yml says why each is pinned or not.
   feckless_network_handler:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_network_handler
-    version: "v0.13.x"
+    version: "main"
 
   # 0041: from feckless-libs v0.3.0 as well -- fatfs, IDF's FatFs with
   # exFAT (0018's cmake/exfat.cmake did that here); and the two USB class
@@ -64,15 +64,15 @@ dependencies:
   fatfs:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/fatfs
-    version: "v0.13.x"
+    version: "main"
   usb_host_msc:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/usb_host_msc
-    version: "v0.13.x"
+    version: "main"
   usb_host_uac:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/usb_host_uac
-    version: "v0.13.x"
+    version: "main"
 
   # u-errant-0005: a box. Every feckless pin above is feckless-libs' umode
   # branch, not a tag, while it is tested; the lock records its commit.
@@ -81,22 +81,22 @@ dependencies:
   feckless_box_libc:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_box_libc
-    version: "v0.13.x"
+    version: "main"
   feckless_umode:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_umode
-    version: "v0.13.x"
+    version: "main"
   feckless_box_calls:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_box_calls
-    version: "v0.13.x"
+    version: "main"
   # u-errant-0006: feckless_box_calls requires it by name (a boxed app's
   # NVS, u-feckless-0053), and a sibling required by name has to be named
   # here to be fetched. The map itself keeps nothing in NVS.
   feckless_nvs_handler:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_nvs_handler
-    version: "v0.13.x"
+    version: "main"
 
   # u-errant-0013: import the owner's saved Wi-Fi from an alternate launcher
   # (M5Launcher) sharing the board, on the shim side before the radio.
@@ -106,8 +106,8 @@ dependencies:
   feckless_launcher:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_launcher
-    version: "v0.13.x"
+    version: "main"
   feckless_shim_import:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_shim_import
-    version: "v0.13.x"
+    version: "main"

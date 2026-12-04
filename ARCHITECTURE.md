@@ -1967,3 +1967,15 @@ this; the map now does too.
 
 *Checked:* the option names against the fleet's sdkconfigs. *Not checked:* an
 ESP-IDF build; a hub on a board.
+
+### u-errant-0017 -- feckless-libs followed at main
+
+feckless-libs has one branch now, main (its 9029); `v0.13.x` is deleted, so
+a build pinned to it no longer resolves. The 16 feckless pins in
+`m5tab5/main/idf_component.yml` go from `version: "v0.13.x"` to
+`version: "main"`.
+
+**A manifest change: the next build re-resolves `dependencies.lock`.** It
+should move every feckless component from 7e35ac0 to main's head (v0.13.2,
+aac2260 at the time of writing); read the rest of its diff before
+committing it. *Not checked:* the re-resolve, a build.
