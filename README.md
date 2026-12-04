@@ -216,7 +216,9 @@ of a Protomaps build in the browser and saves them -- in Chrome or Edge,
 desktop or Android, straight to the card; in Firefox and Safari as
 downloads, one file at a time. The source must allow requests from the
 page (CORS); the default is the Source Cooperative mirror of the newest
-build.
+build. Files are named with the date of their map data
+(`us-or_z6-14_20261203.pmtiles`); the map opens every `.pmtiles` on the
+card, so delete an older cut of the same area when you add a newer one.
 
 The card can be **FAT32 or exFAT**. On FAT32 each file is under 4 GB, so
 split a large area into bands with `m5tab5/tools/plan_extracts.py`,

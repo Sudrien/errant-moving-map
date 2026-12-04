@@ -674,6 +674,17 @@ function planFiles(t, minZoom, maxZoom, target) {
   });
 }
 
+// The date of the map data, YYYYMMDD, for the file names: the time
+// OpenStreetMap was replicated, which Protomaps builds write into their
+// metadata; else a daily build's own name (20261203.pmtiles); else ''.
+function dataDate(meta, url) {
+  const t = meta && (meta['planetiler:osm:osmosisreplicationtime'] || meta['osm:replication_time']);
+  const m = typeof t === 'string' && t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + m[2] + m[3];
+  const u = String(url || '').match(/(?:^|\/)(\d{8})\.pmtiles(?:$|[?#])/);
+  return u ? u[1] : '';
+}
+
 function fmtBytes(v) {
   if (v < 1e3) return v + ' B';
   const u = ['kB', 'MB', 'GB', 'TB']; let i = -1;
@@ -931,7 +942,10 @@ $('plan').addEventListener('click', async () => {
     const exfat = document.querySelector('input[name=fs]:checked').value === 'exfat';
     const files = planFiles(t, minZoom, maxZoom, exfat ? 0 : TARGET_BYTES);
     const zl = minZoom === maxZoom ? 'z' + maxZoom : `z${minZoom}-${maxZoom}`;
-    const stem = slug(ui.region.stem) + '_' + zl;
+    // dated by the data, so a newer cut sits beside an older one rather
+    // than over it -- and today's date when the build does not say
+    const date = dataDate(arch.meta, src.url) || new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const stem = slug(ui.region.stem) + '_' + zl + '_' + date;
     files.forEach((f, i) => { f.name = files.length === 1 ? stem + '.pmtiles' : `${stem}_${String(i).padStart(2, '0')}.pmtiles`; });
     ui.plan = { src, arch, t, files, minZoom, maxZoom };
     showPlan();

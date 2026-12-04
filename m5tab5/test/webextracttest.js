@@ -28,7 +28,7 @@ const html = fs.readFileSync(process.argv[2] || path.join(HERE, '..', '..', 'web
 const core = html.slice(html.indexOf('/* ---------- core */'), html.indexOf('/* ---------- ui */'));
 const X = new Function(`${core}; return { zxyToId, idToZxy, parseDir, serializeDir, buildDirs, parseHeader,
   writeHeader, gzip, gunzip, decompress, cover, countCover, wantedIds, openArchive, collectTiles, planFiles,
-  writeArchive, boxPolygon, mainland, boundsOf, polygonsOf, lonToX, latToY, xToLon, yToLat, HEADER_LEN };`)();
+  writeArchive, dataDate, boxPolygon, mainland, boundsOf, polygonsOf, lonToX, latToY, xToLon, yToLat, HEADER_LEN };`)();
 
 let checks = 0, failures = 0;
 const check = (ok, what) => { checks++; if (!ok) { failures++; if (failures <= 20) console.error('FAIL ' + what); } };
@@ -116,6 +116,16 @@ function covering() {
   check(row505 && row505.spans.length === 2, 'a hole splits the row: ' + JSON.stringify(row505 && row505.spans));
   const mp = X.mainland([X.boxPolygon(0, 0, 10, 10)[0], X.boxPolygon(11, 0, 12, 1)[0], X.boxPolygon(40, 0, 41, 1)[0]]);
   check(mp.length === 2, 'mainland keeps the near island, not the far one');
+}
+
+function dating() {
+  check(X.dataDate({ 'planetiler:osm:osmosisreplicationtime': '2026-12-03T05:00:00Z' }, 'x') === '20261203',
+    'the date from Protomaps metadata');
+  check(X.dataDate({}, 'https://build.protomaps.com/20261130.pmtiles') === '20261130', 'the date from a daily build\'s name');
+  check(X.dataDate({ 'planetiler:osm:osmosisreplicationtime': '2026-12-03T05:00:00Z' },
+    'https://build.protomaps.com/20261130.pmtiles') === '20261203', 'the metadata wins over the name');
+  check(X.dataDate({}, 'https://data.source.coop/protomaps/openstreetmap/v4.pmtiles') === '', 'no date: empty');
+  check(X.dataDate(null, 'https://x/a20261130.pmtiles') === '', 'eight digits inside a name are not a date');
 }
 
 async function fixture(tmp) {
@@ -248,6 +258,7 @@ async function splitting() {
   try {
     ids();
     covering();
+    dating();
     await fixture(tmp);
     await splitting();
   } catch (e) { check(false, 'threw: ' + (e.stack || e)); }

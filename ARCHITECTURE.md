@@ -1597,6 +1597,19 @@ fixture, with the folder picker removed to take the download path, and
 the result verified. *Not checked:* a real Protomaps build or mirror;
 CORS on either; Firefox and Safari; a file written to a real card.
 
+### 0052 -- the maps page dates its files
+
+A download was named `us-or_z6-14.pmtiles`, so a newer cut could not be
+told from an older one. Names now carry the date of the map data:
+`us-or_z6-14_20261203.pmtiles`, `..._20261203_00.pmtiles` when split.
+The date is the OpenStreetMap replication time Protomaps builds write
+into their metadata (`planetiler:osm:osmosisreplicationtime`), else a
+daily build's own name, else the day the cut was made. The map opens
+every .pmtiles on the card, so an old cut left beside a new one is still
+read: the README says to delete it.
+
+Host: webextracttest, 5 checks more (dataDate()).
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
