@@ -335,11 +335,13 @@ static void scan_volume(storage_id_t id)
             continue;
         }
         const pmt_header_t *h = &s_arc[i].pmt.hdr;
-        ESP_LOGI(TAG, "%s %s: %.1f MB, z%u-%u, %.2f..%.2f E, %.2f..%.2f N",
+        ESP_LOGI(TAG, "%s %s: %.1f MB, z%u-%u, %.2f..%.2f E, %.2f..%.2f N, dated %u",
                  storage_label(id), fi.fname, ffread_size(s_file[i]) / 1048576.0,
                  h->min_zoom, h->max_zoom, h->min_lon_e7 / 1e7, h->max_lon_e7 / 1e7,
-                 h->min_lat_e7 / 1e7, h->max_lat_e7 / 1e7);
-        mapset_add(&s_set, &s_arc[i]);
+                 h->min_lat_e7 / 1e7, h->max_lat_e7 / 1e7,
+                 (unsigned)mapset_name_date(fi.fname));
+        /* Newest first, by the date in the name; none is oldest (0053). */
+        mapset_add_dated(&s_set, &s_arc[i], mapset_name_date(fi.fname));
     }
     f_closedir(&d);
 }

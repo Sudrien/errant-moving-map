@@ -10,9 +10,40 @@
 
 bool mapset_add(mapset_t *s, maparchive_t *a)
 {
+    return mapset_add_dated(s, a, 0);
+}
+
+bool mapset_add_dated(mapset_t *s, maparchive_t *a, uint32_t date)
+{
     if (s->n >= MAPSET_MAX) return false;
-    s->arc[s->n++] = a;
+    int at = s->n;
+    while (at > 0 && s->date[at - 1] < date) {
+        s->arc[at] = s->arc[at - 1];
+        s->date[at] = s->date[at - 1];
+        at--;
+    }
+    s->arc[at] = a;
+    s->date[at] = date;
+    s->n++;
     return true;
+}
+
+uint32_t mapset_name_date(const char *name)
+{
+    uint32_t best = 0;
+    for (const char *p = name; *p; ) {
+        if (*p < '0' || *p > '9') { p++; continue; }
+        const char *q = p;
+        while (*q >= '0' && *q <= '9') q++;
+        if (q - p == 8) {
+            uint32_t v = 0;
+            for (const char *c = p; c < q; c++) v = v * 10 + (uint32_t)(*c - '0');
+            const uint32_t mo = v / 100 % 100, d = v % 100;
+            if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) best = v;
+        }
+        p = q;
+    }
+    return best;
 }
 
 bool mapset_covers(const maparchive_t *a, uint8_t z, uint32_t x, uint32_t y)

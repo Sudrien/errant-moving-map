@@ -1610,6 +1610,33 @@ read: the README says to delete it.
 
 Host: webextracttest, 5 checks more (dataDate()).
 
+### 0053 -- newest archive first
+
+Archives were asked in the order the card's directory listed them, so an
+old world file copied on first answered for every tile, and newer state
+cuts behind it were never read. That order is where FAT put each entry,
+which after a deletion is not even the order they were copied.
+
+Now mapset keeps its archives sorted by the date in each file's name,
+newest first: the last run of exactly eight digits, digits on neither
+side, that reads as YYYYMMDD with month 01-12 and day 01-31 --
+`20261203.pmtiles` (a Protomaps daily build), `us-or_z6-14_20261203_00.pmtiles`
+(0052's). A name with none is 0, older than any date, so an undated
+world sits behind dated states. One date keeps the order added, so a
+split cut's parts, and the card before the USB drive, stay as they were.
+`mapset_add_dated()` inserts in place; `mapset_add()` is it with 0.
+mapset_centre(), where the map looks before a fix, is the newest
+archive's.
+
+Only the order changes: every archive whose box covers a tile is still
+asked until one has it, so a tile the newer file lacks still comes from
+the older one. plan_extracts.py's names carry no date and sort as old.
+
+Host: mapsettest (51 checks): names, the order, a full set, and the
+fixture opened twice -- undated first, dated second -- with the tile
+read from the dated one and the other not read at all. The whole suite
+passes. Device: errant.c's two-line change not compiled here.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

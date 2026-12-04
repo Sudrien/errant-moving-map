@@ -53,6 +53,9 @@
 # accelerometer's configuration image, taken out and checked (0032).
 # Needs python3.
 #
+# mapsettest: main/mapset.c's order, newest first by the date in a file's
+# name, undated last (0053).
+#
 # planextractstest: tools/plan_extracts.py on made-up countries and a
 # stand-in pmtiles -- outlines clipped to bands, names and codes looked
 # up, the plan's bands (0050). Needs python3.
@@ -91,7 +94,7 @@ CORE_SRCS := $(CORE)/src/inflate.c $(CORE)/src/mvt.c $(CORE)/src/pmtiles.c \
 TILE_SRCS := ../main/maptile.c ../main/maplabel.c
 TILE_DEPS := $(TILE_SRCS) ../main/maptile.h ../main/maplabel.h
 
-all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-planextracts run-webextract run-trust run-wifiloc
+all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-mapset run-planextracts run-webextract run-trust run-wifiloc
 
 maptiletest: maptiletest.c $(TILE_DEPS) $(CORE_SRCS) fixture.pmtiles
 	$(CC) $(CFLAGS) -o $@ maptiletest.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
@@ -199,6 +202,12 @@ run-motion: motiontest
 run-bmi270tool: bmi270tooltest.py ../tools/fetch_bmi270_config.py
 	python3 -I bmi270tooltest.py
 
+mapsettest: mapsettest.c ../main/mapset.c ../main/mapset.h $(TILE_SRCS) $(CORE_SRCS) fixture.pmtiles
+	$(CC) $(CFLAGS) -o $@ mapsettest.c ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+
+run-mapset: mapsettest
+	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./mapsettest
+
 run-planextracts: planextractstest.py ../tools/plan_extracts.py
 	python3 -I planextractstest.py
 
@@ -220,4 +229,4 @@ run-wifiloc: wifiloctest
 clean:
 	rm -f wifiloctest trusttest motiontest placestest maplabeltest areatest lastfixtest maptiletest nmeatest mapviewtest tilesrctest builddatetest portalwebtest launcherkeytest suntest uirowtest waypointstest worldtiletest worldtile.bin aoptest
 
-.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-planextracts run-webextract run-trust run-wifiloc clean
+.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-mapset run-planextracts run-webextract run-trust run-wifiloc clean

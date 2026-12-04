@@ -23,4 +23,6 @@ m5tab5/test/placestest
 m5tab5/test/motiontest
 m5tab5/test/trusttest
 m5tab5/test/wifiloctest
+m5tab5/test/mapsettest
 web/regions/
+__pycache__/
