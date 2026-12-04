@@ -15,10 +15,14 @@ marker are drawn on top of this on the device.*
 A port of
 [m5tab5_m135_gnss_protomaps_live_area_map](https://github.com/Sudrien/m5tab5_m135_gnss_protomaps_live_area_map),
 kept unchanged in `original/` for reference, to plain ESP-IDF with no
-Arduino core and no M5Unified, on four libraries from
+Arduino core and no M5Unified, on
 [feckless-libs-for-m5tab5](https://github.com/Sudrien/feckless-libs-for-m5tab5),
-pulled out of
-[Defeatist Music Player for M5Tab5](https://github.com/Sudrien/defeatist-music-player-for-m5tab5):
+the libraries pulled out of
+[Defeatist Music Player for M5Tab5](https://github.com/Sudrien/defeatist-music-player-for-m5tab5).
+The map is an app in a box: an ELF built against the feckless ABI, run in
+RISC-V user mode by a launcher --
+[Avoidant](https://github.com/Sudrien/avoidant-launcher-for-m5tab5), or
+the small one in this firmware's own `.bin`. The board's four libraries:
 
 | Library | For |
 |---|---|
@@ -104,6 +108,13 @@ What works:
   saved network. It also lets the consistency checks compare a fix with
   where the access points say you are.
 
+- A flat battery: on the pack, under 6.3 V for 30 seconds without a
+  break, the map says "Battery flat", keeps the last position on the
+  card, and asks the launcher to power the Tab5 off.
+
+- The way back to the launcher, from the settings panel, where there is
+  one to go back to.
+
 Not yet: zoom levels other than 14. The compass is not coming: the
 M135's magnetometer never gave a trustworthy heading where it is
 mounted. See `ARCHITECTURE.md`.
@@ -149,7 +160,8 @@ Along the bottom, five buttons, as the original had them:
   firmware, its version and its licence, with the date of the world
   map's extract. Tap a row to change it, and
   anywhere outside the panel to close it. The overrides last until the
-  next restart.
+  next restart. Under a launcher, **to launcher** at the right of the
+  panel's footer ends the map and goes back to its menu.
 - **screen off** -- the backlight goes off; GNSS and tile downloads carry
   on. Touch the middle of the screen to wake it.
 
@@ -160,11 +172,17 @@ middle is left alone: that is where your position is drawn.
 
 ## Networks
 
-Saved Wi-Fi networks are shared with
-[Defeatist Music Player](https://github.com/Sudrien/defeatist-music-player-for-m5tab5):
-join a network there and this program joins it too, and the other way
-round. A USB Ethernet adapter (ASIX, or Realtek in CDC-ECM mode) works
-without anything saved.
+Saved Wi-Fi networks are kept in one store shared by every feckless
+firmware on the board --
+[Defeatist Music Player](https://github.com/Sudrien/defeatist-music-player-for-m5tab5),
+Avoidant and the rest: join a network in any of them and this program
+joins it too, and the other way round. Defeatist's older list is moved
+into the shared store the first time. The launcher brings the network up
+before the map starts; the map decides whether the radio is wanted.
+
+A USB Ethernet adapter works without anything saved: ASIX, or a Realtek
+RTL8152/8153, which is switched to its CDC-ECM configuration. Through a
+USB hub as well.
 
 To add a network here, choose "wifi network" in settings, touch the
 screen while it says so at startup, or start with nothing saved. The map comes up as usual, with a box along
@@ -205,13 +223,25 @@ not build it in, set `CONFIG_FECKLESS_FATFS_EXFAT=n` in
 
 ## Building
 
-ESP-IDF 5.5 or later, in `m5tab5/`:
+ESP-IDF 6.1 or later, in `m5tab5/`:
 
 ```
 cd m5tab5
 idf.py set-target esp32p4
 idf.py build flash monitor
 ```
+
+One build makes two things:
+
+    build/errant_map.app.elf                  the map, for a launcher's box
+    build/errant_moving_map_for_m5tab5.bin    a launcher that runs it in one
+
+Copy the `.elf` to the card and open it from Avoidant, or flash the
+`.bin` to run the map on its own. Releases carry both.
+
+feckless-libs is followed at its `main` branch, and `dependencies.lock`
+holds the commit a build used. After a change to `sdkconfig.defaults`,
+`rm sdkconfig` before building.
 
 Rev 2 Tabs (ST7121 panel) only; see feckless-graphics-handler.
 

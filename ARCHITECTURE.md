@@ -1490,6 +1490,15 @@ The power off is the launcher's. Avoidant's 0059 already takes the wish.
 compiler and component flags against feckless-libs v0.13.0's headers.
 *Not checked:* `idf.py build`; a board, on a flat pack or otherwise.
 
+### 0049 -- the README brought up to date
+
+README.md last moved before 0043. It now says the map is an ELF in a
+box, run by Avoidant or by the .bin's own launcher, what one build makes
+and that it needs ESP-IDF 6.1; adds the flat-battery power off (0048),
+the way back to the launcher (0047), the shared network store
+(u-errant-0014), the RTL8152's configuration and USB hubs (u-errant-0015,
+0016), and feckless-libs followed at main (u-errant-0017). No code.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
