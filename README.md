@@ -210,7 +210,15 @@ the town in the status line, and zoom 6 the region and country. What
 the card lacks comes over the network, when there is one, and is kept.
 
 The card can be **FAT32 or exFAT**. On FAT32 each file is under 4 GB, so
-split a large area into bands with `original/plan-extracts.py`. On exFAT
+split a large area into bands with `m5tab5/tools/plan_extracts.py`,
+which also cuts a country or state out by name:
+
+    m5tab5/tools/plan_extracts.py --minzoom 6 --zoom 14 --region US-OR
+    m5tab5/tools/plan_extracts.py --list Canada
+
+It prints the `pmtiles extract` commands with their sizes, or runs them
+with `--run`; `--mainland` leaves out overseas parts, `--exfat` makes
+one file. On exFAT
 one file can be any size, including a whole planet build -- about 126 GB,
 so a card of 129 GB or more, since the filesystem needs room of its own.
 

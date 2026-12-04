@@ -1499,6 +1499,43 @@ the way back to the launcher (0047), the shared network store
 (u-errant-0014), the RTL8152's configuration and USB hubs (u-errant-0015,
 0016), and feckless-libs followed at main (u-errant-0017). No code.
 
+### 0050 -- extracts for a country or state
+
+`tools/plan_extracts.py`: original/plan-extracts.py, which original/
+keeps unedited, with a region. `--region` takes an ISO code (PT, US-OR),
+a country or state name ("Georgia" is the country, "Georgia, USA" the
+state), or a GeoJSON file; `--list COUNTRY` prints a country's states.
+Names and outlines are Natural Earth's 1:10m admin-0 and admin-1, public
+domain, fetched once into ~/.cache/errant-map/ and never committed.
+
+**The outline, not its box.** It goes to `pmtiles extract --region`,
+so Chile is not mostly Argentina. The banding is the original's binary
+search on `--dry-run`; each band gets the outline clipped to its
+longitudes (Sutherland-Hodgman, two half-planes), written beside the
+output as `<file>.geojson` so the printed commands run later as they
+stand. Each archive's header box is then its own piece's, which is what
+0005's dispatch reads. No buffer round the outline: pmtiles takes every
+tile the outline touches, so a border road is in.
+
+**--mainland** keeps the largest part and those within 2 degrees of it:
+France without Reunion, Norway without Svalbard and Bouvet Island.
+**--minzoom** makes one archive of a zoom range, so z6 and z12 (the
+region and town names, the overview) come with z14. **--exfat** plans
+one file of any size. Files are named for the code: `us-or_z14_00`.
+
+Two fixes on the original's: `--pmtiles ~/pmtiles` was never expanded,
+and the size was matched as "KB" while go-pmtiles prints "kB", so any
+band under a megabyte stopped the plan.
+
+Not on the device: a country is a hundred thousand tiles or more,
+which tile by tile over Wi-Fi is hours and a load on the tile server;
+the area cache (0026) is the device's answer for the next 27 km.
+
+Host: planextractstest (38 checks), on made-up countries and a stand-in
+pmtiles. Also run by hand: Natural Earth's real outlines looked up and
+clipped, and pmtiles 1.28.0's `extract --region` on test/fixture.pmtiles
+with a clipped outline. *Not checked:* a plan against a Protomaps build.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
