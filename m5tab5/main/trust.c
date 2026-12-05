@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "i18n.h"           /* 0062: N_() and i18n_tr_t only; no table */
+
 /* Not in C11's <math.h>. */
 #ifndef M_PI
 #define M_PI (3.14159265358979323846)
@@ -170,17 +172,24 @@ bool trust_update(trust_t *t, const gnss_fix_t *fix, uint32_t now_ms,
 
 void trust_text(const trust_t *t, char *out, size_t cap)
 {
+    trust_text_tr(t, NULL, out, cap);
+}
+
+void trust_text_tr(const trust_t *t, i18n_tr_t tr, char *out, size_t cap)
+{
     /* src: original/gpstrust.cpp: named, not scored -- "wifi disagrees"
-     * says what to go and check, "position disputed" nothing. */
+     * says what to go and check, "position disputed" nothing. 0062:
+     * marked; PPS is a signal's name in every language. */
     static const char *const NAMES[TRUST_FLAGS] = {
-        "jump", "speed", "clock", "sat SNR", "PPS", "wifi disagrees", "altitude",
+        N_("jump"), N_("speed"), N_("clock"), N_("sat SNR"), same("PPS"), N_("wifi disagrees"),
+        N_("altitude"),
     };
     if (!cap) return;
     out[0] = '\0';
     size_t used = 0;
     for (int i = 0; i < TRUST_FLAGS; i++) {
         if (!(t->flags & (1u << i))) continue;
-        const int k = snprintf(out + used, cap - used, "%s%s", used ? ", " : "", NAMES[i]);
+        const int k = snprintf(out + used, cap - used, "%s%s", used ? ", " : "", I18N_TR(tr, NAMES[i]));
         if (k < 0 || (size_t)k >= cap - used) break;
         used += (size_t)k;
     }

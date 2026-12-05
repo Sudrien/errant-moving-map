@@ -26,3 +26,7 @@ typedef enum { BATTTEXT_PLAIN, BATTTEXT_CHARGE, BATTTEXT_LOW, BATTTEXT_NONE } ba
 
 /* pct: battery_pct(), 0-100 or -1 for no reading. */
 batttext_kind_t batttext(int pct, bool charging, bool external, char *out, size_t n);
+/* 0062: the same, its words through tr (i18n.h), for the screen;
+ * Defeatist's translations of them. */
+batttext_kind_t batttext_tr(int pct, bool charging, bool external,
+                            const char *(*tr)(const char *), char *out, size_t n);

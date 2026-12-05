@@ -93,6 +93,11 @@ double wp_bearing_deg(double lat1, double lon1, double lat2, double lon2);
  * wp_target_text()). "" with no target.
  */
 void wp_target_text(const wp_list_t *l, double lat, double lon, char *out, size_t cap);
+/* 0062: the same, its words through tr (i18n.h), for the screen. The
+ * compass points stay as they are: N, NE and the rest are read as
+ * letters in every language here. */
+void wp_target_text_tr(const wp_list_t *l, double lat, double lon,
+                       const char *(*tr)(const char *), char *out, size_t cap);
 
 #ifdef __cplusplus
 }

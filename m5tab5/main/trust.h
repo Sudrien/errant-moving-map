@@ -136,6 +136,9 @@ bool trust_update(trust_t *t, const gnss_fix_t *fix, uint32_t now_ms,
 
 /* The flags named, ", " between: "jump, clock". Empty with none. */
 void trust_text(const trust_t *t, char *out, size_t cap);
+/* 0062: the same, each name through tr (i18n.h), for the screen; the
+ * log keeps trust_text()'s English. */
+void trust_text_tr(const trust_t *t, const char *(*tr)(const char *), char *out, size_t cap);
 
 /* GNSS time from RMC's hhmmss and ddmmyy, as a Unix epoch; 0 if either
  * is missing or malformed. UTC throughout: the original used mktime(),

@@ -81,6 +81,13 @@ const char *i18n_lang_code(i18n_lang_t lang);      /* "en", "zh-CN", ... */
 #define same(s)   (s)
 #define _p(s, n)  i18n_get_plural((s), (long)(n))
 
+/* 0062: a translator handed to code that is host-tested and so links no
+ * table -- trust.c, waypoints.c, batttext.c: they mark their words N_()
+ * and pass them through it; NULL leaves them English, which is what
+ * their logs and tests use. errant.c hands them i18n_get. */
+typedef const char *(*i18n_tr_t)(const char *msgid);
+#define I18N_TR(tr, s)  ((tr) ? (tr)(s) : (s))
+
 /* The translations are not C strings. They are one block of text,
  * deflated into i18n_blob and inflated once into PSRAM with mapcore's
  * inflate_raw(), where they stay: a pointer _() returned is good for

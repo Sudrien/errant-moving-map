@@ -6,4 +6,220 @@
 
 zh-CN:
   singular:
+    # errant.c
+    "%.31s - libraries and the world map": "%.31s - 程序库与世界地图"
+    # errant.c
+    "%d-%d of %d": "%d-%d / 共 %d"
+    # errant.c
+    "%s   %.1f km   %03d deg": "%s   %.1f 公里   %03d°"
+    # errant.c
+    "%s   %d m   %03d deg": "%s   %d 米   %03d°"
+    # waypoints.c
+    "%s: %.1f km %s": "%s：%.1f 公里 %s"
+    # waypoints.c
+    "%s: %d m %s": "%s：%d 米 %s"
+    # waypoints.c
+    "%s: here (%d m)": "%s：已到达（%d 米）"
+    # errant.c
+    "%u:%02u left": "剩余 %u:%02u"
+    # batttext.c
+    "BATT": "电池"
+    # batttext.c
+    "BATT %d%%": "电池 %d%%"
+    # errant.c
+    "Battery flat": "电池耗尽"
+    # batttext.c
+    "CHARGED": "已充满"
+    # errant.c
+    "CHECK: %s": "检查：%s"
+    # batttext.c
+    "CHRG %d%%": "充电 %d%%"
+    # batttext.c
+    "NO BATT": "无电池"
+    # errant.c
+    "No maps on the card": "存储卡上没有地图"
+    # errant.c
+    "Open http://%s/ if no page appears.": "如果没有页面出现，请打开 http://%s/"
+    # errant.c
+    "Out of memory": "内存不足"
+    # errant.c
+    "Powering off. Charge the Tab5 to go on.": "正在关机。请给 Tab5 充电后再用。"
+    # errant.c
+    "Tap here to close Wi-Fi setup": "点此关闭 Wi-Fi 设置"
+    # errant.c
+    "That did not work for %s. Try again on the phone.": "%s 连接失败。请在手机上重试。"
+    # errant.c
+    "This takes up to fifteen seconds.": "最多需要十五秒。"
+    # errant.c
+    "Tiles will come from the network once there is one, and a fix.": "联网并定位后，将从网络获取地图。"
+    # errant.c
+    "Touch the screen now to set up Wi-Fi.": "现在触摸屏幕可设置 Wi-Fi。"
+    # errant.c
+    "Wi-Fi setup closed": "Wi-Fi 设置已关闭"
+    # errant.c
+    "Wi-Fi setup stopped: the radio failed": "Wi-Fi 设置中止：无线电故障"
+    # errant.c
+    "Wi-Fi setup: looking for networks": "Wi-Fi 设置：正在查找网络"
+    # errant.c
+    "Wi-Fi setup: on a phone, join the network %s": "Wi-Fi 设置：请用手机连接网络 %s"
+    # errant.c
+    "Wi-Fi setup: saved %s": "Wi-Fi 设置：已保存 %s"
+    # errant.c
+    "Wi-Fi setup: starting the radio": "Wi-Fi 设置：正在启动无线电"
+    # errant.c
+    "Wi-Fi setup: the radio did not come up": "Wi-Fi 设置：无线电未能启动"
+    # errant.c
+    "Wi-Fi setup: trying %s": "Wi-Fi 设置：正在尝试 %s"
+    # errant.c
+    "Wi-Fi: reading M5Launcher's saved networks": "Wi-Fi：正在读取 M5Launcher 保存的网络"
+    # errant.c
+    "Wi-Fi: saved %s": "Wi-Fi：已保存 %s"
+    # trust.c
+    "altitude": "海拔"
+    # errant.c
+    "auto": "自动"
+    # errant.c
+    "backlight at %d%%": "背光 %d%%"
+    # errant.c
+    "backlight at %d%%, set by the sun": "背光 %d%%，随日照调节"
+    # errant.c
+    "brightness": "亮度"
+    # errant.c
+    "cache %d km": "缓存 %d 公里"
+    # errant.c
+    "cache %d%%": "缓存 %d%%"
+    # errant.c
+    "centred": "已居中"
+    # trust.c
+    "clock": "时钟"
+    # errant.c
+    "close": "关闭"
+    # errant.c
+    "confirm?": "确认？"
+    # errant.c
+    "day": "白天"
+    # errant.c
+    "del": "删除"
+    # errant.c
+    "down": "下"
+    # errant.c
+    "drawing": "绘制中"
+    # errant.c
+    "following the sun - day right now": "跟随日照：现在是白天"
+    # errant.c
+    "following the sun - night right now": "跟随日照：现在是夜晚"
+    # errant.c
+    "held dark until you change it": "固定为暗色，直到你更改"
+    # errant.c
+    "held light until you change it": "固定为亮色，直到你更改"
+    # errant.c
+    "high": "高"
+    # trust.c
+    "jump": "跳变"
+    # errant.c
+    "labels": "标签"
+    # errant.c
+    "licences": "许可证"
+    # errant.c
+    "list full": "列表已满"
+    # errant.c
+    "listening": "监听中"
+    # errant.c
+    "looking for maps": "正在查找地图"
+    # errant.c
+    "low": "低"
+    # errant.c
+    "medium": "中"
+    # errant.c
+    "names drawn over the map - instant either way": "地图上显示名称，切换立刻生效"
+    # errant.c
+    "night": "夜晚"
+    # errant.c
+    "no fix": "未定位"
+    # errant.c
+    "no memory": "内存不足"
+    # errant.c
+    "none yet - save here drops one": "还没有，“保存此处”可添加一个"
+    # errant.c
+    "off": "关"
+    # errant.c
+    "offline": "离线"
+    # errant.c
+    "on": "开"
+    # errant.c
+    "online": "在线"
+    # errant.c
+    "palette": "配色"
+    # errant.c
+    "points (%d)": "地点（%d）"
+    # errant.c
+    "recentre": "回到中心"
+    # errant.c
+    "render scratch": "渲染缓冲区"
+    # errant.c
+    "render task": "渲染任务"
+    # trust.c
+    "sat SNR": "卫星信噪比"
+    # errant.c
+    "save here": "保存此处"
+    # errant.c
+    "saved points": "已保存地点"
+    # errant.c
+    "screen off": "关闭屏幕"
+    # errant.c
+    "setting up": "设置中"
+    # errant.c
+    "settings": "设置"
+    # errant.c
+    "show": "查看"
+    # trust.c
+    "speed": "速度"
+    # errant.c
+    "stop guiding": "停止导航"
+    # errant.c
+    "tap a row to change it": "点击一行进行更改"
+    # errant.c
+    "tap to join a different network": "点击加入其他网络"
+    # errant.c
+    "tap to open the setup portal": "点击打开设置门户"
+    # errant.c
+    "the box below says what to do": "请按下方提示操作"
+    # errant.c
+    "tile buffers": "图块缓冲区"
+    # errant.c
+    "to %s": "前往 %s"
+    # errant.c
+    "to launcher": "返回启动器"
+    # errant.c
+    "touch here to wake": "触摸此处唤醒"
+    # errant.c
+    "up": "上"
+    # errant.c
+    "waiting for a fix": "等待定位"
+    # trust.c
+    "wifi disagrees": "Wi-Fi 位置不符"
+    # errant.c
+    "wifi network": "Wi-Fi 网络"
+    # errant.c
+    "wifi positioning": "Wi-Fi 定位"
+    # errant.c
+    "wifi set": "设置 Wi-Fi"
   plural:
+    "%d sats":
+      other: "%d 颗卫星"
+    "%d sats in view":
+      other: "可见 %d 颗卫星"
+    "%d sentences/min":
+      other: "%d 句/分"
+    "%u access points learned so far":
+      other: "已学习 %u 个接入点"
+    "%u phones joined":
+      other: "%u 部手机已连接"
+    "WIFI ESTIMATE ~%.0f m from %d access points":
+      other: "Wi-Fi 估算 约 %.0f 米，来自 %d 个接入点"
+    "Wi-Fi setup closed after %d minutes with nothing saved":
+      other: "Wi-Fi 设置 %d 分钟后关闭，未保存任何网络"
+    "no GNSS, %d sats in view":
+      other: "无 GNSS，可见 %d 颗卫星"
+    "position from %d access points right now":
+      other: "当前位置来自 %d 个接入点"

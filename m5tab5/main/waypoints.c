@@ -9,6 +9,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "i18n.h"           /* 0062: N_() and i18n_tr_t only; no table */
+
 /* src: original/waypoints.cpp WP_MAGIC, "WPT1". */
 #define WP_MAGIC    (0x57505431u)
 #define WP_VERSION  (1)
@@ -168,6 +170,12 @@ static const char *compass16(double deg)
 
 void wp_target_text(const wp_list_t *l, double lat, double lon, char *out, size_t cap)
 {
+    wp_target_text_tr(l, lat, lon, NULL, out, cap);
+}
+
+void wp_target_text_tr(const wp_list_t *l, double lat, double lon, i18n_tr_t tr,
+                       char *out, size_t cap)
+{
     if (!out || !cap) return;
     out[0] = '\0';
     const int t = wp_target(l);
@@ -176,11 +184,11 @@ void wp_target_text(const wp_list_t *l, double lat, double lon, char *out, size_
     const double m = wp_distance_m(lat, lon, p->lat, p->lon);
     /* src: original wp_target_text(): under 30 m the bearing is noise. */
     if (m < 30.0)
-        snprintf(out, cap, "%s: here (%d m)", p->name, (int)m);
+        snprintf(out, cap, I18N_TR(tr, N_("%s: here (%d m)")), p->name, (int)m);
     else if (m < 1000.0)
-        snprintf(out, cap, "%s: %d m %s", p->name, (int)m,
+        snprintf(out, cap, I18N_TR(tr, N_("%s: %d m %s")), p->name, (int)m,
                  compass16(wp_bearing_deg(lat, lon, p->lat, p->lon)));
     else
-        snprintf(out, cap, "%s: %.1f km %s", p->name, m / 1000.0,
+        snprintf(out, cap, I18N_TR(tr, N_("%s: %.1f km %s")), p->name, m / 1000.0,
                  compass16(wp_bearing_deg(lat, lon, p->lat, p->lon)));
 }

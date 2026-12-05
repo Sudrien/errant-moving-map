@@ -187,6 +187,10 @@ static const char *TAG = "errant";
 #define SETUP_PAD       (14)
 #define SETUP_LINE      (GFX_GLYPH_H(TEXT_SCALE) + 10)
 #define SETUP_H         (SETUP_PAD * 2 + SETUP_LINE * 3)
+/* 0062: the box's lines, sized for a translation: CJK is three bytes a
+ * character, and a Romance sentence a third longer than the English. */
+#define SETUP_A_N       (192)
+#define SETUP_B_N       (320)
 #define COL_SETUP_BG    RGB(20, 20, 20)
 #define COL_SETUP_EDGE  RGB(240, 180, 60)
 
@@ -308,7 +312,7 @@ typedef enum { SETUP_NONE = 0, SETUP_IMPORT, SETUP_WANT, SETUP_ACTIVE } setup_t;
 static volatile setup_t s_setup;
 static int64_t s_setup_since;       /* when WANT began, for SETUP_RADIO_US */
 /* What happened, shown in the box for SETUP_NOTE_US after setup ends. */
-static char    s_setup_note[96];
+static char    s_setup_note[SETUP_A_N];
 static int64_t s_setup_note_until;
 
 /* ---- memory: PSRAM for the big buffers, internal RAM for the hot ones,
@@ -402,46 +406,59 @@ static void draw_status(const gnss_fix_t *fix, int pending)
      * longer than the screen and is cut at the right (0017). */
     /* 0030: where you are in words leads, as the original's: the one
      * part of the bar worth reading at a glance. */
-    char nav[64] = "";
-    /* Static: with the place, past CLAUDE.md's few hundred bytes of stack. */
-    static char line[512], place[4 * MAPLABEL_TEXT_MAX + 8], check[80];
-    if (gnss_coarse(fix)) wp_target_text(&s_wp, fix->lat, fix->lon, nav, sizeof(nav));
+    /* Static: with the place, past CLAUDE.md's few hundred bytes of stack.
+     * 0062: the words in them translated, so the pieces are built first
+     * (a sentence of three bytes a character in CJK, hence the sizes). */
+    static char nav[96], line[640], place[4 * MAPLABEL_TEXT_MAX + 8], check[160];
+    static char est[160], sats[64], extra[64];
+    nav[0] = '\0';
+    if (gnss_coarse(fix)) wp_target_text_tr(&s_wp, fix->lat, fix->lon, i18n_get, nav, sizeof(nav));
     if (!gnss_coarse(fix) || !places_text(&s_places, place, sizeof(place))) place[0] = '\0';
     /* 0033: what the checks hold, named, as the original's "CHECK:" --
      * ahead of the numbers, since the line is cut at the right. */
     {
-        char names[64];
-        trust_text(&s_trust, names, sizeof(names));
-        if (gnss_coarse(fix) && names[0]) snprintf(check, sizeof(check), "CHECK: %s   ", names);
-        else check[0] = '\0';
+        char names[128];
+        trust_text_tr(&s_trust, i18n_get, names, sizeof(names));
+        if (gnss_coarse(fix) && names[0]) {
+            snprintf(check, sizeof(check) - 3, _("CHECK: %s"), names);
+            strcat(check, "   ");
+        } else {
+            check[0] = '\0';
+        }
     }
+    const int in_view = fix->cons[0].visible + fix->cons[1].visible + fix->cons[2].visible +
+                        fix->cons[3].visible;
+    const char *online = s_online ? _("online") : _("offline");
+    if (pending) snprintf(extra, sizeof(extra), "   %s", _("drawing"));
+    else extra[0] = '\0';
     if (s_estimated) {
         /* 0035: named for what it is, as the original's: a coordinate with
          * no qualifier reads as a fix, and this can be a hundred metres
          * out and will not improve by waiting. */
-        snprintf(line, sizeof(line), "%s%sWIFI ESTIMATE ~%.0f m from %d access points   "
-                                     "%.5f %c  %.5f %c   no GNSS, %d sats in view   %s",
-                 place, place[0] ? "   " : "", s_est_acc, s_est_used,
+        snprintf(est, sizeof(est), _p("WIFI ESTIMATE ~%.0f m from %d access points", s_est_used),
+                 s_est_acc, s_est_used);
+        snprintf(sats, sizeof(sats), _p("no GNSS, %d sats in view", in_view), in_view);
+        snprintf(line, sizeof(line), "%s%s%s   %.5f %c  %.5f %c   %s   %s",
+                 place, place[0] ? "   " : "", est,
                  fabs(fix->lat), fix->lat < 0 ? 'S' : 'N',
                  fabs(fix->lon), fix->lon < 0 ? 'W' : 'E',
-                 fix->cons[0].visible + fix->cons[1].visible + fix->cons[2].visible +
-                 fix->cons[3].visible, s_online ? "online" : "offline");
+                 sats, online);
     } else if (gnss_coarse(fix)) {
-        snprintf(line, sizeof(line), "%s%s%s%s%s%.5f %c  %.5f %c   z%d   %d sats   HDOP %.1f   %.0f km/h   %.6sZ   %s%s",
+        /* z, HDOP, km/h and the Z of UTC are the same in every language. */
+        snprintf(sats, sizeof(sats), _p("%d sats", fix->sats), fix->sats);
+        snprintf(line, sizeof(line), "%s%s%s%s%s%.5f %c  %.5f %c   z%d   %s   HDOP %.1f   %.0f km/h   %.6sZ   %s%s",
                  place, place[0] ? "   " : "", nav, nav[0] ? "   " : "", check,
                  fabs(fix->lat), fix->lat < 0 ? 'S' : 'N',
                  fabs(fix->lon), fix->lon < 0 ? 'W' : 'E',
-                 VIEW_ZOOM, fix->sats, fix->hdop, fix->speed_kmh, fix->utc,
-                 s_online ? "online" : "offline", pending ? "   drawing" : "");
+                 VIEW_ZOOM, sats, fix->hdop, fix->speed_kmh, fix->utc,
+                 online, extra);
     } else {
-        char rate[32];   /* GCC sizes %d for any int: 25 with the words */
-        if (s_sent_per_min < 0) snprintf(rate, sizeof(rate), "listening");
-        else snprintf(rate, sizeof(rate), "%d sentences/min", s_sent_per_min);
-        snprintf(line, sizeof(line), "waiting for a fix   %s   %d sats in view   %s%s",
-                 rate,
-                 fix->cons[0].visible + fix->cons[1].visible + fix->cons[2].visible +
-                 fix->cons[3].visible, s_online ? "online" : "offline",
-                 pending ? "   drawing" : "");
+        char rate[64];   /* GCC sizes %d for any int; the words translated */
+        if (s_sent_per_min < 0) snprintf(rate, sizeof(rate), "%s", _("listening"));
+        else snprintf(rate, sizeof(rate), _p("%d sentences/min", s_sent_per_min), s_sent_per_min);
+        snprintf(sats, sizeof(sats), _p("%d sats in view", in_view), in_view);
+        snprintf(line, sizeof(line), "%s   %s   %s   %s%s",
+                 _("waiting for a fix"), rate, sats, online, extra);
     }
     /* src: original/README.md: amber for a questionable fix, red when
      * several checks fail together. The original's green for a normal
@@ -459,9 +476,9 @@ static void draw_status(const gnss_fix_t *fix, int pending)
      * read, and it is white there. */
     int right = gfx_w() - 10;
     if (s_batt) {
-        char batt[24];
-        const batttext_kind_t k = batttext(battery_pct(), battery_charging(), battery_external(),
-                                           batt, sizeof(batt));
+        char batt[48];
+        const batttext_kind_t k = batttext_tr(battery_pct(), battery_charging(), battery_external(),
+                                              i18n_get, batt, sizeof(batt));
         const uint16_t c = bg != COL_STATUS_BG ? COL_STATUS_FG
                          : k == BATTTEXT_CHARGE ? COL_BATT_CHG
                          : k == BATTTEXT_LOW ? COL_BATT_LOW
@@ -549,16 +566,16 @@ static void setup_box_rect(int *x, int *y, int *w, int *h)
 
 /* What the box says, three lines; false when there is no box. The SSIDs
  * are the portal's copies, never borrowed (portal.h). */
-static bool setup_lines(char a[96], char b[128], char c[96])
+static bool setup_lines(char a[SETUP_A_N], char b[SETUP_B_N], char c[SETUP_A_N])
 {
     a[0] = b[0] = c[0] = '\0';
     const setup_t st = s_setup;
     if (st == SETUP_IMPORT) {
-        snprintf(a, 96, "Wi-Fi: reading M5Launcher's saved networks");
+        snprintf(a, SETUP_A_N, "%s", _("Wi-Fi: reading M5Launcher's saved networks"));
         return true;
     }
     if (st == SETUP_WANT) {
-        snprintf(a, 96, "Wi-Fi setup: starting the radio");
+        snprintf(a, SETUP_A_N, "%s", _("Wi-Fi setup: starting the radio"));
         return true;
     }
     if (st == SETUP_ACTIVE) {
@@ -567,31 +584,41 @@ static bool setup_lines(char a[96], char b[128], char c[96])
         switch (ps.status) {
         case PORTAL_OFF:
         case PORTAL_STARTING:
-            snprintf(a, 96, "Wi-Fi setup: looking for networks");
+            snprintf(a, SETUP_A_N, "%s", _("Wi-Fi setup: looking for networks"));
             break;
         case PORTAL_TRYING:
-            snprintf(a, 96, "Wi-Fi setup: trying %s", ps.last_ssid);
-            snprintf(b, 128, "This takes up to fifteen seconds.");
+            snprintf(a, SETUP_A_N, _("Wi-Fi setup: trying %s"), ps.last_ssid);
+            snprintf(b, SETUP_B_N, "%s", _("This takes up to fifteen seconds."));
             break;
         case PORTAL_SAVED:
-            snprintf(a, 96, "Wi-Fi setup: saved %s", ps.last_ssid);
+            snprintf(a, SETUP_A_N, _("Wi-Fi setup: saved %s"), ps.last_ssid);
             break;
-        default:
-            snprintf(a, 96, "Wi-Fi setup: on a phone, join the network %s", ps.ap_ssid);
-            if (ps.status == PORTAL_FAILED)
-                snprintf(b, 128, "That did not work for %s. Try again on the phone.   %u:%02u left",
-                         ps.last_ssid, ps.seconds_left / 60u, ps.seconds_left % 60u);
-            else
-                snprintf(b, 128, "Open http://%s/ if no page appears.   %u phone%s joined   %u:%02u left",
-                         ps.url_ip, ps.clients, ps.clients == 1 ? "" : "s",
-                         ps.seconds_left / 60u, ps.seconds_left % 60u);
+        default: {
+            /* 0062: the line in pieces, each a sentence of its own to
+             * translate; "   " between them, as before. */
+            char left[48], phones[64];
+            snprintf(a, SETUP_A_N, _("Wi-Fi setup: on a phone, join the network %s"), ps.ap_ssid);
+            snprintf(left, sizeof(left), _("%u:%02u left"), ps.seconds_left / 60u, ps.seconds_left % 60u);
+            if (ps.status == PORTAL_FAILED) {
+                snprintf(b, SETUP_B_N - sizeof(left) - 3,
+                         _("That did not work for %s. Try again on the phone."), ps.last_ssid);
+            } else {
+                snprintf(b, SETUP_B_N - sizeof(left) - sizeof(phones) - 6,
+                         _("Open http://%s/ if no page appears."), ps.url_ip);
+                snprintf(phones, sizeof(phones), _p("%u phones joined", ps.clients), ps.clients);
+                strcat(b, "   ");
+                strcat(b, phones);
+            }
+            strcat(b, "   ");
+            strcat(b, left);
             break;
         }
-        snprintf(c, 96, "Tap here to close Wi-Fi setup");
+        }
+        snprintf(c, SETUP_A_N, "%s", _("Tap here to close Wi-Fi setup"));
         return true;
     }
     if (s_setup_note[0] && esp_timer_get_time() < s_setup_note_until) {
-        snprintf(a, 96, "%s", s_setup_note);
+        snprintf(a, SETUP_A_N, "%s", s_setup_note);
         return true;
     }
     return false;
@@ -599,8 +626,8 @@ static bool setup_lines(char a[96], char b[128], char c[96])
 
 static void draw_setup(void)
 {
-    /* Statics: 320 bytes is past CLAUDE.md's few hundred on a stack. */
-    static char a[96], b[128], c[96];
+    /* Statics: past CLAUDE.md's few hundred on a stack. */
+    static char a[SETUP_A_N], b[SETUP_B_N], c[SETUP_A_N];
     if (!setup_lines(a, b, c)) return;
     int x, y, w, h;
     setup_box_rect(&x, &y, &w, &h);
@@ -782,7 +809,7 @@ static void lowbatt_step(const gnss_fix_t *fix)
     }
     if (now - low_since < (int64_t)LOWBATT_HOLD_MS * 1000) return;
     ESP_LOGW(TAG, "battery flat: %d mV for %d s; powering off", mv, LOWBATT_HOLD_MS / 1000);
-    draw_message("Battery flat", "Powering off. Charge the Tab5 to go on.");
+    draw_message(_("Battery flat"), _("Powering off. Charge the Tab5 to go on."));
     if (gnss_fine(fix)) lastfix_write(fix);
     vTaskDelay(pdMS_TO_TICKS(LOWBATT_NOTICE_MS));
     feckless_box_end_wish(BOX_WISH_POWER_OFF);
@@ -1074,17 +1101,17 @@ static void draw_footer(void)
         case UI_BTN_HOME:
             /* src: original drawFooter(): lit only while the view is
              * somewhere the device is not. */
-            label = s_panning ? "recentre" : "centred";
+            label = s_panning ? _("recentre") : _("centred");
             bg = s_panning ? COL_BTN_LIT : COL_BTN;
             break;
         case UI_BTN_PINS: {
             /* src: original drawFooter(): the button names the target
              * while guiding, so the one control that ends guidance also
              * says it is on. */
-            static char pl[40];
+            static char pl[64];
             const int t = wp_target(&s_wp);
-            if (t >= 0) snprintf(pl, sizeof(pl), "to %s", s_wp.p[t].name);
-            else snprintf(pl, sizeof(pl), "points (%d)", s_wp.n);
+            if (t >= 0) snprintf(pl, sizeof(pl), _("to %s"), s_wp.p[t].name);
+            else snprintf(pl, sizeof(pl), _("points (%d)"), s_wp.n);
             label = pl;
             bg = t >= 0 ? COL_BTN_LIT : COL_BTN;
             break;
@@ -1094,24 +1121,24 @@ static void draw_footer(void)
              * busy, "offline" once the cards hold the whole square, a
              * confirm armed by the first tap, "wifi set" with no network,
              * and otherwise how wide the square is. */
-            static char cl[40];
+            static char cl[64];
             int pct;
             bool busy, held;
             double km;
             area_state(&busy, &pct, &held, &km);
             const bool armed = esp_timer_get_time() < s_area_armed_until;
-            if (busy)        snprintf(cl, sizeof(cl), "cache %d%%", pct);
-            else if (held)   snprintf(cl, sizeof(cl), "offline");
-            else if (armed)  snprintf(cl, sizeof(cl), "confirm?");
-            else if (!s_online) snprintf(cl, sizeof(cl), "wifi set");
-            else             snprintf(cl, sizeof(cl), "cache %d km", (int)lround(km));
+            if (busy)        snprintf(cl, sizeof(cl), _("cache %d%%"), pct);
+            else if (held)   snprintf(cl, sizeof(cl), "%s", _("offline"));
+            else if (armed)  snprintf(cl, sizeof(cl), "%s", _("confirm?"));
+            else if (!s_online) snprintf(cl, sizeof(cl), "%s", _("wifi set"));
+            else             snprintf(cl, sizeof(cl), _("cache %d km"), (int)lround(km));
             label = cl;
             bg = busy ? COL_BTN : held ? COL_CACHE_HELD : armed ? COL_CACHE_ARMED
                : s_online ? COL_CHIP_NET : COL_BTN;
             break;
         }
-        case UI_BTN_SET:   label = "settings";   break;
-        case UI_BTN_SLEEP: label = "screen off"; break;
+        case UI_BTN_SET:   label = _("settings");   break;
+        case UI_BTN_SLEEP: label = _("screen off"); break;
         default: break;
         }
         box(r.x, r.y, r.w, r.h, bg, COL_BTN_EDGE);
@@ -1120,7 +1147,11 @@ static void draw_footer(void)
 }
 
 /* One row's text, as the original's setRowText(): a name, the answer as a
- * chip, and a line saying what the answer means. */
+ * chip, and a line saying what the answer means. 0062: sized for the
+ * translations, CJK's three bytes a character among them. */
+#define ROW_NAME_N      (64)
+#define ROW_VALUE_N     (64)
+#define ROW_NOTE_N      (192)
 static void row_text(int i, char *name, char *value, char *note, uint16_t *chip)
 {
     switch (i) {
@@ -1130,77 +1161,83 @@ static void row_text(int i, char *name, char *value, char *note, uint16_t *chip)
          * read has to be able to get back. The name is the English word,
          * the chip the language in itself, and the note the one a tap
          * goes to, in itself too. */
-        snprintf(name, 40, "%s", same("language"));
-        snprintf(value, 40, "%s", i18n_lang_name(i18n_lang()));
-        snprintf(note, 80, "%s %s", same("next:"),
+        snprintf(name, ROW_NAME_N, "%s", same("language"));
+        snprintf(value, ROW_VALUE_N, "%s", i18n_lang_name(i18n_lang()));
+        snprintf(note, ROW_NOTE_N, "%s %s", same("next:"),
                  i18n_lang_name((i18n_lang_t)((i18n_lang() + 1) % I18N_LANG_COUNT)));
         *chip = COL_CHIP_SET;
         break;
     case UI_SET_THEME:
-        snprintf(name, 40, "palette");
-        snprintf(value, 40, "%s", s_theme == UI_THEME_DAY ? "day"
-                                : s_theme == UI_THEME_NIGHT ? "night" : "auto");
+        snprintf(name, ROW_NAME_N, "%s", _("palette"));
+        snprintf(value, ROW_VALUE_N, "%s", s_theme == UI_THEME_DAY ? _("day")
+                                : s_theme == UI_THEME_NIGHT ? _("night") : _("auto"));
+        /* Whole sentences, not a word put into one: the word's form
+         * depends on the sentence in most of the languages. */
         if (s_theme == UI_THEME_AUTO) {
-            snprintf(note, 80, "following the sun - %s right now", s_sun_dark ? "night" : "day");
+            snprintf(note, ROW_NOTE_N, "%s", s_sun_dark ? _("following the sun - night right now")
+                                                        : _("following the sun - day right now"));
             *chip = COL_CHIP_AUTO;
         } else {
-            snprintf(note, 80, "held %s until you change it",
-                     s_theme == UI_THEME_DAY ? "light" : "dark");
+            snprintf(note, ROW_NOTE_N, "%s", s_theme == UI_THEME_DAY ? _("held light until you change it")
+                                                                     : _("held dark until you change it"));
             *chip = COL_CHIP_SET;
         }
         break;
     case UI_SET_BRIGHT:
-        snprintf(name, 40, "brightness");
-        snprintf(value, 40, "%s", s_bright == UI_BRIGHT_AUTO ? "auto"
-                                : s_bright == UI_BRIGHT_LOW ? "low"
-                                : s_bright == UI_BRIGHT_MED ? "medium" : "high");
-        snprintf(note, 80, "backlight at %d%%%s", s_backlight < 0 ? BACKLIGHT_PCT : s_backlight,
-                 s_bright == UI_BRIGHT_AUTO ? ", set by the sun" : "");
+        snprintf(name, ROW_NAME_N, "%s", _("brightness"));
+        snprintf(value, ROW_VALUE_N, "%s", s_bright == UI_BRIGHT_AUTO ? _("auto")
+                                : s_bright == UI_BRIGHT_LOW ? _("low")
+                                : s_bright == UI_BRIGHT_MED ? _("medium") : _("high"));
+        snprintf(note, ROW_NOTE_N,
+                 s_bright == UI_BRIGHT_AUTO ? _("backlight at %d%%, set by the sun") : _("backlight at %d%%"),
+                 s_backlight < 0 ? BACKLIGHT_PCT : s_backlight);
         *chip = s_bright == UI_BRIGHT_AUTO ? COL_CHIP_AUTO : COL_CHIP_SET;
         break;
     case UI_SET_LABELS:
         /* src: original/tab5_map.cpp setRowText()'s SET_LABELS, but not
          * "place names": that is the status line's readout, still to come. */
-        snprintf(name, 40, "labels");
-        snprintf(value, 40, "%s", s_labels ? "on" : "off");
-        snprintf(note, 80, "names drawn over the map - instant either way");
+        snprintf(name, ROW_NAME_N, "%s", _("labels"));
+        snprintf(value, ROW_VALUE_N, "%s", s_labels ? _("on") : _("off"));
+        snprintf(note, ROW_NOTE_N, "%s", _("names drawn over the map - instant either way"));
         *chip = s_labels ? COL_CHIP_SET : COL_BTN;
         break;
     case UI_SET_WIFILOC:
         /* src: original/tab5_map.cpp setRowText()'s SET_WIFILOC. */
-        snprintf(name, 40, "wifi positioning");
-        if (!s_wl_ready) snprintf(value, 40, "no memory");
-        else snprintf(value, 40, "%s", s_wl_on ? "on" : "off");
+        snprintf(name, ROW_NAME_N, "%s", _("wifi positioning"));
+        if (!s_wl_ready) snprintf(value, ROW_VALUE_N, "%s", _("no memory"));
+        else snprintf(value, ROW_VALUE_N, "%s", s_wl_on ? _("on") : _("off"));
         if (s_estimated)
-            snprintf(note, 80, "position from %d access points right now", s_est_used);
+            snprintf(note, ROW_NOTE_N, _p("position from %d access points right now", s_est_used),
+                     s_est_used);
         else
-            snprintf(note, 80, "%u access points learned so far", (unsigned)s_wl_count);
+            snprintf(note, ROW_NOTE_N, _p("%u access points learned so far", s_wl_count),
+                     (unsigned)s_wl_count);
         *chip = s_estimated ? COL_TRUST_ODD : s_wl_on ? COL_CHIP_SET : COL_BTN;
         break;
     case UI_SET_WIFI: {
         char ssid[33];
         const bool joined = wifi_sta_ssid(ssid, sizeof(ssid));
-        snprintf(name, 40, "wifi network");
+        snprintf(name, ROW_NAME_N, "%s", _("wifi network"));
         if (s_setup != SETUP_NONE) {
-            snprintf(value, 40, "setting up");
-            snprintf(note, 80, "the box below says what to do");
+            snprintf(value, ROW_VALUE_N, "%s", _("setting up"));
+            snprintf(note, ROW_NOTE_N, "%s", _("the box below says what to do"));
             *chip = COL_CHIP_SET;
         } else if (joined) {
-            snprintf(value, 40, "%.32s", ssid);
-            snprintf(note, 80, "tap to join a different network");
+            snprintf(value, ROW_VALUE_N, "%.32s", ssid);
+            snprintf(note, ROW_NOTE_N, "%s", _("tap to join a different network"));
             *chip = COL_CHIP_NET;
         } else {
-            snprintf(value, 40, "offline");
-            snprintf(note, 80, "tap to open the setup portal");
+            snprintf(value, ROW_VALUE_N, "%s", _("offline"));
+            snprintf(note, ROW_NOTE_N, "%s", _("tap to open the setup portal"));
             *chip = COL_BTN;
         }
         break;
     }
     case UI_SET_ABOUT: {
         const esp_app_desc_t *d = esp_app_get_description();
-        snprintf(name, 40, "licences");
-        snprintf(value, 40, "show");
-        snprintf(note, 80, "%.31s - libraries and the world map", d ? d->version : "?");
+        snprintf(name, ROW_NAME_N, "%s", _("licences"));
+        snprintf(value, ROW_VALUE_N, "%s", _("show"));
+        snprintf(note, ROW_NOTE_N, _("%.31s - libraries and the world map"), d ? d->version : "?");
         *chip = COL_BTN;
         break;
     }
@@ -1211,16 +1248,27 @@ static void row_text(int i, char *name, char *value, char *note, uint16_t *chip)
     }
 }
 
+/* 0062: a panel's heading, and where the line beside it may start: 150
+ * in, as the English always had it, or past a longer translation. */
+static int heading(const ui_rect_t *p, const char *s)
+{
+    gfx_draw_text(p->x + 18, p->y + 18, s, TEXT_SCALE, p->w - 36, COL_STATUS_FG);
+    const int end = p->x + 18 + gfx_text_w(s, TEXT_SCALE) + 24;
+    return end > p->x + 150 ? end : p->x + 150;
+}
+
 static void draw_panel(void)
 {
     if (!s_panel) return;
     ui_rect_t p;
     ui_panel_rect(gfx_w(), gfx_h(), &p);
     box(p.x, p.y, p.w, p.h, COL_PANEL_BG, COL_BTN_EDGE);
-    gfx_draw_text(p.x + 18, p.y + 18, "settings", TEXT_SCALE, 200, COL_STATUS_FG);
-    gfx_draw_text(p.x + 150, p.y + 20, "tap a row to change it", TEXT_SCALE, p.w - 170, COL_DIM);
+    /* 0062: the hint after the heading, at 150 as before unless a
+     * translated heading is longer than the English. */
+    const int hx = heading(&p, _("settings"));
+    gfx_draw_text(hx, p.y + 20, _("tap a row to change it"), TEXT_SCALE, p.x + p.w - 20 - hx, COL_DIM);
     /* Statics: three strings a row are past CLAUDE.md's few hundred. */
-    static char n[40], v[40], t[80];
+    static char n[ROW_NAME_N], v[ROW_VALUE_N], t[ROW_NOTE_N];
     for (int i = 0; i < UI_SET_COUNT; i++) {
         const int ry = p.y + UI_SP_HEAD_H + i * UI_SP_ROW_H;
         uint16_t chip;
@@ -1235,12 +1283,12 @@ static void draw_panel(void)
         text_centred(cx + cw / 2, ry + 8 + (UI_SP_ROW_H - 24) / 2, v, cw - 8, COL_STATUS_FG);
     }
     box(p.x + 14, p.y + p.h - 56, 150, 44, COL_BTN, COL_BTN_EDGE);
-    text_centred(p.x + 89, p.y + p.h - 34, "close", 140, COL_STATUS_FG);
+    text_centred(p.x + 89, p.y + p.h - 34, _("close"), 140, COL_STATUS_FG);
     /* 0047: the way back, where a launcher is above */
     if (feckless_launcher_present()) {
         const int ew = UI_SP_EXIT_W - 24, ex = p.x + p.w - 14 - ew;
         box(ex, p.y + p.h - 56, ew, 44, COL_BTN, COL_BTN_EDGE);
-        text_centred(ex + ew / 2, p.y + p.h - 34, "to launcher", ew - 10, COL_STATUS_FG);
+        text_centred(ex + ew / 2, p.y + p.h - 34, _("to launcher"), ew - 10, COL_STATUS_FG);
     }
 }
 
@@ -1260,13 +1308,13 @@ static void draw_pins_panel(const gnss_fix_t *fix)
     const bool can_save = gnss_coarse(fix) && s_wp.n < WP_MAX;
     const int target = wp_target(&s_wp);
     box(p.x, p.y, p.w, p.h, COL_PANEL_BG, COL_BTN_EDGE);
-    gfx_draw_text(p.x + 18, p.y + 18, "saved points", TEXT_SCALE, 300, COL_STATUS_FG);
+    gfx_draw_text(p.x + 18, p.y + 18, _("saved points"), TEXT_SCALE, 300, COL_STATUS_FG);
     gfx_fill_rect(p.x + p.w - 200, p.y + 12, 186, 44, can_save ? COL_SAVE : COL_BTN);
     text_centred(p.x + p.w - 107, p.y + 34,
-                 !gnss_coarse(fix) ? "no fix" : s_wp.n >= WP_MAX ? "list full" : "save here",
+                 !gnss_coarse(fix) ? _("no fix") : s_wp.n >= WP_MAX ? _("list full") : _("save here"),
                  180, can_save ? COL_STATUS_FG : COL_NOTE);
 
-    static char line[96];
+    static char line[128];
     for (int r = 0; r < rows; r++) {
         const int i = s_pins_scroll + r;
         if (i >= s_wp.n) break;
@@ -1276,29 +1324,29 @@ static void draw_pins_panel(const gnss_fix_t *fix)
         if (gnss_coarse(fix)) {
             const double m = wp_distance_m(fix->lat, fix->lon, w->lat, w->lon);
             const int b = (int)wp_bearing_deg(fix->lat, fix->lon, w->lat, w->lon);
-            if (m < 1000.0) snprintf(line, sizeof(line), "%s   %d m   %03d deg", w->name, (int)m, b);
-            else snprintf(line, sizeof(line), "%s   %.1f km   %03d deg", w->name, m / 1000.0, b);
+            if (m < 1000.0) snprintf(line, sizeof(line), _("%s   %d m   %03d deg"), w->name, (int)m, b);
+            else snprintf(line, sizeof(line), _("%s   %.1f km   %03d deg"), w->name, m / 1000.0, b);
         } else {
             snprintf(line, sizeof(line), "%s   %.5f %.5f", w->name, w->lat, w->lon);
         }
         const int cy = ry + (UI_PP_ROW_H - 8) / 2;
         gfx_draw_text(p.x + 30, cy - GFX_GLYPH_H(TEXT_SCALE) / 2, line, TEXT_SCALE, p.w - 150, COL_STATUS_FG);
-        text_centred(p.x + p.w - 50, cy, "del", 60, COL_DEL);
+        text_centred(p.x + p.w - 50, cy, _("del"), 60, COL_DEL);
     }
     if (s_wp.n == 0)
-        text_centred(p.x + p.w / 2, p.y + p.h / 2, "none yet - save here drops one", p.w - 40, COL_NOTE);
+        text_centred(p.x + p.w / 2, p.y + p.h / 2, _("none yet - save here drops one"), p.w - 40, COL_NOTE);
 
     box(p.x + 14, p.y + p.h - 56, 150, 44, COL_BTN, COL_BTN_EDGE);
-    text_centred(p.x + 89, p.y + p.h - 34, "close", 140, COL_STATUS_FG);
+    text_centred(p.x + 89, p.y + p.h - 34, _("close"), 140, COL_STATUS_FG);
     if (target >= 0) {
         box(p.x + 178, p.y + p.h - 56, 210, 44, COL_ROW_TARGET, COL_BTN_EDGE);
-        text_centred(p.x + 283, p.y + p.h - 34, "stop guiding", 200, COL_STATUS_FG);
+        text_centred(p.x + 283, p.y + p.h - 34, _("stop guiding"), 200, COL_STATUS_FG);
     }
     if (s_wp.n > rows) {
         box(p.x + p.w - 154, p.y + p.h - 56, 64, 44, COL_BTN, COL_BTN_EDGE);
-        text_centred(p.x + p.w - 122, p.y + p.h - 34, "up", 60, COL_STATUS_FG);
+        text_centred(p.x + p.w - 122, p.y + p.h - 34, _("up"), 60, COL_STATUS_FG);
         box(p.x + p.w - 80, p.y + p.h - 56, 64, 44, COL_BTN, COL_BTN_EDGE);
-        text_centred(p.x + p.w - 48, p.y + p.h - 34, "down", 60, COL_STATUS_FG);
+        text_centred(p.x + p.w - 48, p.y + p.h - 34, _("down"), 60, COL_STATUS_FG);
     }
 }
 
@@ -1337,9 +1385,9 @@ static void draw_about(void)
     }
 
     box(p.x, p.y, p.w, p.h, COL_PANEL_BG, COL_BTN_EDGE);
-    gfx_draw_text(p.x + 18, p.y + 18, "licences", TEXT_SCALE, 200, COL_STATUS_FG);
-    gfx_draw_text(p.x + 150, p.y + 20, "github.com/Sudrien/errant-moving-map-for-m5tab5",
-                  TEXT_SCALE, p.w - 170, COL_DIM);
+    const int hx = heading(&p, _("licences"));
+    gfx_draw_text(hx, p.y + 20, "github.com/Sudrien/errant-moving-map-for-m5tab5",
+                  TEXT_SCALE, p.x + p.w - 20 - hx, COL_DIM);
     for (int r = 0; r < rows; r++) {
         const int i = s_about_scroll + r;
         if (i >= LIBVERSIONS_COUNT) break;
@@ -1350,18 +1398,19 @@ static void draw_about(void)
     }
 
     box(p.x + 14, p.y + p.h - 56, 150, 44, COL_BTN, COL_BTN_EDGE);
-    text_centred(p.x + 89, p.y + p.h - 34, "close", 140, COL_STATUS_FG);
+    text_centred(p.x + 89, p.y + p.h - 34, _("close"), 140, COL_STATUS_FG);
     if (LIBVERSIONS_COUNT > rows) {
-        /* three ints and " of ": 36 at the most, as -Wformat-truncation counts */
-        static char page[40];
-        snprintf(page, sizeof(page), "%d-%d of %d", s_about_scroll + 1,
+        /* three ints and the words: 36 at the most in English, as
+         * -Wformat-truncation counts, and room for a translation */
+        static char page[64];
+        snprintf(page, sizeof(page), _("%d-%d of %d"), s_about_scroll + 1,
                  s_about_scroll + rows < LIBVERSIONS_COUNT ? s_about_scroll + rows : LIBVERSIONS_COUNT,
                  LIBVERSIONS_COUNT);
         text_centred(p.x + p.w / 2, p.y + p.h - 34, page, 240, COL_DIM);
         box(p.x + p.w - 154, p.y + p.h - 56, 64, 44, COL_BTN, COL_BTN_EDGE);
-        text_centred(p.x + p.w - 122, p.y + p.h - 34, "up", 60, COL_STATUS_FG);
+        text_centred(p.x + p.w - 122, p.y + p.h - 34, _("up"), 60, COL_STATUS_FG);
         box(p.x + p.w - 80, p.y + p.h - 56, 64, 44, COL_BTN, COL_BTN_EDGE);
-        text_centred(p.x + p.w - 48, p.y + p.h - 34, "down", 60, COL_STATUS_FG);
+        text_centred(p.x + p.w - 48, p.y + p.h - 34, _("down"), 60, COL_STATUS_FG);
     }
 }
 
@@ -1945,7 +1994,7 @@ static void daylight(const gnss_fix_t *fix)
 static bool setup_asked(void)
 {
     if (!touch_present()) return false;
-    draw_message("Errant Moving Map", "Touch the screen now to set up Wi-Fi.");
+    draw_message(same("Errant Moving Map"), _("Touch the screen now to set up Wi-Fi."));
     const int64_t t0 = esp_timer_get_time();
     while (esp_timer_get_time() - t0 < SETUP_WINDOW_US) {
         int x, y;
@@ -2011,7 +2060,7 @@ static void setup_step(void)
         if (wifi_up()) {
             if (portal_start() == ESP_OK) s_setup = SETUP_ACTIVE;
         } else if (esp_timer_get_time() - s_setup_since >= SETUP_RADIO_US) {
-            setup_note("Wi-Fi setup: the radio did not come up");
+            setup_note(_("Wi-Fi setup: the radio did not come up"));
             s_setup = SETUP_NONE;
             wifi_request_apply();
         }
@@ -2021,20 +2070,21 @@ static void setup_step(void)
         {
             portal_state_t ps;
             portal_state(&ps);
-            char msg[96];
+            char msg[SETUP_A_N];
             switch (ps.status) {
             case PORTAL_SAVED:
-                snprintf(msg, sizeof(msg), "Wi-Fi: saved %s", ps.last_ssid);
+                snprintf(msg, sizeof(msg), _("Wi-Fi: saved %s"), ps.last_ssid);
                 break;
             case PORTAL_TIMEDOUT:
-                snprintf(msg, sizeof(msg), "Wi-Fi setup closed after %d minutes with nothing saved",
+                snprintf(msg, sizeof(msg), _p("Wi-Fi setup closed after %d minutes with nothing saved",
+                                              PORTAL_TIMEOUT_S / 60),
                          PORTAL_TIMEOUT_S / 60);
                 break;
             case PORTAL_ERROR:
-                snprintf(msg, sizeof(msg), "Wi-Fi setup stopped: the radio failed");
+                snprintf(msg, sizeof(msg), "%s", _("Wi-Fi setup stopped: the radio failed"));
                 break;
             default:
-                snprintf(msg, sizeof(msg), "Wi-Fi setup closed");
+                snprintf(msg, sizeof(msg), "%s", _("Wi-Fi setup closed"));
                 break;
             }
             setup_note(msg);
@@ -2100,7 +2150,7 @@ static void screen_off(void)
     const int W = gfx_w(), H = gfx_h();
     gfx_fill_rect(0, 0, W, H, RGB(0, 0, 0));
     box(W / 3, H / 3, W / 3, H / 3, RGB(0, 0, 0), COL_DIM);
-    text_centred(W / 2, H / 2, "touch here to wake", W / 3 - 20, COL_DIM);
+    text_centred(W / 2, H / 2, _("touch here to wake"), W / 3 - 20, COL_DIM);
     gfx_blit(0, H);
     /* src: original screenOff(): the target shown for 700 ms. */
     vTaskDelay(pdMS_TO_TICKS(700));
@@ -2663,7 +2713,7 @@ void app_main(void)
     ESP_ERROR_CHECK(lcd_init(&panel));
     ESP_ERROR_CHECK(gfx_init(panel, LCD_H_RES, LCD_V_RES));
     gfx_set_rotation(VIEW_ROTATION);
-    draw_message("Errant Moving Map", "looking for maps");
+    draw_message(same("Errant Moving Map"), _("looking for maps"));
     ESP_ERROR_CHECK(lcd_backlight_set(BACKLIGHT_PCT));
     s_backlight = BACKLIGHT_PCT;
     /* After the panel: the controller's reset is released with the
@@ -2704,16 +2754,16 @@ void app_main(void)
      * them while those come up (0020). */
     style_init(SUBTILE_PX, 0);
     if (maprender_init(&s_render, SUBTILE_PX, &MEM) != 0) {
-        draw_message("Out of memory", "render scratch");
+        draw_message(_("Out of memory"), _("render scratch"));
         return;
     }
     uint16_t *bufs[GRID_COUNT];
     for (int i = 0; i < GRID_COUNT; i++) {
         bufs[i] = mem_big((size_t)SUBTILE_PX * SUBTILE_PX * sizeof(uint16_t));
-        if (!bufs[i]) { draw_message("Out of memory", "tile buffers"); return; }
+        if (!bufs[i]) { draw_message(_("Out of memory"), _("tile buffers")); return; }
     }
     world_draw();
-    draw_message("Errant Moving Map", "looking for maps");
+    draw_message(same("Errant Moving Map"), _("looking for maps"));
 
     /* 0043: the card, and a USB drive on the USB-A port, are the
      * launcher's, mounted before this runs -- standalone.c's when this is
@@ -2735,7 +2785,7 @@ void app_main(void)
      * first apply already knows whether the portal wants it, and the
      * background join does not start a scan the portal's would race. */
     setup_begin(setup_asked());
-    draw_message("Errant Moving Map", "looking for maps");
+    draw_message(same("Errant Moving Map"), _("looking for maps"));
     /* The join runs on the network's own worker; this returns at once. */
     wifi_request_apply();
 
@@ -2749,8 +2799,8 @@ void app_main(void)
     }
     ESP_LOGI(TAG, "%d archive%s", s_set.n, s_set.n == 1 ? "" : "s");
     if (s_set.n == 0)
-        draw_message("No maps on the card",
-                     "Tiles will come from the network once there is one, and a fix.");
+        draw_message(_("No maps on the card"),
+                     _("Tiles will come from the network once there is one, and a fix."));
 
     /* The network's tile cache, on the card if there is one, else the
      * drive; without either, tiles are fetched every time. */
@@ -2824,7 +2874,7 @@ void app_main(void)
 
     if (xTaskCreatePinnedToCore(render_task, "render", RENDER_STACK, NULL,
                                 RENDER_PRIO, NULL, RENDER_CORE) != pdPASS) {
-        draw_message("Out of memory", "render task");
+        draw_message(_("Out of memory"), _("render task"));
         return;
     }
     /* Wi-Fi location (0035): 768 KB of PSRAM, and a task of its own. */

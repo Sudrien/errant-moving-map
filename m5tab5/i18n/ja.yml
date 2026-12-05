@@ -6,4 +6,220 @@
 
 ja:
   singular:
+    # errant.c
+    "%.31s - libraries and the world map": "%.31s - ライブラリと世界地図"
+    # errant.c
+    "%d-%d of %d": "%d-%d / %d"
+    # errant.c
+    "%s   %.1f km   %03d deg": "%s   %.1f km   %03d°"
+    # errant.c
+    "%s   %d m   %03d deg": "%s   %d m   %03d°"
+    # waypoints.c
+    "%s: %.1f km %s": "%s: %.1f km %s"
+    # waypoints.c
+    "%s: %d m %s": "%s: %d m %s"
+    # waypoints.c
+    "%s: here (%d m)": "%s: 到着（%d m）"
+    # errant.c
+    "%u:%02u left": "残り %u:%02u"
+    # batttext.c
+    "BATT": "電池"
+    # batttext.c
+    "BATT %d%%": "電池 %d%%"
+    # errant.c
+    "Battery flat": "電池切れ"
+    # batttext.c
+    "CHARGED": "満充電"
+    # errant.c
+    "CHECK: %s": "確認: %s"
+    # batttext.c
+    "CHRG %d%%": "充電 %d%%"
+    # batttext.c
+    "NO BATT": "電池なし"
+    # errant.c
+    "No maps on the card": "カードに地図がありません"
+    # errant.c
+    "Open http://%s/ if no page appears.": "ページが出ない時は http://%s/ を開く"
+    # errant.c
+    "Out of memory": "メモリ不足"
+    # errant.c
+    "Powering off. Charge the Tab5 to go on.": "電源を切ります。Tab5 を充電してください。"
+    # errant.c
+    "Tap here to close Wi-Fi setup": "ここをタップして Wi-Fi 設定を閉じる"
+    # errant.c
+    "That did not work for %s. Try again on the phone.": "%s に接続できません。スマホで再試行を。"
+    # errant.c
+    "This takes up to fifteen seconds.": "最大15秒かかります。"
+    # errant.c
+    "Tiles will come from the network once there is one, and a fix.": "ネットワークと測位があれば地図を取得します。"
+    # errant.c
+    "Touch the screen now to set up Wi-Fi.": "今画面に触れると Wi-Fi を設定できます。"
+    # errant.c
+    "Wi-Fi setup closed": "Wi-Fi 設定を閉じました"
+    # errant.c
+    "Wi-Fi setup stopped: the radio failed": "Wi-Fi 設定中止: 無線の故障"
+    # errant.c
+    "Wi-Fi setup: looking for networks": "Wi-Fi 設定: ネットワークを検索中"
+    # errant.c
+    "Wi-Fi setup: on a phone, join the network %s": "Wi-Fi 設定: スマホでネットワーク %s に接続"
+    # errant.c
+    "Wi-Fi setup: saved %s": "Wi-Fi 設定: %s を保存しました"
+    # errant.c
+    "Wi-Fi setup: starting the radio": "Wi-Fi 設定: 無線を起動中"
+    # errant.c
+    "Wi-Fi setup: the radio did not come up": "Wi-Fi 設定: 無線が起動しません"
+    # errant.c
+    "Wi-Fi setup: trying %s": "Wi-Fi 設定: %s を試行中"
+    # errant.c
+    "Wi-Fi: reading M5Launcher's saved networks": "Wi-Fi: M5Launcher の保存済みネットワークを読込中"
+    # errant.c
+    "Wi-Fi: saved %s": "Wi-Fi: %s を保存しました"
+    # trust.c
+    "altitude": "高度"
+    # errant.c
+    "auto": "自動"
+    # errant.c
+    "backlight at %d%%": "バックライト %d%%"
+    # errant.c
+    "backlight at %d%%, set by the sun": "バックライト %d%%（日の出入り連動）"
+    # errant.c
+    "brightness": "明るさ"
+    # errant.c
+    "cache %d km": "キャッシュ %d km"
+    # errant.c
+    "cache %d%%": "キャッシュ %d%%"
+    # errant.c
+    "centred": "中央"
+    # trust.c
+    "clock": "時計"
+    # errant.c
+    "close": "閉じる"
+    # errant.c
+    "confirm?": "確定？"
+    # errant.c
+    "day": "昼"
+    # errant.c
+    "del": "削除"
+    # errant.c
+    "down": "下"
+    # errant.c
+    "drawing": "描画中"
+    # errant.c
+    "following the sun - day right now": "日の出入り連動 - 今は昼"
+    # errant.c
+    "following the sun - night right now": "日の出入り連動 - 今は夜"
+    # errant.c
+    "held dark until you change it": "切り替えるまで暗色"
+    # errant.c
+    "held light until you change it": "切り替えるまで明色"
+    # errant.c
+    "high": "高"
+    # trust.c
+    "jump": "飛び"
+    # errant.c
+    "labels": "地名"
+    # errant.c
+    "licences": "ライセンス"
+    # errant.c
+    "list full": "リストが満杯"
+    # errant.c
+    "listening": "受信待ち"
+    # errant.c
+    "looking for maps": "地図を検索中"
+    # errant.c
+    "low": "低"
+    # errant.c
+    "medium": "中"
+    # errant.c
+    "names drawn over the map - instant either way": "地図上に名前を表示 - すぐ切替"
+    # errant.c
+    "night": "夜"
+    # errant.c
+    "no fix": "未測位"
+    # errant.c
+    "no memory": "メモリ不足"
+    # errant.c
+    "none yet - save here drops one": "まだありません - 「ここを保存」で追加"
+    # errant.c
+    "off": "オフ"
+    # errant.c
+    "offline": "オフライン"
+    # errant.c
+    "on": "オン"
+    # errant.c
+    "online": "オンライン"
+    # errant.c
+    "palette": "配色"
+    # errant.c
+    "points (%d)": "地点（%d）"
+    # errant.c
+    "recentre": "中央へ"
+    # errant.c
+    "render scratch": "描画用メモリ"
+    # errant.c
+    "render task": "描画タスク"
+    # trust.c
+    "sat SNR": "衛星 SNR"
+    # errant.c
+    "save here": "ここを保存"
+    # errant.c
+    "saved points": "保存した地点"
+    # errant.c
+    "screen off": "画面オフ"
+    # errant.c
+    "setting up": "設定中"
+    # errant.c
+    "settings": "設定"
+    # errant.c
+    "show": "表示"
+    # trust.c
+    "speed": "速度"
+    # errant.c
+    "stop guiding": "案内を終了"
+    # errant.c
+    "tap a row to change it": "行をタップして切替"
+    # errant.c
+    "tap to join a different network": "タップで別のネットワークに接続"
+    # errant.c
+    "tap to open the setup portal": "タップで設定ポータルを開く"
+    # errant.c
+    "the box below says what to do": "下の枠の指示に従ってください"
+    # errant.c
+    "tile buffers": "タイル用メモリ"
+    # errant.c
+    "to %s": "%s へ"
+    # errant.c
+    "to launcher": "ランチャーへ"
+    # errant.c
+    "touch here to wake": "ここに触れて復帰"
+    # errant.c
+    "up": "上"
+    # errant.c
+    "waiting for a fix": "測位待ち"
+    # trust.c
+    "wifi disagrees": "Wi-Fi と不一致"
+    # errant.c
+    "wifi network": "Wi-Fi ネットワーク"
+    # errant.c
+    "wifi positioning": "Wi-Fi 測位"
+    # errant.c
+    "wifi set": "Wi-Fi 設定"
   plural:
+    "%d sats":
+      other: "衛星 %d"
+    "%d sats in view":
+      other: "見える衛星 %d"
+    "%d sentences/min":
+      other: "%d 文/分"
+    "%u access points learned so far":
+      other: "学習済みアクセスポイント %u"
+    "%u phones joined":
+      other: "スマホ %u 台接続"
+    "WIFI ESTIMATE ~%.0f m from %d access points":
+      other: "Wi-Fi 推定 約 %.0f m（アクセスポイント %d）"
+    "Wi-Fi setup closed after %d minutes with nothing saved":
+      other: "Wi-Fi 設定は %d 分で終了、保存なし"
+    "no GNSS, %d sats in view":
+      other: "GNSS なし、見える衛星 %d"
+    "position from %d access points right now":
+      other: "現在アクセスポイント %d から測位"

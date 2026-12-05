@@ -95,6 +95,18 @@ static void healthy(void)
     CHECK(txt[0] == '\0', "text %s", txt);
 }
 
+/* 0062: a stand-in translator, upper case into a static buffer. */
+static const char *upper(const char *s)
+{
+    static char b[4][32];
+    static int n;
+    char *o = b[n++ & 3];
+    size_t i = 0;
+    for (; s[i] && i < sizeof b[0] - 1; i++) o[i] = (char)(s[i] >= 'a' && s[i] <= 'z' ? s[i] - 32 : s[i]);
+    o[i] = '\0';
+    return o;
+}
+
 static void original_bug(void)
 {
     printf("once per solution, however often fed\n");
@@ -286,6 +298,12 @@ static void each(void)
     CHECK(strlen(txt) < 8, "cut text %s", txt);
     trust_text(&t, txt, sizeof(txt));
     CHECK(strcmp(txt, "jump, clock, altitude") == 0, "text %s", txt);
+    /* 0062: each name through the translator, PPS too (it keeps its
+     * name, but the translator is the caller's to decide). */
+    trust_text_tr(&t, upper, txt, sizeof(txt));
+    CHECK(strcmp(txt, "JUMP, CLOCK, ALTITUDE") == 0, "translated %s", txt);
+    trust_text_tr(&t, NULL, txt, sizeof(txt));
+    CHECK(strcmp(txt, "jump, clock, altitude") == 0, "no translator %s", txt);
 }
 
 int main(void)

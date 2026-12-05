@@ -21,6 +21,15 @@ static int checks, failures;
 struct OrigWaypoint { double lat, lon; char name[24]; int64_t saved_utc; };
 struct OrigFile { uint32_t magic; uint16_t version; uint16_t count; };
 
+/* 0062: a stand-in translator, French for the three status formats. */
+static const char *fr(const char *s)
+{
+    if (!strcmp(s, "%s: here (%d m)")) return "%s : ici (%d m)";
+    if (!strcmp(s, "%s: %d m %s")) return "%s : %d m %s";
+    if (!strcmp(s, "%s: %.1f km %s")) return "%s : %.1f km %s";
+    return s;
+}
+
 int main(void)
 {
     wp_list_t l;
@@ -118,6 +127,14 @@ int main(void)
         CHECK(strcmp(t, "london: 222 m N") == 0, "'%s'", t);
         wp_target_text(&l, 51.5074 - 0.0001, -0.1278, t, sizeof t);
         CHECK(strcmp(t, "london: here (11 m)") == 0, "'%s'", t);
+        /* 0062: the format through the translator; the name and the
+         * compass point are not. */
+        wp_target_text_tr(&l, 51.5074 - 0.0001, -0.1278, fr, t, sizeof t);
+        CHECK(strcmp(t, "london : ici (11 m)") == 0, "'%s'", t);
+        wp_target_text_tr(&l, 51.5074 - 0.002, -0.1278, fr, t, sizeof t);
+        CHECK(strcmp(t, "london : 222 m N") == 0, "'%s'", t);
+        wp_target_text_tr(&l, 51.5074 - 0.002, -0.1278, NULL, t, sizeof t);
+        CHECK(strcmp(t, "london: 222 m N") == 0, "no translator: '%s'", t);
     }
 
     printf("\nwaypointstest: %d checks, %d failures\n", checks, failures);

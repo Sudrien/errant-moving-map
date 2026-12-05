@@ -6,4 +6,229 @@
 
 en:
   singular:
+    # errant.c
+    "%.31s - libraries and the world map": ~
+    # errant.c
+    "%d-%d of %d": ~
+    # errant.c
+    "%s   %.1f km   %03d deg": ~
+    # errant.c
+    "%s   %d m   %03d deg": ~
+    # waypoints.c
+    "%s: %.1f km %s": ~
+    # waypoints.c
+    "%s: %d m %s": ~
+    # waypoints.c
+    "%s: here (%d m)": ~
+    # errant.c
+    "%u:%02u left": ~
+    # batttext.c
+    "BATT": ~
+    # batttext.c
+    "BATT %d%%": ~
+    # errant.c
+    "Battery flat": ~
+    # batttext.c
+    "CHARGED": ~
+    # errant.c
+    "CHECK: %s": ~
+    # batttext.c
+    "CHRG %d%%": ~
+    # batttext.c
+    "NO BATT": ~
+    # errant.c
+    "No maps on the card": ~
+    # errant.c
+    "Open http://%s/ if no page appears.": ~
+    # errant.c
+    "Out of memory": ~
+    # errant.c
+    "Powering off. Charge the Tab5 to go on.": ~
+    # errant.c
+    "Tap here to close Wi-Fi setup": ~
+    # errant.c
+    "That did not work for %s. Try again on the phone.": ~
+    # errant.c
+    "This takes up to fifteen seconds.": ~
+    # errant.c
+    "Tiles will come from the network once there is one, and a fix.": ~
+    # errant.c
+    "Touch the screen now to set up Wi-Fi.": ~
+    # errant.c
+    "Wi-Fi setup closed": ~
+    # errant.c
+    "Wi-Fi setup stopped: the radio failed": ~
+    # errant.c
+    "Wi-Fi setup: looking for networks": ~
+    # errant.c
+    "Wi-Fi setup: on a phone, join the network %s": ~
+    # errant.c
+    "Wi-Fi setup: saved %s": ~
+    # errant.c
+    "Wi-Fi setup: starting the radio": ~
+    # errant.c
+    "Wi-Fi setup: the radio did not come up": ~
+    # errant.c
+    "Wi-Fi setup: trying %s": ~
+    # errant.c
+    "Wi-Fi: reading M5Launcher's saved networks": ~
+    # errant.c
+    "Wi-Fi: saved %s": ~
+    # trust.c
+    "altitude": ~
+    # errant.c
+    "auto": ~
+    # errant.c
+    "backlight at %d%%": ~
+    # errant.c
+    "backlight at %d%%, set by the sun": ~
+    # errant.c
+    "brightness": ~
+    # errant.c
+    "cache %d km": ~
+    # errant.c
+    "cache %d%%": ~
+    # errant.c
+    "centred": ~
+    # trust.c
+    "clock": ~
+    # errant.c
+    "close": ~
+    # errant.c
+    "confirm?": ~
+    # errant.c
+    "day": ~
+    # errant.c
+    "del": ~
+    # errant.c
+    "down": ~
+    # errant.c
+    "drawing": ~
+    # errant.c
+    "following the sun - day right now": ~
+    # errant.c
+    "following the sun - night right now": ~
+    # errant.c
+    "held dark until you change it": ~
+    # errant.c
+    "held light until you change it": ~
+    # errant.c
+    "high": ~
+    # trust.c
+    "jump": ~
+    # errant.c
+    "labels": ~
+    # errant.c
+    "licences": ~
+    # errant.c
+    "list full": ~
+    # errant.c
+    "listening": ~
+    # errant.c
+    "looking for maps": ~
+    # errant.c
+    "low": ~
+    # errant.c
+    "medium": ~
+    # errant.c
+    "names drawn over the map - instant either way": ~
+    # errant.c
+    "night": ~
+    # errant.c
+    "no fix": ~
+    # errant.c
+    "no memory": ~
+    # errant.c
+    "none yet - save here drops one": ~
+    # errant.c
+    "off": ~
+    # errant.c
+    "offline": ~
+    # errant.c
+    "on": ~
+    # errant.c
+    "online": ~
+    # errant.c
+    "palette": ~
+    # errant.c
+    "points (%d)": ~
+    # errant.c
+    "recentre": ~
+    # errant.c
+    "render scratch": ~
+    # errant.c
+    "render task": ~
+    # trust.c
+    "sat SNR": ~
+    # errant.c
+    "save here": ~
+    # errant.c
+    "saved points": ~
+    # errant.c
+    "screen off": ~
+    # errant.c
+    "setting up": ~
+    # errant.c
+    "settings": ~
+    # errant.c
+    "show": ~
+    # trust.c
+    "speed": ~
+    # errant.c
+    "stop guiding": ~
+    # errant.c
+    "tap a row to change it": ~
+    # errant.c
+    "tap to join a different network": ~
+    # errant.c
+    "tap to open the setup portal": ~
+    # errant.c
+    "the box below says what to do": ~
+    # errant.c
+    "tile buffers": ~
+    # errant.c
+    "to %s": ~
+    # errant.c
+    "to launcher": ~
+    # errant.c
+    "touch here to wake": ~
+    # errant.c
+    "up": ~
+    # errant.c
+    "waiting for a fix": ~
+    # trust.c
+    "wifi disagrees": ~
+    # errant.c
+    "wifi network": ~
+    # errant.c
+    "wifi positioning": ~
+    # errant.c
+    "wifi set": ~
   plural:
+    "%d sats":
+      one: "%d sat"
+      other: ~
+    "%d sats in view":
+      one: "%d sat in view"
+      other: ~
+    "%d sentences/min":
+      one: "%d sentence/min"
+      other: ~
+    "%u access points learned so far":
+      one: "%u access point learned so far"
+      other: ~
+    "%u phones joined":
+      one: "%u phone joined"
+      other: ~
+    "WIFI ESTIMATE ~%.0f m from %d access points":
+      one: "WIFI ESTIMATE ~%.0f m from %d access point"
+      other: ~
+    "Wi-Fi setup closed after %d minutes with nothing saved":
+      one: "Wi-Fi setup closed after %d minute with nothing saved"
+      other: ~
+    "no GNSS, %d sats in view":
+      one: "no GNSS, %d sat in view"
+      other: ~
+    "position from %d access points right now":
+      one: "position from %d access point right now"
+      other: ~

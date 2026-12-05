@@ -6,4 +6,229 @@
 
 pt:
   singular:
+    # errant.c
+    "%.31s - libraries and the world map": "%.31s - bibliotecas e o mapa-múndi"
+    # errant.c
+    "%d-%d of %d": "%d-%d de %d"
+    # errant.c
+    "%s   %.1f km   %03d deg": "%s   %.1f km   %03d°"
+    # errant.c
+    "%s   %d m   %03d deg": "%s   %d m   %03d°"
+    # waypoints.c
+    "%s: %.1f km %s": "%s: %.1f km %s"
+    # waypoints.c
+    "%s: %d m %s": "%s: %d m %s"
+    # waypoints.c
+    "%s: here (%d m)": "%s: aqui (%d m)"
+    # errant.c
+    "%u:%02u left": "faltam %u:%02u"
+    # batttext.c
+    "BATT": "BAT"
+    # batttext.c
+    "BATT %d%%": "BAT %d%%"
+    # errant.c
+    "Battery flat": "Bateria esgotada"
+    # batttext.c
+    "CHARGED": "CARREGADA"
+    # errant.c
+    "CHECK: %s": "VERIFICAR: %s"
+    # batttext.c
+    "CHRG %d%%": "CARR %d%%"
+    # batttext.c
+    "NO BATT": "SEM BAT"
+    # errant.c
+    "No maps on the card": "Não há mapas no cartão"
+    # errant.c
+    "Open http://%s/ if no page appears.": "Abra http://%s/ se nenhuma página aparecer."
+    # errant.c
+    "Out of memory": "Sem memória"
+    # errant.c
+    "Powering off. Charge the Tab5 to go on.": "Desligando. Carregue o Tab5 para continuar."
+    # errant.c
+    "Tap here to close Wi-Fi setup": "Toque aqui para fechar a configuração do Wi-Fi"
+    # errant.c
+    "That did not work for %s. Try again on the phone.": "Não funcionou para %s. Tente de novo no celular."
+    # errant.c
+    "This takes up to fifteen seconds.": "Isso leva até quinze segundos."
+    # errant.c
+    "Tiles will come from the network once there is one, and a fix.": "Os mapas virão pela rede quando houver uma, e uma posição."
+    # errant.c
+    "Touch the screen now to set up Wi-Fi.": "Toque na tela agora para configurar o Wi-Fi."
+    # errant.c
+    "Wi-Fi setup closed": "Configuração do Wi-Fi fechada"
+    # errant.c
+    "Wi-Fi setup stopped: the radio failed": "Configuração do Wi-Fi parada: o rádio falhou"
+    # errant.c
+    "Wi-Fi setup: looking for networks": "Configuração do Wi-Fi: procurando redes"
+    # errant.c
+    "Wi-Fi setup: on a phone, join the network %s": "Configuração do Wi-Fi: num celular, entre na rede %s"
+    # errant.c
+    "Wi-Fi setup: saved %s": "Configuração do Wi-Fi: %s salva"
+    # errant.c
+    "Wi-Fi setup: starting the radio": "Configuração do Wi-Fi: ligando o rádio"
+    # errant.c
+    "Wi-Fi setup: the radio did not come up": "Configuração do Wi-Fi: o rádio não ligou"
+    # errant.c
+    "Wi-Fi setup: trying %s": "Configuração do Wi-Fi: tentando %s"
+    # errant.c
+    "Wi-Fi: reading M5Launcher's saved networks": "Wi-Fi: lendo as redes salvas do M5Launcher"
+    # errant.c
+    "Wi-Fi: saved %s": "Wi-Fi: %s salva"
+    # trust.c
+    "altitude": "altitude"
+    # errant.c
+    "auto": "auto"
+    # errant.c
+    "backlight at %d%%": "luz de fundo a %d%%"
+    # errant.c
+    "backlight at %d%%, set by the sun": "luz de fundo a %d%%, pelo sol"
+    # errant.c
+    "brightness": "brilho"
+    # errant.c
+    "cache %d km": "cache %d km"
+    # errant.c
+    "cache %d%%": "cache %d%%"
+    # errant.c
+    "centred": "centrado"
+    # trust.c
+    "clock": "relógio"
+    # errant.c
+    "close": "fechar"
+    # errant.c
+    "confirm?": "confirmar?"
+    # errant.c
+    "day": "dia"
+    # errant.c
+    "del": "apagar"
+    # errant.c
+    "down": "descer"
+    # errant.c
+    "drawing": "desenhando"
+    # errant.c
+    "following the sun - day right now": "seguindo o sol - agora é dia"
+    # errant.c
+    "following the sun - night right now": "seguindo o sol - agora é noite"
+    # errant.c
+    "held dark until you change it": "escuro fixo até você mudar"
+    # errant.c
+    "held light until you change it": "claro fixo até você mudar"
+    # errant.c
+    "high": "alto"
+    # trust.c
+    "jump": "salto"
+    # errant.c
+    "labels": "nomes"
+    # errant.c
+    "licences": "licenças"
+    # errant.c
+    "list full": "lista cheia"
+    # errant.c
+    "listening": "escutando"
+    # errant.c
+    "looking for maps": "procurando mapas"
+    # errant.c
+    "low": "baixo"
+    # errant.c
+    "medium": "médio"
+    # errant.c
+    "names drawn over the map - instant either way": "nomes sobre o mapa - na hora"
+    # errant.c
+    "night": "noite"
+    # errant.c
+    "no fix": "sem posição"
+    # errant.c
+    "no memory": "sem memória"
+    # errant.c
+    "none yet - save here drops one": "nenhum ainda - salvar aqui cria um"
+    # errant.c
+    "off": "não"
+    # errant.c
+    "offline": "offline"
+    # errant.c
+    "on": "sim"
+    # errant.c
+    "online": "online"
+    # errant.c
+    "palette": "cores"
+    # errant.c
+    "points (%d)": "pontos (%d)"
+    # errant.c
+    "recentre": "recentrar"
+    # errant.c
+    "render scratch": "memória de desenho"
+    # errant.c
+    "render task": "tarefa de desenho"
+    # trust.c
+    "sat SNR": "SNR dos satélites"
+    # errant.c
+    "save here": "salvar aqui"
+    # errant.c
+    "saved points": "pontos salvos"
+    # errant.c
+    "screen off": "desligar tela"
+    # errant.c
+    "setting up": "configurando"
+    # errant.c
+    "settings": "ajustes"
+    # errant.c
+    "show": "ver"
+    # trust.c
+    "speed": "velocidade"
+    # errant.c
+    "stop guiding": "parar de guiar"
+    # errant.c
+    "tap a row to change it": "toque numa linha para mudar"
+    # errant.c
+    "tap to join a different network": "toque para entrar em outra rede"
+    # errant.c
+    "tap to open the setup portal": "toque para abrir o portal de configuração"
+    # errant.c
+    "the box below says what to do": "o quadro abaixo diz o que fazer"
+    # errant.c
+    "tile buffers": "memória de mapas"
+    # errant.c
+    "to %s": "para %s"
+    # errant.c
+    "to launcher": "para o launcher"
+    # errant.c
+    "touch here to wake": "toque aqui para acordar"
+    # errant.c
+    "up": "subir"
+    # errant.c
+    "waiting for a fix": "esperando posição"
+    # trust.c
+    "wifi disagrees": "Wi-Fi discorda"
+    # errant.c
+    "wifi network": "rede Wi-Fi"
+    # errant.c
+    "wifi positioning": "posição por Wi-Fi"
+    # errant.c
+    "wifi set": "pôr Wi-Fi"
   plural:
+    "%d sats":
+      one: "%d satélite"
+      other: "%d satélites"
+    "%d sats in view":
+      one: "%d satélite à vista"
+      other: "%d satélites à vista"
+    "%d sentences/min":
+      one: "%d frase/min"
+      other: "%d frases/min"
+    "%u access points learned so far":
+      one: "%u ponto de acesso aprendido"
+      other: "%u pontos de acesso aprendidos"
+    "%u phones joined":
+      one: "%u celular conectado"
+      other: "%u celulares conectados"
+    "WIFI ESTIMATE ~%.0f m from %d access points":
+      one: "ESTIMATIVA WI-FI ~%.0f m de %d ponto de acesso"
+      other: "ESTIMATIVA WI-FI ~%.0f m de %d pontos de acesso"
+    "Wi-Fi setup closed after %d minutes with nothing saved":
+      one: "Configuração do Wi-Fi fechada após %d minuto sem nada salvo"
+      other: "Configuração do Wi-Fi fechada após %d minutos sem nada salvo"
+    "no GNSS, %d sats in view":
+      one: "sem GNSS, %d satélite à vista"
+      other: "sem GNSS, %d satélites à vista"
+    "position from %d access points right now":
+      one: "posição de %d ponto de acesso agora"
+      other: "posição de %d pontos de acesso agora"

@@ -13,6 +13,15 @@ static int checks, failures;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; \
     printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
+/* 0062: a stand-in translator, Defeatist's Japanese for the words. */
+static const char *ja(const char *s)
+{
+    if (!strcmp(s, "BATT %d%%")) return "電池 %d%%";
+    if (!strcmp(s, "CHRG %d%%")) return "充電 %d%%";
+    if (!strcmp(s, "NO BATT")) return "電池なし";
+    return s;
+}
+
 int main(void)
 {
     static const struct { int pct; bool chg, ext; const char *text; batttext_kind_t k; } t[] = {
@@ -38,6 +47,17 @@ int main(void)
     char tiny[4];
     batttext(57, false, false, tiny, sizeof tiny);
     CHECK(!strcmp(tiny, "BAT"), "cut to the buffer: \"%s\"", tiny);
+    /* 0062: through a translator, Defeatist's Japanese; the kind is the
+     * same whatever the words. */
+    {
+        char out[48];
+        CHECK(batttext_tr(57, false, false, ja, out, sizeof out) == BATTTEXT_PLAIN &&
+              !strcmp(out, "電池 57%"), "\"%s\"", out);
+        CHECK(batttext_tr(20, true, false, ja, out, sizeof out) == BATTTEXT_CHARGE &&
+              !strcmp(out, "充電 20%"), "\"%s\"", out);
+        CHECK(batttext_tr(57, false, true, ja, out, sizeof out) == BATTTEXT_NONE &&
+              !strcmp(out, "電池なし"), "\"%s\"", out);
+    }
     printf("batttexttest: %d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
 }

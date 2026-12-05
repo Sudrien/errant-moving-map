@@ -1881,6 +1881,50 @@ at main (v0.13.5), the registry components the lock names stubbed where
 a main/ source does not include them. *Not checked:* a build with the
 component manager, the ELF's ABI check, a Tab5.
 
+### 0062 -- the screen in seven languages
+
+Every word the map draws for itself is marked and translated into the
+six languages 0061 offers: the status line, the button row, the
+settings rows, the saved points and licences pages, the setup box, the
+boot messages and the screen-off hint -- 99 strings and 9 plurals. What
+is not the map's stays as it is: place names and labels off the tiles,
+SSIDs, a saved point's name (it is in the file, "pin 3" included), the
+libraries on the licences page, the coordinates. So does what is the
+same everywhere or is a name: z, HDOP, km/h, the Z of UTC, PPS, the
+compass points, "Errant Moving Map", and the language row itself (0061).
+The battery's words are Defeatist's translations of them.
+
+A sentence is translated whole. Where the English put a word into a
+sentence ("held %s until you change it", "following the sun - %s right
+now", "backlight at %d%%%s") there are now two sentences, since the
+word's form depends on the sentence in most of these languages; a line
+built of parts (the status line, the portal's line with its countdown)
+is built of parts that are each a sentence, with the old "   " between
+them. A count is a plural (`_p()`): English gets "1 sat" for the first
+time. The buffers the rows, the box and the status line are written into
+are larger, for CJK's three bytes a character; a panel's heading pushes
+the line beside it right when a translation is longer than the English.
+
+trust.c, waypoints.c and batttext.c are host-tested and link no table,
+so their words are marked `N_()` and go through a translator they are
+handed (i18n.h's i18n_tr_t): trust_text_tr(), wp_target_text_tr() and
+batttext_tr(), with errant.c handing them i18n_get. The old names keep
+English -- the log's trust line among them, logs never being
+translated.
+
+Every character of every translation is in Ark12's table, the font the
+firmware has built in: a first draft's 即 and 変 were not, and were
+reworded (立刻, 切り替える). 0063 changes what is built in, and checks
+again.
+
+Host: i18ntest over the full table (1709 checks), and the translators in
+batttexttest, trusttest and waypointstest. Device: every main/ source
+compiled for the P4 at -O2, -Og and -Os, -Wall -Werror, against ESP-IDF
+6.1.1 and feckless-libs at main (v0.13.5), the registry components the
+lock names stubbed where a main/ source does not include them.
+*Not checked:* a build with the component manager; a Tab5 -- the
+translations want reading by people whose languages they are.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
