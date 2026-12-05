@@ -1653,6 +1653,42 @@ Host: planextractstest, 43 checks (data_date() with stand-in pmtiles
 that have the date, lack it, fail, or are missing). Also run by hand
 with pmtiles 1.28.0 on the fixture, which has no date: today's.
 
+### 0055 -- plan_extracts.py reads the index once
+
+Each band's edge was found by binary search on `pmtiles extract
+--dry-run`: up to nine runs a band, each reading the build's directories
+afresh. For a state that was a few MB a run; for the world at z14 it
+was every leaf directory dozens of times over -- gigabytes from the
+tile server before a tile moved. It came from original/plan-extracts.py
+and 0050 kept it.
+
+Now one walk, as web/index.html's (0051): the header and root in one
+16 KiB request, then only the leaf directories a wanted tile id can be
+in, neighbours under 64 KiB apart in one request of at most 8 MiB, read
+with fetch_worldtile.py's Source and directory(). The tiles' own lengths
+are added up by z14 column -- a run counted once, on its first wanted
+tile, and a shared content (the sea) once, by the clustered archive's
+rule that a content is new when its offset passes every one before it
+-- and the columns cut greedily under the target, as the page's
+planFiles(). Bands meet at column edges and run to the edges of the
+region, or of the world. The region's tiles are counted with the page's
+cover(), one ring round the outline, so a band's estimate errs over what
+`pmtiles extract --region` writes. pmtiles is now run only for the
+extracts; the file names' date comes from the same read's metadata
+instead of a `pmtiles show`.
+
+The default source is Source Cooperative's mirror, as the page's: it was
+a pinned Protomaps daily build, from their own bucket, which they ask
+not to be hotlinked and which deletes daily builds within weeks.
+
+Host: planextractstest, 59 checks: a made-up clustered archive with leaf
+directories, shared tiles and runs, its world total exact, a region read
+in a few requests from part of the index and within one shared tile of
+the truth, the bands; a plan with a stand-in pmtiles that logs being run
+only for the extracts and never --dry-run. Also by hand: real pmtiles
+on the fixture, split and whole, and the cover of Oregon, Germany and
+Texas from Natural Earth (under a second each).
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

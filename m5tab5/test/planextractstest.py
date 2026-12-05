@@ -2,17 +2,21 @@
 """
 planextractstest.py -- tools/plan_extracts.py on made-up places: the
 outline clipped to a band of longitude, names and codes looked up, the
-mainland kept, pmtiles' size line read, and a whole plan run against a
-stand-in pmtiles whose sizes follow the shape's width. No Natural Earth
-and no network: the countries and states are squares made up here.
+mainland kept; a made-up archive, with leaf directories, shared tiles
+and runs, sized from one walk of its index, only the leaves a region
+needs read; and a whole plan run with a stand-in pmtiles that is asked
+only for the extracts. No Natural Earth and no network: the countries
+and states are squares made up here.
 
 SPDX-License-Identifier: MIT
 """
 import contextlib
+import gzip
 import io
 import json
 import os
 import stat
+import struct
 import sys
 import tempfile
 
@@ -138,29 +142,182 @@ def lookup(d):
           "--list gives a country's states in code order: %r" % rows)
 
 
-def sizes():
-    class R:
-        def __init__(self, out):
-            self.stdout, self.stderr = out, ""
-    real = pe.subprocess.run
-    pl = pe.Planner("pmtiles", "src", 14, 14, None, "/tmp")
-    for line, gb in (("for an archive size of 7.4 kB", 7.4e-6),
-                     ("for an archive size of 7.4 KB", 7.4e-6),
-                     ("for an archive size of 2.5 GB", 2.5),
-                     ("for an archive size of 1,234 MB", 1.234),
-                     ("for an archive size of 812 B", 812e-9)):
-        pe.subprocess.run = lambda *a, **k: R(line)
-        try:
-            got = pl.size_gb(0, 1, 0, 1)
-        finally:
-            pe.subprocess.run = real
-        check(abs(got - gb) < 1e-12, "%r read as %r" % (line, got))
+def varint(out, v):
+    while v >= 0x80:
+        out.append((v & 0x7F) | 0x80)
+        v >>= 7
+    out.append(v)
+
+
+def serialize(entries):
+    """A PMTiles directory, gzip-compressed: (tile id, run, off, len)."""
+    out = bytearray()
+    varint(out, len(entries))
+    last = 0
+    for e in entries:
+        varint(out, e[0] - last)
+        last = e[0]
+    for e in entries:
+        varint(out, e[1])
+    for e in entries:
+        varint(out, e[3])
+    for i, e in enumerate(entries):
+        if i and e[2] == entries[i - 1][2] + entries[i - 1][3]:
+            varint(out, 0)
+        else:
+            varint(out, e[2] + 1)
+    return gzip.compress(bytes(out))
+
+
+def synthetic(path, box=(-130, 38, -110, 50), zooms=(6, 10), leaf=64):
+    """A clustered archive of made-up tiles over box: every fifth tile the
+    same "sea" content, runs folded, leaf directories of `leaf` entries.
+    Returns (data length, sea length, {tile id: (off, len)})."""
+    tiles = []
+    for z in range(zooms[0], zooms[1] + 1):
+        n = 1 << z
+        x0, x1 = int(pe.lon_to_x(box[0], n)), int(pe.lon_to_x(box[2], n))
+        y0, y1 = int(pe.lat_to_y(box[3], n)), int(pe.lat_to_y(box[1], n))
+        for x in range(x0, x1 + 1):
+            for y in range(y0, y1 + 1):
+                tiles.append((pe.fwt.zxy_to_tileid(z, x, y), z, x, y))
+    tiles.sort()
+    sea = b"sea" * 50
+    data, where, entries, sea_off = bytearray(), {}, [], None
+    for tid, z, x, y in tiles:
+        if (x + y) % 5 == 0:
+            if sea_off is None:
+                sea_off = len(data)
+                data += sea
+            off, ln = sea_off, len(sea)
+        else:
+            body = (b"%d/%d/%d " % (z, x, y)) * (20 + (x * 7 + y) % 50)
+            off, ln = len(data), len(body)
+            data += body
+        where[tid] = (off, ln)
+        if entries and entries[-1][2] == off and \
+                entries[-1][0] + entries[-1][1] == tid:
+            entries[-1][1] += 1
+        else:
+            entries.append([tid, 1, off, ln])
+    leaves, root = bytearray(), []
+    for i in range(0, len(entries), leaf):
+        b = serialize(entries[i:i + leaf])
+        root.append((entries[i][0], 0, len(leaves), len(b)))
+        leaves += b
+    rootb = serialize(root)
+    meta = gzip.compress(json.dumps(
+        {"name": "synthetic",
+         "planetiler:osm:osmosisreplicationtime": "2026-12-03T05:00:00Z"}
+    ).encode())
+    h = bytearray(127)
+    h[0:8] = b"PMTiles\x03"
+    root_off = 127
+    meta_off = root_off + len(rootb)
+    leaf_off = meta_off + len(meta)
+    data_off = leaf_off + len(leaves)
+    struct.pack_into("<8Q", h, 8, root_off, len(rootb), meta_off, len(meta),
+                     leaf_off, len(leaves), data_off, len(data))
+    struct.pack_into("<3Q", h, 72, len(tiles), len(entries), 0)
+    h[96], h[97], h[98], h[99] = 1, 2, 2, 1
+    h[100], h[101] = zooms
+    struct.pack_into("<4i", h, 102, *(int(v * 1e7) for v in
+                                       (box[0], box[1], box[2], box[3])))
+    with open(path, "wb") as f:
+        f.write(bytes(h) + rootb + meta + bytes(leaves) + bytes(data))
+    return len(data), len(sea), where, len(rootb) + len(leaves)
+
+
+class Counting:
+    """fetch_worldtile.Source over a file, counting requests and bytes."""
+
+    def __init__(self, path):
+        self.path, self.url, self.calls, self.bytes = path, None, 0, 0
+
+    def read(self, off, n):
+        self.calls += 1
+        with open(self.path, "rb") as f:
+            f.seek(off)
+            b = f.read(n)
+        self.bytes += len(b)
+        if len(b) != n:
+            raise IOError("short")
+        return b
+
+
+def index_walk(d):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "s.pmtiles")
+        data_len, sea_len, where, dir_len = synthetic(path)
+        ix = pe.Index(path)
+        check(ix.meta.get("name") == "synthetic", "metadata read")
+        check(len(ix.root) > 10 and all(e[1] == 0 for e in ix.root),
+              "the root is leaf pointers: %d" % len(ix.root))
+
+        # the world: every content once
+        cols = pe.column_bytes(ix, 6, 10, None, -85, 85)
+        check(sum(cols.values()) == data_len,
+              "the whole archive counts every content once: %d of %d"
+              % (sum(cols.values()), data_len))
+
+        # a region: only the leaves it can be in, a few requests
+        src = Counting(path)
+        ix = pe.Index(path, source=src)
+        ore = [square(-124, 42, -116, 46)]
+        before = src.bytes
+        cols = pe.column_bytes(ix, 6, 10, ore, -85, 85)
+        check(src.bytes - before < dir_len,
+              "the region reads part of the index: %d of %d bytes"
+              % (src.bytes - before, dir_len))
+        check(src.calls < 2 + len(ix.root) // 2,
+              "neighbouring leaves in one request: %d requests for %d leaves"
+              % (src.calls, len(ix.root)))
+        want = set(pe.wanted_ids(ore, 6, 10))
+        uniq = {}
+        for tid, (off, ln) in where.items():
+            if tid in want:
+                uniq[off] = ln
+        truth = sum(uniq.values())
+        got = sum(cols.values())
+        check(truth - sea_len <= got <= truth,
+              "the region's bytes: %d, the tiles say %d" % (got, truth))
+        # the bands: under the target, meeting, held to whole columns
+        bands = pe.plan_columns(cols, 10, got / 3.5)
+        check(len(bands) >= 3, "split into %d bands" % len(bands))
+        check(bands[0][0] == -180 and bands[-1][1] == 180,
+              "the first and last bands run to the edges")
+        check(all(a[1] == b[0] for a, b in zip(bands, bands[1:])),
+              "each band starts where the last ended")
+        check(all(g <= got / 3.5 for _, _, g in bands),
+              "no band over the target")
+        check(abs(sum(g for _, _, g in bands) - got) < 1,
+              "the bands add up to the whole")
+        n = 1 << 10
+        check(all(abs(pe.lon_to_x(w, n) - round(pe.lon_to_x(w, n))) < 1e-6
+                  for w, _, _ in bands), "cut on column edges")
+
+
+def ids_and_cover():
+    for z, x, y in ((0, 0, 0), (1, 1, 0), (5, 17, 9), (14, 4823, 6160)):
+        check(pe.tileid_to_zxy(pe.fwt.zxy_to_tileid(z, x, y)) == (z, x, y),
+              "tile id %d/%d/%d round trip" % (z, x, y))
+    n = 1024
+    box = [[[[pe.x_to_lon(100.2, n), 0], [pe.x_to_lon(104.8, n), 0],
+             [pe.x_to_lon(104.8, n), 1], [pe.x_to_lon(100.2, n), 1],
+             [pe.x_to_lon(100.2, n), 0]]]]
+    c = pe.cover(box, 10)
+    xs = {x for spans in c.values() for a, b in spans for x in range(a, b + 1)}
+    check(min(xs) == 99 and max(xs) == 105, "the cover has its ring: %r"
+          % ((min(xs), max(xs)),))
 
 
 FAKE = r'''#!/usr/bin/env python3
-# A stand-in pmtiles: 1 GB a degree of longitude of the shape or box.
-import json, sys
+# A stand-in pmtiles for the extracts: logs its arguments, writes the
+# band's edges into the output.
+import json, os, sys
 args = sys.argv[1:]
+with open(os.environ["FAKE_LOG"], "a") as f:
+    f.write(" ".join(args) + "\n")
 w = e = None
 for a in args:
     if a.startswith("--bbox="):
@@ -169,13 +326,7 @@ for a in args:
         g = json.load(open(a[9:]))
         xs = [p[0] for poly in g["coordinates"] for r in poly for p in r]
         w, e = min(xs), max(xs)
-if args[0] == "show":
-    print('{"name":"stand-in",'
-          '"planetiler:osm:osmosisreplicationtime":"2026-12-03T05:00:00Z"}')
-elif "--dry-run" in args:
-    print("Extract transferred 1 kB for an archive size of %.3f GB" % (e - w))
-else:
-    open(args[2], "w").write("%r %r\n" % (w, e))
+open(args[2], "w").write("%r %r\n" % (w, e))
 '''
 
 
@@ -185,20 +336,33 @@ def plan(d):
         with open(fake, "w") as f:
             f.write(FAKE)
         os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
+        src = os.path.join(tmp, "src.pmtiles")
+        synthetic(src)
+        log = os.path.join(tmp, "log")
+        os.environ["FAKE_LOG"] = log
         cwd = os.getcwd()
         os.chdir(tmp)
         try:
             out = io.StringIO()
             with contextlib.redirect_stdout(out), \
                     contextlib.redirect_stderr(io.StringIO()):
-                rc = pe.main(["--pmtiles", fake, "--src", "x", "--zoom", "14",
-                              "--region", "Oregon", "--target", "3.2",
-                              "--ne-base", d, "--run"])
+                rc = pe.main(["--pmtiles", fake, "--src", src, "--zoom", "10",
+                              "--minzoom", "6", "--region", "Oregon",
+                              "--target", "0.00006", "--ne-base", d, "--run"])
+            text = out.getvalue()
             check(rc == 0, "a plan for Oregon runs")
-            made = sorted(f for f in os.listdir(tmp) if f.endswith(".pmtiles"))
-            check(len(made) == 3
-                  and made[0] == "us-or_z14_20261203_00.pmtiles",
-                  "8 degrees at 3.2 GB a file is 3 files: %r" % made)
+            made = sorted(f for f in os.listdir(tmp)
+                          if f.endswith(".pmtiles") and f != "src.pmtiles")
+            check(len(made) >= 2
+                  and made[0] == "us-or_z6-10_20261203_00.pmtiles",
+                  "split, dated from the metadata: %r" % made)
+            with open(log) as f:
+                calls = f.read().splitlines()
+            check(len(calls) == len(made) and
+                  all(c.startswith("extract ") for c in calls),
+                  "pmtiles is run only for the extracts: %r" % calls)
+            check(not any("--dry-run" in c for c in calls),
+                  "and never with --dry-run")
             edges = []
             for name in made:
                 with open(os.path.join(tmp, name)) as f:
@@ -209,26 +373,26 @@ def plan(d):
                   "the bands span the state: %r" % edges)
             check(all(a[1] == b[0] for a, b in zip(edges, edges[1:])),
                   "each band starts where the last ended")
-            check(all(e - w <= 3.2 for w, e in edges),
-                  "no band over the target")
-            check(not [f for f in os.listdir(tmp) if f.startswith("part")],
-                  "no scratch shapes left behind")
 
+            os.remove(log)
             with contextlib.redirect_stdout(io.StringIO()) as out, \
                     contextlib.redirect_stderr(io.StringIO()):
-                pe.main(["--pmtiles", fake, "--src", "x", "--zoom", "14",
-                         "--minzoom", "6", "--region", "TL", "--mainland",
-                         "--exfat", "--ne-base", d])
+                pe.main(["--pmtiles", fake, "--src", src, "--zoom", "10",
+                         "--minzoom", "6", "--region", "US-OR", "--exfat",
+                         "--ne-base", d])
             text = out.getvalue()
-            check("2 of 3 parts" in text and "1 files, 11.0 GB" in text,
-                  "--mainland --exfat: one file over the mainland:\n" + text)
-            check("--minzoom=6 --maxzoom=14" in text
-                  and "tl_z6-14_20261203.pmtiles" in text,
-                  "a zoom range, named for the region")
+            check("1 files" in text and "us-or_z6-10_20261203.pmtiles" in text
+                  and "--minzoom=6 --maxzoom=10" in text,
+                  "--exfat: one file, a zoom range:\n" + text)
+            check(not os.path.exists(log), "planning alone runs no pmtiles")
 
             msg = quiet_exit(pe.main, ["--zoom", "14", "--target", "5"])
             check(msg is not None and "--exfat" in msg,
                   "a target over FAT32's limit is refused")
+            msg = quiet_exit(pe.main, ["--pmtiles", fake, "--src", src,
+                                       "--zoom", "14"])
+            check(msg is not None and "stops at zoom 10" in msg,
+                  "a source short of the zoom is refused: %r" % msg)
         finally:
             os.chdir(cwd)
 
@@ -236,28 +400,17 @@ def plan(d):
 def dating():
     import datetime
     day = datetime.date(2026, 12, 4)
-    with tempfile.TemporaryDirectory() as tmp:
-        def fake(body):
-            p = os.path.join(tmp, "pm%d" % len(os.listdir(tmp)))
-            with open(p, "w") as f:
-                f.write("#!/usr/bin/env python3\n" + body)
-            os.chmod(p, os.stat(p).st_mode | stat.S_IEXEC)
-            return p
-        meta = fake('print(\'{"planetiler:osm:osmosisreplicationtime":'
-                    '"2026-11-30T05:00:00Z"}\')\n')
-        plain = fake('print(\'{"name":"x"}\')\n')
-        broken = fake("import sys; sys.exit(1)\n")
-        daily = "https://build.protomaps.com/20261201.pmtiles"
-        check(pe.data_date(meta, daily, day) == "20261130",
-              "the metadata's date wins over the name")
-        check(pe.data_date(plain, daily, day) == "20261201",
-              "a daily build's name without it")
-        check(pe.data_date(broken, daily, day) == "20261201",
-              "a pmtiles that fails is no date")
-        check(pe.data_date(plain, "https://x/v4.pmtiles", day) == "20261204",
-              "today, with neither")
-        check(pe.data_date("/nonexistent/pmtiles", "a20261201.pmtiles", day)
-              == "20261204", "no pmtiles at all, and digits in a word")
+    meta = {"planetiler:osm:osmosisreplicationtime": "2026-11-30T05:00:00Z"}
+    daily = "https://build.protomaps.com/20261201.pmtiles"
+    check(pe.data_date(meta, daily, day) == "20261130",
+          "the metadata's date wins over the name")
+    check(pe.data_date({"name": "x"}, daily, day) == "20261201",
+          "a daily build's name without it")
+    check(pe.data_date(None, daily, day) == "20261201", "no metadata")
+    check(pe.data_date({}, "https://x/v4.pmtiles", day) == "20261204",
+          "today, with neither")
+    check(pe.data_date({}, "a20261201.pmtiles", day) == "20261204",
+          "digits in a word are not a date")
 
 
 def main():
@@ -265,7 +418,8 @@ def main():
         write_ne(d)
         geometry()
         lookup(d)
-        sizes()
+        ids_and_cover()
+        index_walk(d)
         dating()
         plan(d)
     print("planextractstest: %d checks, %d failed" % (checks, failures))
