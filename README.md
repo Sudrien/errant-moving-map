@@ -120,6 +120,18 @@ What works:
 - The way back to the launcher, from the settings panel, where there is
   one to go back to.
 
+- The screen in seven languages, Defeatist's: English, 简体中文, 日本語,
+  Español, Português, Français and Italiano, chosen at the top of the
+  settings panel and kept across restarts. The map's own words are
+  built into the `.bin` in every one of them; a place name in a script
+  the firmware does not carry -- Cyrillic, Greek, Hangul, Arabic, most
+  of CJK -- needs the fonts on the card, and the map offers to download
+  them (about 1 MB, from the feckless-libs release the build was made
+  against, into `.feckless/fonts/`, which Defeatist shares) the first
+  time it meets one. The download goes over the launcher's network: from
+  the `.bin` that is a USB Ethernet cable for now, since the map's own
+  Wi-Fi is not yet the box's.
+
 Not yet: zoom levels other than 14. The compass is not coming: the
 M135's magnetometer never gave a trustworthy heading where it is
 mounted. See `ARCHITECTURE.md`.
@@ -159,13 +171,15 @@ Along the bottom, five buttons, as the original had them:
   draws there with no network. It shows its progress while it runs, and
   "offline" when the cards' own archives already cover the square. With
   no network it reads "wifi set", and a tap opens Wi-Fi setup.
-- **settings** -- the palette (auto, day, night), the brightness (auto,
+- **settings** -- the language, the palette (auto, day, night), the brightness (auto,
   low, medium, high), labels (on, off), Wi-Fi positioning (off, on), the
   Wi-Fi network, and licences: every library and data set in the
   firmware, its version and its licence, with the date of the world
   map's extract. Tap a row to change it, and
   anywhere outside the panel to close it. The overrides last until the
-  next restart. Under a launcher, **to launcher** at the right of the
+  next restart; the language is kept. The language row is never
+  translated: its chip names the language in itself, and the line under
+  it the next one a tap moves to. Under a launcher, **to launcher** at the right of the
   panel's footer ends the map and goes back to its menu.
 - **screen off** -- the backlight goes off; GNSS and tile downloads carry
   on. Touch the middle of the screen to wake it.
@@ -316,5 +330,8 @@ configuration image, fetched at build time, under BSD-3-Clause: see
 `LICENSE-BMI270`. It also embeds the world map shown at boot, one tile
 of a Protomaps build fetched at build time: © OpenStreetMap
 contributors, under the ODbL. Settings → licences names the build it
-was extracted from. Map data on your card is the map provider's, under
+was extracted from. The `.bin` embeds the glyphs of its own words, cut
+from Fusion Pixel (Ark Pixel, Cubic 11 and Galmuri), under the SIL Open
+Font License 1.1; feckless-libs' `fonts/psf/` has the licences, and the
+download puts them beside the fonts on the card. Map data on your card is the map provider's, under
 its own licence (for Protomaps builds, OpenStreetMap's ODbL).

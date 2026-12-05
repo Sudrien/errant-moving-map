@@ -83,6 +83,12 @@
 # clamped, Accept-Language read (0061). And tools/i18n.py check: the
 # YAML and the table agree with the source. Needs python3.
 #
+# uifont: tools/gen_uifont.py check -- main/uifont_tab.c holds every
+# character of the screen's words in every language, from the fonts of
+# the feckless_graphics_handler the build uses (FECKLESS_GFX=<component
+# dir>, or managed_components/ after a build); skipped, and said so,
+# where there is none (0063). Needs python3.
+#
 # -fno-sanitize=shift: raster.c converts to fixed point with
 # `v << RS_FRAC_BITS` on signed values that can be negative (geometry
 # outside the tile). That is undefined in C11 and does the arithmetic
@@ -107,7 +113,7 @@ CORE_SRCS := $(CORE)/src/inflate.c $(CORE)/src/mvt.c $(CORE)/src/pmtiles.c \
 TILE_SRCS := ../main/maptile.c ../main/maplabel.c
 TILE_DEPS := $(TILE_SRCS) ../main/maptile.h ../main/maplabel.h
 
-all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n
+all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont
 
 maptiletest: maptiletest.c $(TILE_DEPS) $(CORE_SRCS) fixture.pmtiles
 	$(CC) $(CFLAGS) -o $@ maptiletest.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
@@ -249,6 +255,11 @@ run-i18n: i18ntest ../tools/i18n.py
 	python3 -I ../tools/i18n.py check
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./i18ntest
 
+FECKLESS_GFX ?= $(firstword $(wildcard ../managed_components/feckless_graphics_handler ../components/feckless_graphics_handler))
+run-uifont: ../tools/gen_uifont.py
+	@if [ -n "$(FECKLESS_GFX)" ]; then python3 -I ../tools/gen_uifont.py check --feckless $(FECKLESS_GFX); \
+	else echo "uifont: no feckless_graphics_handler (FECKLESS_GFX, or build first); not checked"; fi
+
 wifiloctest: wifiloctest.c ../main/wifiloc.c ../main/wifiloc.h
 	$(CC) $(CFLAGS) -o $@ wifiloctest.c ../main/wifiloc.c $(LDFLAGS)
 
@@ -258,4 +269,4 @@ run-wifiloc: wifiloctest
 clean:
 	rm -f i18ntest wifiloctest trusttest motiontest placestest maplabeltest areatest lastfixtest maptiletest nmeatest mapviewtest tilesrctest builddatetest portalwebtest launcherkeytest suntest uirowtest waypointstest worldtiletest worldtile.bin aoptest
 
-.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n clean
+.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont clean

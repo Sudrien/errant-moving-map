@@ -118,3 +118,14 @@ CONFIG_ESP_HTTPS_SERVER_ENABLE=y
 # configure. Defeatist's u-defeatist-0044 sets the same, with its limit
 # raised for ICY stations; the default of 10 headers is kept here. rm sdkconfig.
 CONFIG_ESP_HTTP_CLIENT_SAVE_RESPONSE_HEADERS=y
+
+# 0063: the fonts from the SD card, not the firmware (feckless-libs 9026),
+# as Defeatist's 8149. The .bin then carries ark12_min (Latin through
+# Extended-A) and main/uifont_tab.c (every character of the map's own
+# words, in all seven languages); a place name in any other script is
+# drawn from /sd/.feckless/fonts, which main/fonts.c loads and offers to
+# download. Proof it took: "fonts: N of 5 font files loaded" in the boot
+# log, where without it the line is "the launcher has the fonts built in".
+# The ELF's sdkconfig is this one (elf/CMakeLists.txt), so both agree on
+# ark12.h's sizes. rm sdkconfig.
+CONFIG_FECKLESS_GFX_FONT_FILES=y

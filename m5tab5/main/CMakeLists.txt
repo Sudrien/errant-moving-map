@@ -8,6 +8,7 @@ idf_build_get_property(_errant_elf ERRANT_ELF)
 if(NOT _errant_elf)
     idf_component_register(
         SRCS "standalone.c"
+             "uifont.c" "uifont_tab.c"   # 0063: the map's own words' glyphs, built in
         PRIV_REQUIRES feckless_abi feckless_abi_storage feckless_abi_network nvs_flash
                       feckless_shim_import   # u-errant-0013: import saved Wi-Fi from an alternate launcher
                       feckless_nvs_handler   # 0061: NVS for the box (the map's language)
@@ -62,6 +63,11 @@ if(NOT _errant_elf)
         # elf_loader's: 4-byte aligned, as esp_elf_relocate() wants it.
         elf_embed_aligned_binary(${COMPONENT_LIB} "${_elf}" BINARY)
     endif()
+    # 0063: gfx.c's call to the card's fonts lands in uifont.c first, so
+    # every language's words draw without the card (tools/gen_uifont.py).
+    # -u keeps the wrapper in from libmain.a. Defeatist's 9007.
+    target_link_libraries(${COMPONENT_LIB} INTERFACE
+        "-Wl,--wrap=fontfiles_glyph" "-Wl,-u,__wrap_fontfiles_glyph")
     return()
 endif()
 
@@ -130,6 +136,7 @@ idf_component_register(
          "absent.c"                  # u-errant-0005: what a box does not answer
          "batttext.c"                # 0060: the battery's words on the status line
          "i18n.c" "i18n_tab.c"       # 0061: the screen's languages (tools/i18n.py)
+         "fonts.c"                   # 0063: the card's fonts, and the prompt to fetch them
     INCLUDE_DIRS "."
     EMBED_FILES "${ERRANT_WORLD}" "${ERRANT_BMI270}"
     REQUIRES mapcore feckless_drivers feckless_graphics_handler feckless_storage_handler feckless_network_handler

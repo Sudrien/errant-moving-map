@@ -100,9 +100,11 @@ where it is drawn, `N_("...")` in a static table and `_()` where the
 entry is drawn, `_p("...", n)` for a count, `same("...")` for English
 kept on purpose -- main/i18n.h. Then `./tools/i18n.py extract`, the
 seven YAML files' new entries translated (or left `~`, which draws the
-English), and `./tools/i18n.py compile`; the YAML and main/i18n_tab.c
-are committed with the change, and `make -C test` fails if they are
-stale. A format string keeps its key's conversions, in order. Log
+English), `./tools/i18n.py compile`, and `./tools/gen_uifont.py` (0063:
+the glyphs the .bin builds in, from the fonts of the feckless-libs commit
+the lock holds -- run it again when the lock moves). The YAML,
+main/i18n_tab.c and main/uifont_tab.c are committed with the change, and
+`make -C test` fails if they are stale. A format string keeps its key's conversions, in order. Log
 lines, file names and anything read back are never marked.
 
 **What can be host-tested is.** The map pipeline, the grid and the NMEA

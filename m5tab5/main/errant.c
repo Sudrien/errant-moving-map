@@ -97,6 +97,7 @@
 #include "aop.h"
 #include "mercator.h"
 #include "i18n.h"            /* 0061 */
+#include "fonts.h"           /* 0063 */
 
 static const char *TAG = "errant";
 
@@ -298,6 +299,9 @@ static int         s_pins_scroll;
 /* The licences page (0037): open, and its first line on screen. */
 static bool        s_about;
 static int         s_about_scroll;
+
+/* 0063: the fonts prompt is up (fonts.h). */
+static bool        s_fonts_ask;
 
 /*
  * Wi-Fi setup, as this loop moves through it. Read by the network's
@@ -1572,6 +1576,106 @@ static void draw_guide(double vx, double vy, int mx, int my)
     gfx_fill_poly(head, 3, COL_PIN_TARGET);
 }
 
+/* ---- the fonts prompt (0063) ---- */
+
+/* src: chosen, the setup box's edge and ground, and the settings panel's
+ * 150 x 44 buttons; centred over the map. */
+#define FONTS_W         (720)
+#define FONTS_H         (SETUP_PAD * 3 + SETUP_LINE * 3 + 44)
+#define FONTS_BTN_W     (200)
+
+static void fonts_rect(int *x, int *y, int *w, int *h)
+{
+    *w = FONTS_W;
+    *h = FONTS_H;
+    *x = (gfx_w() - FONTS_W) / 2;
+    *y = STATUS_H + (ui_map_bottom(gfx_h()) - STATUS_H - FONTS_H) / 2;
+}
+
+/* The two buttons along its foot: not now at the left, download at the
+ * right, as Defeatist's prompt has them. */
+static void fonts_button(int right, int *bx, int *by)
+{
+    int x, y, w, h;
+    fonts_rect(&x, &y, &w, &h);
+    *bx = right ? x + w - SETUP_PAD - FONTS_BTN_W : x + SETUP_PAD;
+    *by = y + h - SETUP_PAD - 44;
+}
+
+/*
+ * In English, same() and not _(), on purpose, as Defeatist's: what made
+ * the prompt come up may be that the language's own glyphs are among the
+ * missing -- the .bin builds them in, another launcher may not -- and
+ * the built-in table draws English whatever happens. What is missing is
+ * most often a place name: the map's own words are built in.
+ */
+static void draw_fonts_prompt(void)
+{
+    if (!s_fonts_ask) return;
+    int x, y, w, h;
+    fonts_rect(&x, &y, &w, &h);
+    gfx_fill_rect(x, y, w, h, COL_SETUP_EDGE);
+    gfx_fill_rect(x + 2, y + 2, w - 4, h - 4, COL_SETUP_BG);
+    char size[64];
+    snprintf(size, sizeof(size), "%s %u KB, %s", same("about"), fonts_missing_kb(),
+             same("to the SD card."));
+    const int tx = x + SETUP_PAD, tw = w - 2 * SETUP_PAD;
+    gfx_draw_text(tx, y + SETUP_PAD, same("Download fonts?"), TEXT_SCALE, tw, COL_STATUS_FG);
+    gfx_draw_text(tx, y + SETUP_PAD + SETUP_LINE, same("Some names on the map need fonts from the internet,"),
+                  TEXT_SCALE, tw, COL_STATUS_FG);
+    gfx_draw_text(tx, y + SETUP_PAD + 2 * SETUP_LINE, size, TEXT_SCALE, tw, COL_NOTE);
+    int bx, by;
+    fonts_button(0, &bx, &by);
+    box(bx, by, FONTS_BTN_W, 44, COL_BTN, COL_BTN_EDGE);
+    text_centred(bx + FONTS_BTN_W / 2, by + 22, same("Not now"), FONTS_BTN_W - 10, COL_STATUS_FG);
+    fonts_button(1, &bx, &by);
+    box(bx, by, FONTS_BTN_W, 44, COL_BTN_LIT, COL_BTN_EDGE);
+    text_centred(bx + FONTS_BTN_W / 2, by + 22, same("Download"), FONTS_BTN_W - 10, COL_STATUS_FG);
+}
+
+/* A tap while it is up: one of its buttons, or nothing -- it waits for
+ * an answer rather than vanish under a pan. */
+static void fonts_tap(int px, int py)
+{
+    for (int right = 0; right < 2; right++) {
+        int bx, by;
+        fonts_button(right, &bx, &by);
+        if (px >= bx && px < bx + FONTS_BTN_W && py >= by && py < by + 44) {
+            s_fonts_ask = false;
+            if (right) {
+                ESP_LOGI(TAG, "fonts: download asked for");
+                fonts_download();
+            } else {
+                ESP_LOGI(TAG, "fonts: not now");
+                fonts_not_now();
+            }
+            return;
+        }
+    }
+}
+
+/* Once a pass: the card's fonts looked after, a result put in the setup
+ * box, and the prompt raised or dropped. Raised only over the bare map:
+ * never over a panel or the setup box, which have their own taps. */
+static void fonts_step(void)
+{
+    const char *msg;
+    if (fonts_poll(&msg)) {
+        setup_note(msg);
+        s_dirty = true;
+    }
+    const bool clear = !s_panel && !s_pins && !s_about && s_setup == SETUP_NONE && !s_screen_off;
+    const bool want = fonts_should_ask();
+    if (!s_fonts_ask && want && clear) {
+        s_fonts_ask = true;
+        s_dirty = true;
+        ESP_LOGI(TAG, "fonts: a character no font here has; asking");
+    } else if (s_fonts_ask && !want) {
+        s_fonts_ask = false;            /* the card went, or a download started */
+        s_dirty = true;
+    }
+}
+
 static void draw(const gnss_fix_t *fix)
 {
     if (s_screen_off) return;
@@ -1629,6 +1733,7 @@ static void draw(const gnss_fix_t *fix)
     draw_panel();
     draw_pins_panel(fix);
     draw_about();
+    draw_fonts_prompt();     /* 0063 */
     gfx_blit(0, gfx_h());
 }
 
@@ -2339,6 +2444,11 @@ static void ui_touch(const gnss_fix_t *fix)
         return;
     }
     s_dirty = true;
+    if (s_fonts_ask) {          /* 0063: it takes every tap until answered */
+        fonts_tap(x, y);
+        touch_swallow();
+        return;
+    }
     if (s_pins) {
         pins_tap(x, y, fix);
         touch_swallow();
@@ -2696,6 +2806,10 @@ void app_main(void)
     /* 0061: and to NVS through the box (feckless-libs' u-feckless-0053),
      * for the language; a box without the section refuses the ELF. */
     feckless_abi_require_nvs();
+    /* 0063: and to the network section, for feckless_fetch_*: the fonts'
+     * download is the launcher's, over the launcher's network. The rest
+     * of the map's network is still absent.c's. */
+    feckless_abi_require_network();
     /* 0061: the translations, inflated before anything draws; then the
      * language they are drawn in. */
     i18n_init();
@@ -2930,6 +3044,7 @@ void app_main(void)
         trust_step(&fix);
         lastfix_keep(&fix);
         lowbatt_step(&fix);   /* 0048 */
+        fonts_step();         /* 0063 */
         ttff_report(&fix);
         aop_keep(&fix);
 

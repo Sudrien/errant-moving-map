@@ -1925,6 +1925,70 @@ lock names stubbed where a main/ source does not include them.
 *Not checked:* a build with the component manager; a Tab5 -- the
 translations want reading by people whose languages they are.
 
+### 0063 -- the map's words built in, and the fonts from the card
+
+The `.bin` stops carrying Ark12's whole table -- 32,334 glyphs, most of
+them CJK -- and carries what Defeatist carries since its 8149 and 9007:
+ark12_min (Latin through Extended-A) and a table of every character the
+map's own words use in all seven languages, 362 glyphs, 11.6 KB
+(main/uifont_tab.c, cut by tools/gen_uifont.py from the release's PSF2
+files). `CONFIG_FECKLESS_GFX_FONT_FILES=y` (feckless-libs' 9026); the
+ELF builds with the same sdkconfig, so ark12.h agrees on both sides.
+standalone.c's link wraps fontfiles_glyph() (-Wl,--wrap), so gfx.c asks
+uifont before the card's files: the settings, the status line and the
+rest read in any language with no card at all.
+
+Everything else -- a place name in Cyrillic, Greek, Hangul, Arabic, or
+CJK beyond the translations' characters -- is drawn from the five PSF2
+files in `/sd/.feckless/fonts`, Defeatist's directory, so a download in
+either serves both. main/fonts.c is Defeatist's: on the card going in
+it checks each file's size and SHA-256 against gfx_fontfiles.h, removes
+a stale one, and loads the rest; when a character in no table is drawn
+while a file is missing (gfx_font_wanted()), the map offers to fetch
+them -- a box over the map, "Download fonts?", with what the missing
+files weigh. Download fetches each from GFX_FONT_URL_BASE GFX_FONT_TAG,
+the feckless release the build was made against, checks it, then the
+licences beside them, and loads; the result is a line in the setup box.
+Not now asks no more this boot. The box and the line are English on
+purpose, as Defeatist's: the .bin builds the translations' glyphs in,
+another launcher may not. The prompt waits for an answer, and never
+comes up over a panel or the setup box.
+
+The fetch is feckless_fetch through the box -- the launcher's, over the
+launcher's network -- so the map now requires the ABI's network section.
+It does not wait for net_online(): in the box the map's network is
+still absent.c's, down whatever the launcher's is, and the launcher
+brings Wi-Fi up only when the app asks, which absent.c's
+wifi_request_apply() never does. **From the `.bin` the download works
+over USB Ethernet, which comes up by itself, and not over Wi-Fi**, and
+says "could not connect" without it. Taking the network out of absent.c
+-- feckless-libs answers it in a box now (u-feckless-0071, 0083) -- is
+the change that makes it work over Wi-Fi too, and is not made here.
+
+**The release must have the files.** GFX_FONT_TAG is the version of the
+feckless_graphics_handler built, and feckless-libs' releases carry the
+fonts from v0.13.5 (its 9027 and 9028); the lock still holds v0.13.2,
+whose release has none. The next lock update -- this follows main --
+moves it. After it, `./tools/gen_uifont.py` (its `check` names the
+version), and commit main/uifont_tab.c with the lock.
+
+The licences page lists Fusion Pixel, Cubic 11 and Galmuri when the
+fonts are on the card (cmake/libversions.cmake): their glyphs are in the
+.bin. **`sdkconfig.defaults` changed: `rm sdkconfig` before the next
+build.**
+
+Host: gen_uifont's `check` in `make -C test` (run-uifont), against
+FECKLESS_GFX or managed_components/ after a build, and skipped, saying
+so, where there is neither; every character of the YAML is in uifont or
+ark12_min (gen_uifont lists any that is in no font: none). Device:
+errant.c, fonts.c and i18n.c (ELF), standalone.c, uifont.c and
+uifont_tab.c (.bin) compiled for the P4 at -O2, -Og and -Os, -Wall
+-Werror, against ESP-IDF 6.1.1 and feckless-libs v0.13.5, the registry
+components stubbed where a main/ source does not include them -- which
+caught fonts.c's reason buffer, shorter than feckless_fetch_why()'s.
+*Not checked:* the link and its wrap, the ELF's ABI check, a download,
+a Tab5.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

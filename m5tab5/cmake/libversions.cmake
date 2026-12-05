@@ -167,6 +167,23 @@ else()
     list(APPEND _libs "Ark Pixel font (TakWolf)|-|OFL-1.1")
 endif()
 
+# 0063: with the fonts on the card, the .bin builds in the glyphs of the
+# map's own words (main/uifont_tab.c), cut from Fusion Pixel -- itself Ark
+# Pixel, Cubic 11 and Galmuri -- whose licences travel with them too. The
+# release from feckless_graphics_handler's fonts/fusion/VERSION.
+if(CONFIG_FECKLESS_GFX_FONT_FILES)
+    set(_fus "${_managed}/feckless_graphics_handler/fonts/fusion/VERSION")
+    set(_v "-")
+    if(EXISTS "${_fus}")
+        _lv_depends("${_fus}")
+        file(STRINGS "${_fus}" _v LIMIT_COUNT 1)
+        string(REGEX REPLACE "^.* ([0-9][0-9.]+),.*$" "\\1" _v "${_v}")
+    endif()
+    list(APPEND _libs "Fusion Pixel font (TakWolf)|${_v}|OFL-1.1")
+    list(APPEND _libs "Cubic 11 font (ACh-K), in Fusion Pixel|-|OFL-1.1")
+    list(APPEND _libs "Galmuri font (quiple), in Fusion Pixel|-|OFL-1.1")
+endif()
+
 # The BMI270's configuration image (0032), Bosch's, embedded: the commit
 # fetch_bmi270_config.py pins, when the fetch got it. Without it the
 # firmware has no accelerometer and nothing of Bosch's in it.
