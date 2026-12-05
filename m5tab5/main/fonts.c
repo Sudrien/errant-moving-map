@@ -40,7 +40,7 @@
 #include "storage.h"
 #include "storage_io.h"
 
-#include "i18n.h"           /* same(): the lines are English on purpose */
+#include "i18n.h"           /* 0064: the lines in the screen's language */
 
 static const char *TAG = "fonts";
 
@@ -55,7 +55,7 @@ static bool s_supported = true;         /* false once gfx_font_load() says NOT_S
 static bool s_not_now;
 static volatile bool s_busy;
 static volatile bool s_result;          /* s_res for fonts_poll() to hand over */
-static char s_res[128];
+static char s_res[192];             /* a translated line, CJK three bytes a character */
 static bool s_card_was;
 
 static bool dir_of(char *out, size_t n)
@@ -223,10 +223,10 @@ static void check_and_load(void)
              good, GFX_FONT_FILES, dir, gfx_font_loaded());
 }
 
-/* A line for the setup box, by fonts_poll(). English on purpose, as
- * Defeatist's: the reason for it may be that the language's own glyphs
- * are among what is missing -- built into the .bin, but not into another
- * launcher. */
+/* A line for the setup box, by fonts_poll(), translated when it is made
+ * (0064): its glyphs are built into the .bin with the rest of the
+ * translations'. feckless_fetch_why()'s reason in it stays English: it
+ * is feckless's, and the log's. */
 static void result(const char *msg)
 {
     snprintf(s_res, sizeof s_res, "%s", msg);
@@ -326,11 +326,11 @@ static void download_task(void *arg)
              gfx_font_loaded());
     if (!all) s_not_now = true;         /* asked once; ask again next boot */
     if (all) {
-        result(same("Fonts downloaded: in use now, from the SD card."));
+        result(_("Fonts downloaded: in use now, from the SD card."));
     } else {
-        char line[128];
-        snprintf(line, sizeof line, "%s (%s)", same("Fonts: not all downloaded"),
-                 s_why[0] ? s_why : same("the log says why"));
+        char line[192];
+        snprintf(line, sizeof line, _("Fonts: not all downloaded (%s)"),
+                 s_why[0] ? s_why : _("the log says why"));
         result(line);
     }
     s_busy = false;
@@ -392,12 +392,12 @@ void fonts_download(void)
     gfx_font_wanted_clear();
     if (s_busy) return;
     if (feckless_fetch_state(NULL, NULL, NULL, NULL, 0, NULL) == FECKLESS_FETCH_RUNNING) {
-        result(same("Fonts: another download is running; asked again after it"));
+        result(_("Fonts: another download is running; asked again after it"));
         return;
     }
     s_busy = true;
     if (xTaskCreate(download_task, "fonts", FONTS_STACK, NULL, 3, NULL) != pdPASS) {
         s_busy = false;
-        result(same("Fonts: no memory to start the download"));
+        result(_("Fonts: no memory to start the download"));
     }
 }

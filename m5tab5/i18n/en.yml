@@ -22,6 +22,8 @@ en:
     "%s: here (%d m)": ~
     # errant.c
     "%u:%02u left": ~
+    # errant.c
+    "About %u KB, saved to the SD card.": ~
     # batttext.c
     "BATT": ~
     # batttext.c
@@ -34,16 +36,32 @@ en:
     "CHECK: %s": ~
     # batttext.c
     "CHRG %d%%": ~
+    # errant.c
+    "Download": ~
+    # errant.c
+    "Download fonts?": ~
+    # fonts.c
+    "Fonts downloaded: in use now, from the SD card.": ~
+    # fonts.c
+    "Fonts: another download is running; asked again after it": ~
+    # fonts.c
+    "Fonts: no memory to start the download": ~
+    # fonts.c
+    "Fonts: not all downloaded (%s)": ~
     # batttext.c
     "NO BATT": ~
     # errant.c
     "No maps on the card": ~
+    # errant.c
+    "Not now": ~
     # errant.c
     "Open http://%s/ if no page appears.": ~
     # errant.c
     "Out of memory": ~
     # errant.c
     "Powering off. Charge the Tab5 to go on.": ~
+    # errant.c
+    "Some names on the map need fonts from the internet.": ~
     # errant.c
     "Tap here to close Wi-Fi setup": ~
     # errant.c
@@ -184,6 +202,8 @@ en:
     "tap to open the setup portal": ~
     # errant.c
     "the box below says what to do": ~
+    # fonts.c
+    "the log says why": ~
     # errant.c
     "tile buffers": ~
     # errant.c

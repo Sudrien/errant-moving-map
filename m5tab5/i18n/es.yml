@@ -22,6 +22,8 @@ es:
     "%s: here (%d m)": "%s: aquí (%d m)"
     # errant.c
     "%u:%02u left": "quedan %u:%02u"
+    # errant.c
+    "About %u KB, saved to the SD card.": "Unos %u KB, guardados en la tarjeta SD."
     # batttext.c
     "BATT": "BAT"
     # batttext.c
@@ -34,16 +36,32 @@ es:
     "CHECK: %s": "REVISAR: %s"
     # batttext.c
     "CHRG %d%%": "CARG %d%%"
+    # errant.c
+    "Download": "Descargar"
+    # errant.c
+    "Download fonts?": "¿Descargar fuentes?"
+    # fonts.c
+    "Fonts downloaded: in use now, from the SD card.": "Fuentes descargadas: en uso, desde la tarjeta SD."
+    # fonts.c
+    "Fonts: another download is running; asked again after it": "Fuentes: hay otra descarga en curso; se preguntará al terminar"
+    # fonts.c
+    "Fonts: no memory to start the download": "Fuentes: sin memoria para empezar la descarga"
+    # fonts.c
+    "Fonts: not all downloaded (%s)": "Fuentes: no se descargaron todas (%s)"
     # batttext.c
     "NO BATT": "SIN BAT"
     # errant.c
     "No maps on the card": "No hay mapas en la tarjeta"
+    # errant.c
+    "Not now": "Ahora no"
     # errant.c
     "Open http://%s/ if no page appears.": "Abre http://%s/ si no aparece ninguna página."
     # errant.c
     "Out of memory": "Sin memoria"
     # errant.c
     "Powering off. Charge the Tab5 to go on.": "Apagando. Carga la Tab5 para seguir."
+    # errant.c
+    "Some names on the map need fonts from the internet.": "Algunos nombres del mapa necesitan fuentes de internet."
     # errant.c
     "Tap here to close Wi-Fi setup": "Toca aquí para cerrar la configuración Wi-Fi"
     # errant.c
@@ -184,6 +202,8 @@ es:
     "tap to open the setup portal": "toca para abrir el portal de configuración"
     # errant.c
     "the box below says what to do": "el recuadro de abajo dice qué hacer"
+    # fonts.c
+    "the log says why": "el registro dice por qué"
     # errant.c
     "tile buffers": "memoria de mapas"
     # errant.c

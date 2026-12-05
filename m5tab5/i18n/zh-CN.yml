@@ -22,6 +22,8 @@ zh-CN:
     "%s: here (%d m)": "%s：已到达（%d 米）"
     # errant.c
     "%u:%02u left": "剩余 %u:%02u"
+    # errant.c
+    "About %u KB, saved to the SD card.": "约 %u KB，保存到存储卡。"
     # batttext.c
     "BATT": "电池"
     # batttext.c
@@ -34,16 +36,32 @@ zh-CN:
     "CHECK: %s": "检查：%s"
     # batttext.c
     "CHRG %d%%": "充电 %d%%"
+    # errant.c
+    "Download": "下载"
+    # errant.c
+    "Download fonts?": "下载字体？"
+    # fonts.c
+    "Fonts downloaded: in use now, from the SD card.": "字体已下载：现从存储卡使用。"
+    # fonts.c
+    "Fonts: another download is running; asked again after it": "字体：另一个下载正在进行，完成后再询问"
+    # fonts.c
+    "Fonts: no memory to start the download": "字体：内存不足，无法开始下载"
+    # fonts.c
+    "Fonts: not all downloaded (%s)": "字体：未全部下载（%s）"
     # batttext.c
     "NO BATT": "无电池"
     # errant.c
     "No maps on the card": "存储卡上没有地图"
+    # errant.c
+    "Not now": "以后再说"
     # errant.c
     "Open http://%s/ if no page appears.": "如果没有页面出现，请打开 http://%s/"
     # errant.c
     "Out of memory": "内存不足"
     # errant.c
     "Powering off. Charge the Tab5 to go on.": "正在关机。请给 Tab5 充电后再用。"
+    # errant.c
+    "Some names on the map need fonts from the internet.": "地图上的部分名称需要从网络下载字体。"
     # errant.c
     "Tap here to close Wi-Fi setup": "点此关闭 Wi-Fi 设置"
     # errant.c
@@ -184,6 +202,8 @@ zh-CN:
     "tap to open the setup portal": "点击打开设置门户"
     # errant.c
     "the box below says what to do": "请按下方提示操作"
+    # fonts.c
+    "the log says why": "详见日志"
     # errant.c
     "tile buffers": "图块缓冲区"
     # errant.c

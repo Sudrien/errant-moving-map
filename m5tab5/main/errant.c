@@ -1603,11 +1603,12 @@ static void fonts_button(int right, int *bx, int *by)
 }
 
 /*
- * In English, same() and not _(), on purpose, as Defeatist's: what made
- * the prompt come up may be that the language's own glyphs are among the
- * missing -- the .bin builds them in, another launcher may not -- and
- * the built-in table draws English whatever happens. What is missing is
- * most often a place name: the map's own words are built in.
+ * In the screen's language (0064). Defeatist keeps its prompt English,
+ * for fear the language's own glyphs are among what is missing; here the
+ * .bin builds in every character of every translation, this prompt's
+ * among them (tools/gen_uifont.py reads the YAML), so what is missing is
+ * a place name's. Under another launcher, that launcher's fonts draw it,
+ * as they draw the rest of the screen.
  */
 static void draw_fonts_prompt(void)
 {
@@ -1616,21 +1617,20 @@ static void draw_fonts_prompt(void)
     fonts_rect(&x, &y, &w, &h);
     gfx_fill_rect(x, y, w, h, COL_SETUP_EDGE);
     gfx_fill_rect(x + 2, y + 2, w - 4, h - 4, COL_SETUP_BG);
-    char size[64];
-    snprintf(size, sizeof(size), "%s %u KB, %s", same("about"), fonts_missing_kb(),
-             same("to the SD card."));
+    char size[128];
+    snprintf(size, sizeof(size), _("About %u KB, saved to the SD card."), fonts_missing_kb());
     const int tx = x + SETUP_PAD, tw = w - 2 * SETUP_PAD;
-    gfx_draw_text(tx, y + SETUP_PAD, same("Download fonts?"), TEXT_SCALE, tw, COL_STATUS_FG);
-    gfx_draw_text(tx, y + SETUP_PAD + SETUP_LINE, same("Some names on the map need fonts from the internet,"),
+    gfx_draw_text(tx, y + SETUP_PAD, _("Download fonts?"), TEXT_SCALE, tw, COL_STATUS_FG);
+    gfx_draw_text(tx, y + SETUP_PAD + SETUP_LINE, _("Some names on the map need fonts from the internet."),
                   TEXT_SCALE, tw, COL_STATUS_FG);
     gfx_draw_text(tx, y + SETUP_PAD + 2 * SETUP_LINE, size, TEXT_SCALE, tw, COL_NOTE);
     int bx, by;
     fonts_button(0, &bx, &by);
     box(bx, by, FONTS_BTN_W, 44, COL_BTN, COL_BTN_EDGE);
-    text_centred(bx + FONTS_BTN_W / 2, by + 22, same("Not now"), FONTS_BTN_W - 10, COL_STATUS_FG);
+    text_centred(bx + FONTS_BTN_W / 2, by + 22, _("Not now"), FONTS_BTN_W - 10, COL_STATUS_FG);
     fonts_button(1, &bx, &by);
     box(bx, by, FONTS_BTN_W, 44, COL_BTN_LIT, COL_BTN_EDGE);
-    text_centred(bx + FONTS_BTN_W / 2, by + 22, same("Download"), FONTS_BTN_W - 10, COL_STATUS_FG);
+    text_centred(bx + FONTS_BTN_W / 2, by + 22, _("Download"), FONTS_BTN_W - 10, COL_STATUS_FG);
 }
 
 /* A tap while it is up: one of its buttons, or nothing -- it waits for

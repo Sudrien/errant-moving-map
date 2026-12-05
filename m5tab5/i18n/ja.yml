@@ -22,6 +22,8 @@ ja:
     "%s: here (%d m)": "%s: 到着（%d m）"
     # errant.c
     "%u:%02u left": "残り %u:%02u"
+    # errant.c
+    "About %u KB, saved to the SD card.": "約 %u KB、SD カードに保存します。"
     # batttext.c
     "BATT": "電池"
     # batttext.c
@@ -34,16 +36,32 @@ ja:
     "CHECK: %s": "確認: %s"
     # batttext.c
     "CHRG %d%%": "充電 %d%%"
+    # errant.c
+    "Download": "ダウンロード"
+    # errant.c
+    "Download fonts?": "フォントをダウンロードしますか？"
+    # fonts.c
+    "Fonts downloaded: in use now, from the SD card.": "フォントを取得しました: SD カードから使用中。"
+    # fonts.c
+    "Fonts: another download is running; asked again after it": "フォント: 別のダウンロード中。終了後に再度確認"
+    # fonts.c
+    "Fonts: no memory to start the download": "フォント: メモリ不足でダウンロードできません"
+    # fonts.c
+    "Fonts: not all downloaded (%s)": "フォント: 一部未取得（%s）"
     # batttext.c
     "NO BATT": "電池なし"
     # errant.c
     "No maps on the card": "カードに地図がありません"
+    # errant.c
+    "Not now": "後で"
     # errant.c
     "Open http://%s/ if no page appears.": "ページが出ない時は http://%s/ を開く"
     # errant.c
     "Out of memory": "メモリ不足"
     # errant.c
     "Powering off. Charge the Tab5 to go on.": "電源を切ります。Tab5 を充電してください。"
+    # errant.c
+    "Some names on the map need fonts from the internet.": "地図上の一部の名前にはネットのフォントが必要です。"
     # errant.c
     "Tap here to close Wi-Fi setup": "ここをタップして Wi-Fi 設定を閉じる"
     # errant.c
@@ -184,6 +202,8 @@ ja:
     "tap to open the setup portal": "タップで設定ポータルを開く"
     # errant.c
     "the box below says what to do": "下の枠の指示に従ってください"
+    # fonts.c
+    "the log says why": "詳細はログに"
     # errant.c
     "tile buffers": "タイル用メモリ"
     # errant.c

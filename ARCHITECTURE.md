@@ -1951,7 +1951,7 @@ the feckless release the build was made against, checks it, then the
 licences beside them, and loads; the result is a line in the setup box.
 Not now asks no more this boot. The box and the line are English on
 purpose, as Defeatist's: the .bin builds the translations' glyphs in,
-another launcher may not. The prompt waits for an answer, and never
+another launcher may not (0064 translates them). The prompt waits for an answer, and never
 comes up over a panel or the setup box.
 
 The fetch is feckless_fetch through the box -- the launcher's, over the
@@ -1988,6 +1988,33 @@ components stubbed where a main/ source does not include them -- which
 caught fonts.c's reason buffer, shorter than feckless_fetch_why()'s.
 *Not checked:* the link and its wrap, the ELF's ABI check, a download,
 a Tab5.
+
+### 0064 -- the fonts prompt in the screen's language
+
+The download prompt (0063) and the line its result leaves in the setup
+box are translated, as the rest of the screen: "Download fonts?", the
+line saying why, what the files weigh, the two buttons, and the four
+results -- ten strings more, 109 in all. 0063 kept them English, as
+Defeatist keeps its own, in case the language's glyphs were among what
+was missing; but the .bin builds in every character of every
+translation, and tools/gen_uifont.py reads these from the YAML like the
+rest (386 glyphs now, 12.1 KB), so what can be missing is only a place
+name's. The prompt's middle line is a sentence of its own and the size
+one with its number in it, where 0063 had glued "about", the number and
+"to the SD card." together. feckless_fetch_why()'s reason inside the
+failure line stays English: it is feckless's text, and the log's. Under
+another launcher, that launcher's fonts draw the prompt, as they draw
+the rest of the screen.
+
+Every character of every YAML value checked against ark12_min and
+main/uifont_tab.c together: none missing. Each translation of the
+prompt's lines measured against its 692 pixels; the French line was
+shortened to fit. The result buffer is 192 bytes for CJK.
+
+Host: `make -C test` (i18ntest over 109 strings, run-uifont against
+v0.13.5). Device: errant.c, fonts.c, i18n_tab.c and uifont_tab.c
+compiled for the P4 at -O2, -Og and -Os, -Wall -Werror, as 0063. *Not
+checked:* a Tab5; the translations want native readers.
 
 ## The `umode` branch
 
