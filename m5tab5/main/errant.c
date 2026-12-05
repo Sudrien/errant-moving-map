@@ -61,6 +61,7 @@
 #include "ethernet.h"
 #include "feckless_abi.h"            /* 0043 */
 #include "feckless_abi_network.h"
+#include "feckless_abi_nvs.h"           /* 0061: the language, kept */
 #include "feckless_abi_storage.h"
 #include "feckless_box.h"          /* u-errant-0002 */
 #include "feckless_launcher.h"     /* 0047: the settings' way back */
@@ -95,6 +96,7 @@
 #include "area.h"
 #include "aop.h"
 #include "mercator.h"
+#include "i18n.h"            /* 0061 */
 
 static const char *TAG = "errant";
 
@@ -123,6 +125,13 @@ static const char *TAG = "errant";
  * (0033). src: chosen, dark enough that the white line reads on them. */
 #define COL_TRUST_ODD   RGB(140, 95, 10)
 #define COL_TRUST_BAD   RGB(150, 25, 25)
+
+/* 0061: the language, a byte in NVS, as Defeatist keeps its own: the one
+ * setting kept across a restart -- a map that comes up in a language the
+ * reader cannot read has to be found back to every time otherwise. The
+ * namespace is the one standalone.c gives the box. */
+#define ERRANT_NVS_NS   "errant"        /* NVS allows 15 characters */
+#define LANG_NVS_KEY    "lang"
 
 /* The saved networks are defeatist's list, so a network joined there is
  * joined here (0007 shares the partition); since 0046 the launcher opens
@@ -1115,6 +1124,18 @@ static void draw_footer(void)
 static void row_text(int i, char *name, char *value, char *note, uint16_t *chip)
 {
     switch (i) {
+    case UI_SET_LANG:
+        /* 0061: nothing on this row is translated, as Defeatist's language
+         * switch (its 6015): someone who lands in a language they cannot
+         * read has to be able to get back. The name is the English word,
+         * the chip the language in itself, and the note the one a tap
+         * goes to, in itself too. */
+        snprintf(name, 40, "%s", same("language"));
+        snprintf(value, 40, "%s", i18n_lang_name(i18n_lang()));
+        snprintf(note, 80, "%s %s", same("next:"),
+                 i18n_lang_name((i18n_lang_t)((i18n_lang() + 1) % I18N_LANG_COUNT)));
+        *chip = COL_CHIP_SET;
+        break;
     case UI_SET_THEME:
         snprintf(name, 40, "palette");
         snprintf(value, 40, "%s", s_theme == UI_THEME_DAY ? "day"
@@ -2102,9 +2123,37 @@ static void screen_on(void)
     ESP_LOGI(TAG, "screen: on");
 }
 
+/* 0061: the language from NVS, at boot. Absent -- the first boot, or a
+ * launcher that gave the box no NVS -- is English. */
+static void lang_load(void)
+{
+    uint8_t v;
+    if (nvsh_get_u8(ERRANT_NVS_NS, LANG_NVS_KEY, &v) != ESP_OK) return;
+    i18n_set_lang((i18n_lang_t)v);      /* out of range -> English */
+    ESP_LOGI(TAG, "language: %s, from NVS", i18n_lang_code(i18n_lang()));
+}
+
+/* And to it, only when it differs. */
+static void lang_save(void)
+{
+    const uint8_t v = (uint8_t)i18n_lang();
+    uint8_t cur;
+    if (nvsh_get_u8(ERRANT_NVS_NS, LANG_NVS_KEY, &cur) == ESP_OK && cur == v) return;
+    const esp_err_t e = nvsh_set_u8(ERRANT_NVS_NS, LANG_NVS_KEY, v);
+    if (e != ESP_OK)
+        ESP_LOGW(TAG, "language: not kept (%s); English at the next start", esp_err_to_name(e));
+}
+
 static void row_tap(int row)
 {
     switch (row) {
+    case UI_SET_LANG:
+        /* 0061: round, as Defeatist's: English, 简体中文, 日本語, Español,
+         * Português, Français, Italiano, English. */
+        i18n_set_lang((i18n_lang_t)((i18n_lang() + 1) % I18N_LANG_COUNT));
+        lang_save();
+        ESP_LOGI(TAG, "language: %s", i18n_lang_code(i18n_lang()));
+        break;
     case UI_SET_THEME:
         s_theme = ui_theme_next(s_theme);
         ESP_LOGI(TAG, "palette: %s", s_theme == UI_THEME_AUTO ? "auto"
@@ -2594,6 +2643,13 @@ void app_main(void)
      * standalone.c run it in one. A box has no network section yet, so the
      * map no longer requires it: absent.c is the network, down. */
     feckless_abi_require_box();
+    /* 0061: and to NVS through the box (feckless-libs' u-feckless-0053),
+     * for the language; a box without the section refuses the ELF. */
+    feckless_abi_require_nvs();
+    /* 0061: the translations, inflated before anything draws; then the
+     * language they are drawn in. */
+    i18n_init();
+    lang_load();
 
     {
         const esp_app_desc_t *d = esp_app_get_description();

@@ -78,6 +78,11 @@
 # wifiloctest: main/wifiloc.c, Wi-Fi positioning's survey, estimate, file
 # rows and timing (0035).
 #
+# i18ntest: main/i18n.c over the committed main/i18n_tab.c -- the text
+# inflated with mapcore's inflate_raw(), every key found, the language
+# clamped, Accept-Language read (0061). And tools/i18n.py check: the
+# YAML and the table agree with the source. Needs python3.
+#
 # -fno-sanitize=shift: raster.c converts to fixed point with
 # `v << RS_FRAC_BITS` on signed values that can be negative (geometry
 # outside the tile). That is undefined in C11 and does the arithmetic
@@ -102,7 +107,7 @@ CORE_SRCS := $(CORE)/src/inflate.c $(CORE)/src/mvt.c $(CORE)/src/pmtiles.c \
 TILE_SRCS := ../main/maptile.c ../main/maplabel.c
 TILE_DEPS := $(TILE_SRCS) ../main/maptile.h ../main/maplabel.h
 
-all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc
+all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n
 
 maptiletest: maptiletest.c $(TILE_DEPS) $(CORE_SRCS) fixture.pmtiles
 	$(CC) $(CFLAGS) -o $@ maptiletest.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
@@ -237,6 +242,13 @@ trusttest: trusttest.c ../main/trust.c ../main/trust.h ../main/nmea.h
 run-trust: trusttest
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./trusttest
 
+i18ntest: i18ntest.c ../main/i18n.c ../main/i18n.h ../main/i18n_tab.c $(CORE)/src/inflate.c
+	$(CC) $(CFLAGS) -o $@ i18ntest.c ../main/i18n.c ../main/i18n_tab.c $(CORE)/src/inflate.c $(LDFLAGS)
+
+run-i18n: i18ntest ../tools/i18n.py
+	python3 -I ../tools/i18n.py check
+	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./i18ntest
+
 wifiloctest: wifiloctest.c ../main/wifiloc.c ../main/wifiloc.h
 	$(CC) $(CFLAGS) -o $@ wifiloctest.c ../main/wifiloc.c $(LDFLAGS)
 
@@ -244,6 +256,6 @@ run-wifiloc: wifiloctest
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./wifiloctest
 
 clean:
-	rm -f wifiloctest trusttest motiontest placestest maplabeltest areatest lastfixtest maptiletest nmeatest mapviewtest tilesrctest builddatetest portalwebtest launcherkeytest suntest uirowtest waypointstest worldtiletest worldtile.bin aoptest
+	rm -f i18ntest wifiloctest trusttest motiontest placestest maplabeltest areatest lastfixtest maptiletest nmeatest mapviewtest tilesrctest builddatetest portalwebtest launcherkeytest suntest uirowtest waypointstest worldtiletest worldtile.bin aoptest
 
-.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc clean
+.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n clean

@@ -1835,6 +1835,52 @@ batttext.c and errant.c compiled for the P4 at -Og and -O2, -Wall
 -Wextra -Werror, against ESP-IDF 6.1.1 (libversions.h, which the build
 generates, stubbed). *Not checked:* a build, a Tab5.
 
+### 0061 -- the language, chosen in settings
+
+A language row at the top of the settings panel, as Defeatist has on its
+BUILD tab (its 6015 and 6068), with Defeatist's seven: English, 简体中文,
+日本語, Español, Português, Français, Italiano, and round again. Nothing
+on the row is translated: its name stays the English "language", the
+chip names the language in itself, and the note the one a tap moves to,
+in itself too -- someone who lands in a language they cannot read finds
+the top row and reads their own. It is first for that reason, ahead of
+the original's rows (uirow.h).
+
+The machinery is Defeatist's, cut to the screen: main/i18n.h's
+`_()`, `N_()`, `_p()` and `same()`, the English as the key, and
+tools/i18n.py extracting the marked literals into i18n/<locale>.yml and
+compiling those into main/i18n_tab.c -- the translations one deflated
+block of text, inflated once into PSRAM. Defeatist inflates it with the
+ROM's tinfl, which a box cannot reach; here it is mapcore's
+inflate_raw(), the tiles' own, already in the ELF. The web half
+(`_in()`, Accept-Language) is kept for the setup portal to take up;
+the browser remote's page generator is not, there being no such page.
+This patch marks nothing yet: every lookup returns its key, and the
+tables are empty. 0062 marks the screen.
+
+The language is the one setting kept across a restart -- the others
+are not, as the original's (uirow.h) -- a byte in NVS, "lang" in the
+namespace "errant", as Defeatist keeps its own. The map reaches NVS
+through the box (feckless-libs' u-feckless-0053), so it now requires
+the ABI's NVS section (feckless_abi_require_nvs()), and standalone.c
+names the namespace to the box and brings feckless_nvs_handler up over
+the NVS it already opened -- only when that came up as it is, since
+nvsh_init() erases a full partition, the wipe standalone.c declines. A
+launcher that gives the box no NVS gives English at each start.
+
+**A manifest change: the next build re-resolves `dependencies.lock`**,
+adding feckless_abi_nvs; read its diff before committing it.
+
+Host: i18ntest -- the table inflates, keys in strcmp order, every key in
+every language comes back as its value or the English, a non-key as
+itself, the language clamped, Accept-Language as Defeatist's -- and
+`tools/i18n.py check` in `make -C test`. uirowtest passes with the row
+added. Device: errant.c, i18n.c, i18n_tab.c and standalone.c compiled
+for the P4 at -O2, -Wall -Werror, against ESP-IDF 6.1.1 and feckless-libs
+at main (v0.13.5), the registry components the lock names stubbed where
+a main/ source does not include them. *Not checked:* a build with the
+component manager, the ELF's ABI check, a Tab5.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

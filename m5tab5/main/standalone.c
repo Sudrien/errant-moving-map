@@ -25,6 +25,9 @@
  * network is still started, as a launcher starts it, though a box cannot
  * ask for it yet (absent.c).
  *
+ * 0061: and NVS for the map, through the box, in a namespace of its own,
+ * "errant" (feckless-libs' u-feckless-0053): the language it is drawn in.
+ *
  * 0057: and the USB-C port's console, feckless-libs' feckless_console
  * (its 9030), beside the map: files reach the card by YMODEM while the
  * map runs -- maps, from Avoidant's web flasher, `sz --ymodem` or a
@@ -54,6 +57,7 @@
 #include "freertos/task.h"
 #include "lcd.h"
 #include "nvs_flash.h"
+#include "nvs_handler.h"            /* 0061 */
 #include "storage.h"
 #include "storage_io.h"
 #include "tab5io.h"
@@ -153,6 +157,10 @@ void app_main(void)
     if (err != ESP_OK)
         ESP_LOGE("standalone", "nvs_flash_init: %s; no saved networks this boot",
                  esp_err_to_name(err));
+    /* 0061: feckless_nvs_handler up over it, for the box's NVS calls. Only
+     * when NVS came up as it is: nvsh_init() erases a full or newer
+     * partition, which is the wipe the comment above declines. */
+    else (void)nvsh_init();
 
     ESP_ERROR_CHECK(tab5io_init());
     ESP_ERROR_CHECK(usbhost_init(tab5io_exp2()));
@@ -205,6 +213,9 @@ void app_main(void)
     size_t box = big > BOX_MARGIN ? big - BOX_MARGIN : 0;
     if (box > BOX_MAX) box = BOX_MAX;
     box &= ~(size_t)63;
+    /* 0061: the map's one namespace (errant.c ERRANT_NVS_NS). */
+    static const char *const ns[] = { "errant" };
+    (void)feckless_box_calls_nvs(ns, 1);
     uint32_t n;
     const feckless_umode_call_t *calls = feckless_box_calls_v1(&n);
     feckless_umode_app_t *app = NULL;

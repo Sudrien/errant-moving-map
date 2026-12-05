@@ -10,6 +10,7 @@ if(NOT _errant_elf)
         SRCS "standalone.c"
         PRIV_REQUIRES feckless_abi feckless_abi_storage feckless_abi_network nvs_flash
                       feckless_shim_import   # u-errant-0013: import saved Wi-Fi from an alternate launcher
+                      feckless_nvs_handler   # 0061: NVS for the box (the map's language)
                       feckless_drivers feckless_storage_handler
                       feckless_graphics_handler   # u-errant-0005: the panel, up before the box
                       feckless_umode feckless_box_calls esp_timer   # u-errant-0005: the box
@@ -128,10 +129,12 @@ idf_component_register(
          "sun.c" "uirow.c" "waypoints.c" "worldtile.c" "lastfix.c" "area.c" "ubx.c" "aop.c"
          "absent.c"                  # u-errant-0005: what a box does not answer
          "batttext.c"                # 0060: the battery's words on the status line
+         "i18n.c" "i18n_tab.c"       # 0061: the screen's languages (tools/i18n.py)
     INCLUDE_DIRS "."
     EMBED_FILES "${ERRANT_WORLD}" "${ERRANT_BMI270}"
     REQUIRES mapcore feckless_drivers feckless_graphics_handler feckless_storage_handler feckless_network_handler
              feckless_abi feckless_abi_storage feckless_abi_network   # 0043
+             feckless_abi_nvs feckless_nvs_handler   # 0061: the language, kept
              feckless_box_libc           # u-errant-0005: linked into the ELF
              feckless_launcher           # 0047: the settings' way back; linked into the ELF
              esp_driver_uart esp_driver_gpio esp_driver_i2c esp_timer fatfs esp_app_format esp_http_client mbedtls nvs_flash

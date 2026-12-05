@@ -95,6 +95,16 @@ datasheet, or a measurement. A number with no origin cannot be reviewed.
 scratch and the tile buffers are heap allocations for that reason; keep
 any new one the same way.
 
+**Text on the screen is marked for translation** (0061): `_("...")`
+where it is drawn, `N_("...")` in a static table and `_()` where the
+entry is drawn, `_p("...", n)` for a count, `same("...")` for English
+kept on purpose -- main/i18n.h. Then `./tools/i18n.py extract`, the
+seven YAML files' new entries translated (or left `~`, which draws the
+English), and `./tools/i18n.py compile`; the YAML and main/i18n_tab.c
+are committed with the change, and `make -C test` fails if they are
+stale. A format string keeps its key's conversions, in order. Log
+lines, file names and anything read back are never marked.
+
 **What can be host-tested is.** The map pipeline, the grid and the NMEA
 parser have no ESP-IDF in them and are checked by `make -C test`; a
 change to them comes with a check there. Code that needs ESP-IDF says
