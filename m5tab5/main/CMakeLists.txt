@@ -15,6 +15,7 @@ if(NOT _errant_elf)
                       feckless_umode feckless_box_calls esp_timer   # u-errant-0005: the box
                       feckless_launcher   # 0047: the way back, when the map asks
                       feckless_console    # 0057: files to the card over USB-C, beside the map
+                      esp_app_format      # 0058: esp_app_desc.h, for the console's title
     )
     if(NOT CMAKE_BUILD_EARLY_EXPANSION)
         include(ExternalProject)

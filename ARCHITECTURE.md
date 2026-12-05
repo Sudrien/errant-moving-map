@@ -1767,6 +1767,18 @@ adding feckless_console; read its diff before committing it.
 receiver passes its lrzsz tests and Avoidant's send.mjs. *Not checked:*
 `idf.py build`; a Tab5.
 
+### 0058 -- standalone.c requires esp_app_format
+
+0057's console title takes the version from esp_app_get_description(),
+whose header, esp_app_desc.h, is esp_app_format's; standalone.c's
+component did not name it, and the first real build stopped:
+"esp_app_desc.h: No such file or directory". It is named now. 0057's
+compile check passed because the scratch project it borrowed flags from
+required esp_app_format itself -- a check that a component's own
+requirements are enough has to compile with that component's flags.
+
+*Not checked:* the build, here; the reported error is the one fixed.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
