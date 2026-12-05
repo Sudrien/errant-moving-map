@@ -1779,6 +1779,39 @@ requirements are enough has to compile with that component's flags.
 
 *Not checked:* the build, here; the reported error is the one fixed.
 
+### 0059 -- the maps page sends to the Tab5
+
+Beside each file the page plans, "Send to the Tab5", and a picker for a
+.pmtiles already on the computer: over Web Serial (Chrome and Edge 89,
+Firefox 151, Chrome on Android 138), to the console 0057 runs beside the
+map, or Avoidant's. The page asks `version` and reads the title as
+Avoidant's flasher does (consoleTitle(): the CONSOLE feckless line, the
+line before it that is not a log line), `vols` for the card and its
+room, and `sha256 /sd/<name>`: the same digest as the file's and nothing
+is sent. Otherwise `rb -gf /sd`, YMODEM-G, the Tab5's OK, and `sha256`
+again to check what landed; then a button sends `reboot`, since the map
+opens maps at its start.
+
+The file is the one saved to a folder (its handle kept), the one built
+in private storage, or built there now; it is read a piece at a time,
+never held whole. So the sender is Avoidant's web/ymodem.js rewritten to
+read from a Blob in 64 KiB pieces and, streaming, to write 64 blocks at
+a time; and the digest is a SHA-256 of the page's own, FIPS 180-4,
+because crypto.subtle hashes only what is in memory. Its own progress
+bar and Cancel, which sends CAN; feckless_console's receiver leaves
+nothing of a cut file.
+
+Host: webymodemtest (45 checks with every receiver, 37 without
+feckless_console's): the SHA-256 against Node's on lengths
+across the padding edges, in uneven pieces, and over a 16 MB Blob; the
+titles; and the sender against feckless_console's rx_host in YMODEM-G
+and YMODEM and against lrzsz 0.12.21's rz, three files each, byte for
+byte -- each receiver skipped, and said so, where it is not (CI's host
+tests run before the build fetches the component). By hand in headless
+Chrome with a stand-in Web Serial port answering as the console does:
+built, sent, checked; sent again and skipped as the same; reboot.
+*Not checked:* a real port, a Tab5, Firefox's Web Serial.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

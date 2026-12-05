@@ -227,9 +227,11 @@ free a slot.
 
 **Over the USB-C cable**, with the map running: its own `.bin` (not
 the ELF in Avoidant) answers on the USB-C port with feckless-libs'
-console, so Avoidant's web flasher (step 3, "Files from this computer",
-folder `/`), `sz --ymodem` after typing `rb -g /sd`, Tera Term or
-ExtraPuTTY can put a `.pmtiles` straight on the card. The map keeps
+console, so the maps page itself ("Send to the Tab5", in browsers with
+Web Serial: Chrome, Edge, Firefox 151+), Avoidant's web flasher (step 3,
+"Files from this computer", folder `/`), `sz --ymodem` after typing
+`rb -g /sd`, Tera Term or ExtraPuTTY can put a `.pmtiles` straight on
+the card. The map keeps
 drawing; the new file is opened at the next start (type `reboot`, or
 power it off and on). Check a file with `sha256 /sd/<name>`. It is a
 USB full-speed serial link, so a few hundred MB is minutes and a 3 GB

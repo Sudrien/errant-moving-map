@@ -73,6 +73,7 @@ summary { cursor: pointer; color: var(--mut); }
 table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .9rem; }
 th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+#files td:last-child { white-space: nowrap; }
 progress { width: 100%; height: 10px; margin-top: 10px; }
 #status { margin-top: 6px; font-size: .9rem; min-height: 1.4em; }
 .foot { max-width: 760px; margin: 0 auto; padding: 0 16px 32px; color: var(--mut); font-size: .8rem; }
@@ -156,6 +157,25 @@ progress { width: 100%; height: 10px; margin-top: 10px; }
       <button id="saveall" class="primary" type="button" hidden>Choose the card (or a folder) and save</button>
     </div>
     <p id="savehint" class="hint"></p>
+  </section>
+
+  <section id="sendsec" hidden>
+    <h2><span class="n">5</span>Or send it to the Tab5 over USB-C</h2>
+    <p class="hint">With Errant Moving Map's own firmware running on the Tab5 (or
+      Avoidant), plugged into this computer by the USB-C cable: the file goes
+      straight onto its microSD card while the map keeps drawing, and is read
+      back to check it. It is a serial link, about 1 MB/s at best, so a state
+      is minutes and a 3 GB band an hour or more; for big files a card reader
+      is quicker.</p>
+    <p class="hint">Use the <b>Send to the Tab5</b> button by a file above, or:</p>
+    <label for="sendpick">A .pmtiles from this computer</label>
+    <input type="file" id="sendpick" accept=".pmtiles">
+    <div class="row" style="margin-top:12px">
+      <button id="reboot" type="button" hidden>Restart the Tab5 to open the new map</button>
+      <button id="sendcancel" type="button" hidden>Cancel</button>
+    </div>
+    <progress id="sendprog" hidden></progress>
+    <div id="sendstatus" aria-live="polite"></div>
   </section>
 </main>
 <!-- The commit this was published from: .github/workflows/pages.yml
@@ -790,6 +810,212 @@ async function writeArchive(src, arch, t, file, sink, opts) {
   return { bytes: total, header: hdr };
 }
 
+// ---- SHA-256, a piece at a time (FIPS 180-4), for a file too big for
+// crypto.subtle, which wants it whole in memory (0059). The Tab5's
+// console answers "sha256 <path>" with the same digest.
+const SHA_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+class Sha256 {
+  constructor() {
+    this.h = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+    this.buf = new Uint8Array(64); this.used = 0; this.len = 0; this.w = new Uint32Array(64);
+  }
+  block(p, o) {
+    const w = this.w, h = this.h;
+    for (let i = 0; i < 16; i++) w[i] = (p[o + 4 * i] << 24 | p[o + 4 * i + 1] << 16 | p[o + 4 * i + 2] << 8 | p[o + 4 * i + 3]) >>> 0;
+    for (let i = 16; i < 64; i++) {
+      const a = w[i - 15], b = w[i - 2];
+      const s0 = (a >>> 7 | a << 25) ^ (a >>> 18 | a << 14) ^ (a >>> 3);
+      const s1 = (b >>> 17 | b << 15) ^ (b >>> 19 | b << 13) ^ (b >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], k = h[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = (e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7);
+      const t1 = (k + S1 + ((e & f) ^ (~e & g)) + SHA_K[i] + w[i]) >>> 0;
+      const S0 = (a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10);
+      const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      k = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += k;
+  }
+  update(p) {
+    let i = 0;
+    this.len += p.length;
+    if (this.used) {
+      while (i < p.length && this.used < 64) this.buf[this.used++] = p[i++];
+      if (this.used < 64) return this;
+      this.block(this.buf, 0); this.used = 0;
+    }
+    for (; i + 64 <= p.length; i += 64) this.block(p, i);
+    while (i < p.length) this.buf[this.used++] = p[i++];
+    return this;
+  }
+  hex() {
+    const bits = this.len * 8, pad = new Uint8Array((this.used < 56 ? 56 : 120) - this.used + 8);
+    pad[0] = 0x80;
+    const dv = new DataView(pad.buffer);
+    dv.setUint32(pad.length - 8, Math.floor(bits / 4294967296)); dv.setUint32(pad.length - 4, bits >>> 0);
+    this.update(pad);
+    return Array.from(this.h, v => v.toString(16).padStart(8, '0')).join('');
+  }
+}
+
+async function sha256Blob(blob, progress, signal) {
+  const h = new Sha256(), step = 8 << 20;
+  for (let o = 0; o < blob.size; o += step) {
+    if (signal && signal.aborted) throw new DOMException('cancelled', 'AbortError');
+    h.update(new Uint8Array(await blob.slice(o, o + step).arrayBuffer()));
+    if (progress) progress(Math.min(o + step, blob.size), blob.size);
+  }
+  return h.hex();
+}
+
+// ---- YMODEM, the sender (0059)
+// Avoidant's web/ymodem.js, which its web flasher sends with and
+// feckless_console's rb receives (Forsberg's protocol reference), made
+// to read a file a piece at a time instead of holding it whole -- a band
+// is gigabytes -- and, streaming, to write many blocks at a time.
+//   io.read(ms) a byte or -1; io.peek() a byte already here or -1;
+//   io.write(u8) a promise; files [{ name, size, read(off, len) }].
+const YM_SOH = 0x01, YM_STX = 0x02, YM_EOT = 0x04, YM_ACK = 0x06, YM_NAK = 0x15, YM_CAN = 0x18, YM_SUB = 0x1A;
+const YM_C = 0x43, YM_G = 0x47;
+// Chosen: 64 blocks (65 KiB) a write while streaming, and as much read
+// from the file at once.
+const YM_BATCH = 64;
+class YmodemError extends Error {}
+
+function ymCrc16(p, from, n) {
+  let crc = 0;
+  for (let i = from; i < from + n; i++) {
+    crc ^= p[i] << 8;
+    for (let b = 0; b < 8; b++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  }
+  return crc;
+}
+
+function ymBlock(out, at, seq, data, size) {
+  out[at] = size === 1024 ? YM_STX : YM_SOH;
+  out[at + 1] = seq & 0xFF;
+  out[at + 2] = ~seq & 0xFF;
+  out.fill(YM_SUB, at + 3, at + 3 + size);
+  out.set(data.subarray(0, size), at + 3);
+  const crc = ymCrc16(out, at + 3, size);
+  out[at + size + 3] = crc >> 8;
+  out[at + size + 4] = crc & 0xFF;
+  return size + 5;
+}
+
+function ymHeader(name, size) {
+  const t = new TextEncoder().encode(name + '\0' + size + '\0');
+  const n = t.length <= 128 ? 128 : 1024;
+  if (t.length > n) throw new YmodemError('file name too long: ' + name);
+  const d = new Uint8Array(n); d.set(t);
+  const b = new Uint8Array(n + 5);
+  ymBlock(b, 0, 0, d, n);
+  return b;
+}
+
+async function ymWaitFor(io, wanted, ms) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const left = end - Date.now();
+    if (left <= 0) return -1;
+    const c = await io.read(left);
+    if (c < 0) return -1;
+    if (c === YM_CAN) {
+      if ((await io.read(1000)) === YM_CAN) throw new YmodemError('cancelled by the Tab5');
+      continue;
+    }
+    if (wanted.includes(c)) return c;
+  }
+}
+
+async function ymAcked(io, b) {
+  for (let tries = 0; tries < 10; tries++) {
+    await io.write(b);
+    const r = await ymWaitFor(io, [YM_ACK, YM_NAK], 10000);
+    if (r === YM_ACK) return;
+    if (r < 0) throw new YmodemError('no answer from the Tab5');
+  }
+  throw new YmodemError('too many bad blocks');
+}
+
+async function ymodemSend(io, files, onProgress, signal) {
+  const mode = await ymWaitFor(io, [YM_C, YM_G], 60000);
+  if (mode < 0) throw new YmodemError('the Tab5 did not ask for a YMODEM transfer');
+  const streaming = mode === YM_G;
+  for (let i = 0; i < files.length; i++) {
+    const { name, size, read } = files[i];
+    if (streaming) await io.write(ymHeader(name, size));
+    else await ymAcked(io, ymHeader(name, size));
+    if ((await ymWaitFor(io, [mode], 10000)) < 0) throw new YmodemError('the Tab5 did not take ' + name);
+    if (onProgress) onProgress(i, 0, size);
+    let seq = 1;
+    const out = new Uint8Array(YM_BATCH * 1029);
+    for (let off = 0; off < size; ) {
+      if (signal && signal.aborted) {
+        await io.write(Uint8Array.of(YM_CAN, YM_CAN, YM_CAN, YM_CAN, YM_CAN));
+        throw new DOMException('cancelled', 'AbortError');
+      }
+      const chunk = await read(off, Math.min(size - off, YM_BATCH * 1024));
+      if (chunk.length === 0) throw new YmodemError('the file ended early: ' + name);
+      let n = 0;
+      for (let c = 0; c < chunk.length; c += 1024, seq++) {
+        const rest = size - off - c;
+        const len = ymBlock(out, n, seq, chunk.subarray(c, c + 1024), rest > 128 ? 1024 : 128);
+        if (streaming) n += len;
+        else await ymAcked(io, out.slice(0, len));
+      }
+      if (streaming) {
+        // nothing comes back while streaming, but a cancel might
+        if (io.peek() === YM_CAN && (await io.read(1000)) === YM_CAN) throw new YmodemError('cancelled by the Tab5');
+        await io.write(out.slice(0, n));
+      }
+      off += chunk.length;
+      if (onProgress) onProgress(i, off, size);
+    }
+    let done = false;
+    for (let tries = 0; tries < 10 && !done; tries++) {
+      await io.write(Uint8Array.of(YM_EOT));
+      const r = await ymWaitFor(io, [YM_ACK, YM_NAK], 10000);
+      if (r === YM_ACK) done = true;
+      else if (r < 0) throw new YmodemError('no answer after ' + name);
+    }
+    if (!done) throw new YmodemError('the Tab5 did not end ' + name);
+    if ((await ymWaitFor(io, [mode], 10000)) < 0) throw new YmodemError('the Tab5 stopped after ' + name);
+  }
+  const end = new Uint8Array(133);
+  ymBlock(end, 0, 0, new Uint8Array(128), 128);
+  if (streaming) { await io.write(end); await ymWaitFor(io, [YM_ACK], 5000); }
+  else await ymAcked(io, end);
+  return String.fromCharCode(mode);
+}
+
+// A file as ymodemSend() reads it.
+function ymFile(name, blob) {
+  return { name, size: blob.size, read: async (off, len) => new Uint8Array(await blob.slice(off, off + len).arrayBuffer()) };
+}
+
+// The Tab5's console's answer to "version": its title and whether it is
+// a feckless console (rb, sha256, vols), from the lines after the ask
+// (Avoidant's flasher's rule, its u-avoidant-0015). null for neither.
+function consoleTitle(lines) {
+  const at = lines.findIndex(l => /^CONSOLE feckless \d+$/.test(l));
+  const av = lines.find(l => /^(Avoidant|Duplicitous)\s+\S/.test(l));
+  if (at < 0) return av ? { title: av, feckless: true } : null;
+  const t = lines.slice(0, at).reverse().find(l => l && l !== 'version' && !/^[EWIDV] \(\d+\)/.test(l) && !/^ABI feckless/.test(l));
+  return { title: t || 'a Tab5', feckless: true };
+}
+
 /* ---------- ui */
 const $ = id => document.getElementById(id);
 const store = {
@@ -802,12 +1028,12 @@ const SRC_DEFAULT = 'https://data.source.coop/protomaps/openstreetmap/v4.pmtiles
 // MAX_PROBE_DAYS: Protomaps keep about a week of daily builds.
 const PROTOMAPS_BASE = 'https://build.protomaps.com/', PROBE_DAYS = 8;
 
-const ui = { region: null, regionsIndex: null, plan: null, abort: null, built: null };
+const ui = { region: null, regionsIndex: null, plan: null, abort: null, built: null, saved: {} };
 
 function setStatus(msg, cls) { const s = $('status'); s.textContent = msg; s.className = cls || ''; }
 function busy(on) {
   $('plan').disabled = on || !ui.region; $('cancel').hidden = !on; $('prog').hidden = !on;
-  for (const b of document.querySelectorAll('#out button')) b.disabled = on;
+  for (const b of document.querySelectorAll('#out button, #sendsec button:not(#sendcancel), #sendpick')) b.disabled = on;
   if (on) $('prog').removeAttribute('value');
 }
 function progress(v, max) { const p = $('prog'); p.max = max; p.value = v; }
@@ -978,6 +1204,7 @@ $('plan').addEventListener('click', async () => {
     const stem = slug(ui.region.stem) + '_' + zl + '_' + date;
     files.forEach((f, i) => { f.name = files.length === 1 ? stem + '.pmtiles' : `${stem}_${String(i).padStart(2, '0')}.pmtiles`; });
     ui.plan = { src, arch, t, files, minZoom, maxZoom };
+    ui.saved = {};
     showPlan();
     const total = files.reduce((a, f) => a + f.bytes, 0);
     setStatus(`${files.length} file${files.length > 1 ? 's' : ''}, about ${fmtBytes(total)}.` +
@@ -1001,6 +1228,15 @@ function showPlan() {
     if (!canPickFolder) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Download';
       b.addEventListener('click', () => downloadOne(i, b)); td.append(b);
+    }
+    if (canSerial) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Send to the Tab5';
+      b.style.marginLeft = '6px';
+      b.addEventListener('click', async () => {
+        try { const file = await fileForSend(i); await sendToTab5(f.name, file); }
+        catch (e) { sendSay(e.name === 'AbortError' ? 'Cancelled.' : e.message, e.name === 'AbortError' ? '' : 'bad'); }
+      });
+      td.append(b);
     }
     tr.append(td); tb.append(tr);
   });
@@ -1053,6 +1289,7 @@ $('saveall').addEventListener('click', async () => {
       try {
         const r = await runOne(i, sink, have >= 0 ? total => total === have : null);
         if (r.skipped) kept++;
+        ui.saved[name] = await dir.getFileHandle(name);    // 0059: to send it from
       } catch (e) { if (w) { try { await w.abort(); } catch (e2) { /* gone */ } } throw e; }
     }
     const n = p.files.length, plural = k => k === 1 ? '' : 's';
@@ -1103,12 +1340,220 @@ async function downloadOne(i, button) {
       const m = new MemorySink(); await runOne(i, m); blob = m.blob;
     }
     lastUrl = URL.createObjectURL(blob);
-    ui.built = { plan: ui.plan, name: f.name };
+    ui.built = { plan: ui.plan, name: f.name, file: blob };
     offer(lastUrl, f.name);
     button.textContent = 'Again';
   } catch (e) {
     setStatus(e.name === 'AbortError' ? 'Cancelled.' : e.message, e.name === 'AbortError' ? '' : 'bad');
   } finally { busy(false); }
+}
+
+// ---- to the Tab5 over USB-C (0059)
+// Its own .bin runs feckless_console beside the map (0057): "version",
+// then "rb -gf /sd" and YMODEM-G, and "sha256" to check. Web Serial is in
+// Chrome and Edge (89), Firefox (151) and Chrome on Android (138).
+const canSerial = !!(navigator.serial && navigator.serial.requestPort);
+const ESPRESSIF_VID = 0x303A;   // src: the P4's USB-Serial/JTAG (Avoidant's flasher)
+
+async function tab5Port() {
+  try {
+    const ports = (await navigator.serial.getPorts()).filter(p => p.getInfo().usbVendorId === ESPRESSIF_VID);
+    if (ports.length === 1) return ports[0];
+  } catch (e) { /* ask */ }
+  return navigator.serial.requestPort({ filters: [{ usbVendorId: ESPRESSIF_VID }] });
+}
+
+// A console session, as Avoidant's flasher keeps one: lines, or raw bytes
+// for YMODEM.
+async function serialSession(p) {
+  const s = { lines: [], lost: null, raw: null, wake: null };
+  await p.open({ baudRate: 115200 });   // the USB-Serial/JTAG ignores the rate
+  const rd = p.readable.getReader(), wr = p.writable.getWriter(), enc = new TextEncoder();
+  const reading = (async () => {
+    const dec = new TextDecoder();
+    let part = '';
+    try {
+      for (;;) {
+        const { value, done } = await rd.read();
+        if (done) break;
+        if (s.raw) { for (const b of value) s.raw.push(b); }
+        else {
+          const pieces = (part + dec.decode(value, { stream: true })).split('\n');
+          part = pieces.pop();
+          for (const l of pieces) s.lines.push(l.replace(/[\x00-\x1f]/g, '').trim());
+        }
+        if (s.wake) { s.wake(); s.wake = null; }
+      }
+    } catch (e) { s.lost = e; }
+    if (!s.lost) s.lost = new Error('the port closed');
+    if (s.wake) { s.wake(); s.wake = null; }
+  })();
+  const nap = ms => new Promise(r => { s.wake = r; setTimeout(r, ms); });
+  s.send = t => wr.write(enc.encode(t + '\n'));
+  s.ask = async (cmd, re, ms) => {
+    const from = s.lines.length;
+    await s.send(cmd);
+    for (const end = Date.now() + ms; Date.now() < end && !s.lost; await nap(100)) {
+      const hit = s.lines.slice(from).find(l => re.test(l));
+      if (hit) return { hit, lines: s.lines.slice(from) };
+    }
+    if (s.lost) throw new Error('the Tab5 went away (did it reset?): ' + s.lost.message);
+    return null;
+  };
+  // a line out of the raw stream, around the YMODEM bytes
+  s.rawLine = async ms => {
+    const bytes = [];
+    for (const end = Date.now() + ms; Date.now() < end; ) {
+      const c = await s.io.read(end - Date.now());
+      if (c < 0) break;
+      if (c === 10) return new TextDecoder().decode(Uint8Array.from(bytes)).replace(/[\x00-\x1f]/g, '').trim();
+      bytes.push(c);
+    }
+    return null;
+  };
+  s.io = {
+    async read(ms) {
+      const end = Date.now() + ms;
+      while (!s.raw.length) {
+        const left = end - Date.now();
+        if (left <= 0 || s.lost) return -1;
+        await nap(Math.min(left, 200));
+      }
+      return s.raw.shift();
+    },
+    peek: () => (s.raw.length ? s.raw[0] : -1),
+    write: b => wr.write(b),
+  };
+  s.close = async () => {
+    try { await rd.cancel(); } catch (e) { /* closed */ }
+    await reading;
+    try { rd.releaseLock(); } catch (e) { /* closed */ }
+    try { wr.releaseLock(); } catch (e) { /* closed */ }
+    try { await p.close(); } catch (e) { /* gone */ }
+  };
+  return s;
+}
+
+const sendSay = (msg, cls) => { const e = $('sendstatus'); e.textContent = msg; e.className = cls || ''; };
+
+// Send one file to the Tab5's card: skipped when the card already has it
+// byte for byte, checked by SHA-256 when sent.
+async function sendToTab5(name, blob) {
+  if (!canSerial) return;
+  ui.abort = new AbortController(); busy(true);
+  const signal = ui.abort.signal;
+  const bar = $('sendprog'), sprog = (v, max) => { bar.max = max; bar.value = v; };
+  bar.hidden = false; bar.removeAttribute('value'); $('sendcancel').hidden = false;
+  let s = null, port;
+  try {
+    try { port = await tab5Port(); } catch (e) { sendSay('No port chosen.', 'bad'); return; }
+    sendSay('Opening the Tab5\'s port…');
+    s = await serialSession(port);
+    let who = null;
+    for (const end = Date.now() + 20000; !who && Date.now() < end; ) {
+      const r = await s.ask('version', /^(CONSOLE feckless \d+|(Avoidant|Duplicitous)\s+\S.*)$/, 1500);
+      if (r) who = consoleTitle(r.lines);
+    }
+    if (!who) throw new Error('No answer to "version". Is Errant Moving Map (its own firmware, not the ELF in a launcher) or Avoidant running on the Tab5?');
+    const vols = await s.ask('vols', /^(OK|ERR)\b/, 5000);
+    const sd = vols && vols.lines.find(l => /^VOL sd /.test(l));
+    if (!sd || !/mounted/.test(sd)) throw new Error(who.title + ' has no microSD card in.');
+    const free = +((sd.match(/free=(\d+)/) || [])[1]);
+    sendSay(`${who.title}. Working out ${name}'s checksum…`);
+    const sha = await sha256Blob(blob, sprog, signal);
+    const path = '/sd/' + name;
+    // the card reads at a few MB/s through stdio: room for that
+    const there = await s.ask('sha256 ' + path, /^(OK|ERR)\b/, 60000 + blob.size / 2000);
+    if (there && there.hit === 'OK ' + sha) { sendSay(`${name} is already on the card, the same to the byte.`, ''); offerReboot(); return; }
+    if (free && free < blob.size) throw new Error(`The card has ${fmtBytes(free)} free; ${name} is ${fmtBytes(blob.size)}.`);
+
+    s.raw = [];
+    await s.send('rb -gf /sd');
+    let ready = null;
+    for (const end = Date.now() + 10000; !ready && Date.now() < end; ) {
+      const l = await s.rawLine(end - Date.now());
+      if (l === null) break;
+      if (/^(READY|ERR)\b/.test(l)) ready = l;
+    }
+    if (!ready) throw new Error('No answer to "rb".');
+    if (/^ERR/.test(ready)) throw new Error('The Tab5 said: ' + ready);
+    const t0 = Date.now();
+    let failed = null;
+    try {
+      await ymodemSend(s.io, [ymFile(name, blob)], (i, d, t) => {
+        sprog(d, t);
+        const secs = (Date.now() - t0) / 1000;
+        sendSay(`Sending ${name}: ${fmtBytes(d)} of ${fmtBytes(t)}` + (secs > 2 ? `, ${fmtBytes(d / secs)}/s` : ''));
+      }, signal);
+    } catch (e) { failed = e; }
+    let verdict = null;
+    for (const end = Date.now() + 10000; !verdict && Date.now() < end; ) {
+      const l = await s.rawLine(end - Date.now());
+      if (l === null) break;
+      if (/^(OK|ERR)\b/.test(l)) verdict = l;
+    }
+    s.raw = null;
+    if (failed) throw failed.name === 'AbortError' ? failed : new Error('Sending stopped: ' + failed.message + (verdict ? '. The Tab5 said: ' + verdict : ''));
+    if (!verdict || !/^OK/.test(verdict)) throw new Error('The Tab5 did not confirm the file' + (verdict ? ': ' + verdict : '.'));
+    sendSay('Reading it back from the card…');
+    const back = await s.ask('sha256 ' + path, /^(OK|ERR)\b/, 60000 + blob.size / 2000);
+    if (!back || back.hit !== 'OK ' + sha) throw new Error(`${name} on the card is not what was sent (${back ? back.hit : 'no answer'}).`);
+    const secs = (Date.now() - t0) / 1000;
+    sendSay(`${name} is on the card and checked: ${fmtBytes(blob.size)} in ${Math.round(secs)} s.`);
+    offerReboot();
+  } catch (e) {
+    sendSay(e.name === 'AbortError' ? 'Cancelled; the Tab5 keeps nothing of a cut transfer.' : e.message, e.name === 'AbortError' ? '' : 'bad');
+  } finally {
+    if (s) { s.raw = null; await s.close(); }
+    bar.hidden = true; $('sendcancel').hidden = true;
+    busy(false);
+  }
+}
+$('sendcancel').addEventListener('click', () => { if (ui.abort) ui.abort.abort(); });
+
+// The map opens the card's maps at its start: a reboot uses the new one.
+function offerReboot() {
+  $('reboot').hidden = false;
+}
+$('reboot').addEventListener('click', async () => {
+  let s = null;
+  try {
+    s = await serialSession(await tab5Port());
+    const r = await s.ask('reboot', /^(OK|ERR)\b/, 3000);
+    sendSay(r && /^OK/.test(r.hit) ? 'The Tab5 is restarting with the new map.' : 'The Tab5 did not take "reboot"; power it off and on instead.', r && /^OK/.test(r.hit) ? '' : 'warn');
+    $('reboot').hidden = true;
+  } catch (e) { sendSay('The Tab5 is restarting.'); $('reboot').hidden = true; }
+  finally { if (s) await s.close(); }
+});
+
+// A file for this plan's row i, to send: the one saved to a folder, the
+// one built in private storage, or built now into private storage.
+async function fileForSend(i) {
+  const f = ui.plan.files[i];
+  if (ui.saved[f.name]) return ui.saved[f.name].getFile();
+  if (ui.built && ui.built.plan === ui.plan && ui.built.name === f.name && ui.built.file) return ui.built.file;
+  if (!canOpfs) throw new Error('This browser has no private storage to build the file in; save it, then send it with "A .pmtiles from this computer".');
+  ui.abort = new AbortController(); busy(true);
+  try {
+    const root = await navigator.storage.getDirectory();
+    for await (const name of root.keys()) if (name.endsWith('.pmtiles')) await root.removeEntry(name);
+    const fh = await root.getFileHandle(f.name, { create: true });
+    if (typeof fh.createWritable !== 'function') throw new Error('this browser cannot write to its private storage from a page');
+    const w = await fh.createWritable();
+    try { await runOne(i, w); } catch (e) { try { await w.abort(); } catch (e2) { /* gone */ } throw e; }
+    const file = await fh.getFile();
+    if (lastUrl) { URL.revokeObjectURL(lastUrl); lastUrl = null; }
+    ui.built = { plan: ui.plan, name: f.name, file };
+    return file;
+  } finally { busy(false); }
+}
+
+if (canSerial) {
+  $('sendsec').hidden = false;
+  $('sendpick').addEventListener('change', () => {
+    const f = $('sendpick').files[0];
+    if (f) sendToTab5(f.name, f);
+  });
 }
 
 if (!window.CompressionStream) setStatus('This browser is too old for this page (no CompressionStream).', 'bad');

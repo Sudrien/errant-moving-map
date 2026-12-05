@@ -43,7 +43,9 @@ jobs:
       # The page's own extract code, on the fixture, before it is
       # published.
       - name: Test the page
-        run: node m5tab5/test/webextracttest.js web/index.html
+        run: |
+          node m5tab5/test/webextracttest.js web/index.html
+          node m5tab5/test/webymodemtest.js web/index.html
 
       - name: Stamp the build
         run: |
