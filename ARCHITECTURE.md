@@ -1689,6 +1689,49 @@ only for the extracts and never --dry-run. Also by hand: real pmtiles
 on the fixture, split and whole, and the cover of Oregon, Germany and
 Texas from Natural Earth (under a second each).
 
+### 0056 -- the maps page asks less of the server
+
+Four things that fetched more than they needed to.
+
+**Retry-After.** A 429 or 503 was retried after 1, 2 and 4 seconds,
+whatever the server said. retryAfterMs() now waits as long as its
+Retry-After asks, in seconds or as a date, never less than that backoff
+and never more than five minutes; then the third retry gives up. The
+status line says it is waiting. Other 4xx answers are still not retried.
+
+**Saving again keeps what is there.** In Chromium a file already in the
+chosen folder at exactly the size this one will be is a finished
+earlier save -- a cancelled one is discarded by the writable's abort,
+never left part-written -- so writeArchive()'s new skip(total) keeps it
+and fetches no tile; the writable is only opened when the first byte is
+written. A save cut short by a dropped connection, run again, fetches
+only the files it had not finished.
+
+**"Again" hands over the same file.** In Firefox and Safari the built
+file is still in the private storage, so the second click offers it
+again instead of building it again.
+
+**Nothing is read on a visit.** The page read 16 KiB of the source on
+every load, to show the build's date. It now reads it when the files
+are worked out, or when the source box is changed.
+
+Not changed: the firmware's own default tile server, Kconfig's
+ERRANT_TILE_BASE, is still Protomaps' bucket. The mirror keeps one file,
+v4.pmtiles, replaced in place each day, and netremote.c keys its tile
+cache and its directory reads to the build's name; a name that never
+changes would mix one day's directories with another's tile offsets.
+That needs its own change, keyed to something that does change (the
+archive's ETag or its metadata's date), before the mirror can be the
+default there.
+
+Host: webextracttest, 61 checks: Retry-After in seconds, as a date,
+nonsense and too long; a stand-in fetch answering 429 then 206 (waited
+7 s, asked twice) and 404 (asked once); a skipped file reading and
+writing nothing. By hand in headless Chrome against a range-serving copy
+of the fixture, counting requests: none on load; one for the plan, one
+for the file, none for "Again" (the same bytes); one for a save to a
+folder and none for the same save repeated.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

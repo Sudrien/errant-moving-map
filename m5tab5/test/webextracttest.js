@@ -28,7 +28,7 @@ const html = fs.readFileSync(process.argv[2] || path.join(HERE, '..', '..', 'web
 const core = html.slice(html.indexOf('/* ---------- core */'), html.indexOf('/* ---------- ui */'));
 const X = new Function(`${core}; return { zxyToId, idToZxy, parseDir, serializeDir, buildDirs, parseHeader,
   writeHeader, gzip, gunzip, decompress, cover, countCover, wantedIds, openArchive, collectTiles, planFiles,
-  writeArchive, dataDate, boxPolygon, mainland, boundsOf, polygonsOf, lonToX, latToY, xToLon, yToLat, HEADER_LEN };`)();
+  writeArchive, dataDate, retryAfterMs, RETRY_MAX_MS, HttpSource, boxPolygon, mainland, boundsOf, polygonsOf, lonToX, latToY, xToLon, yToLat, HEADER_LEN };`)();
 
 let checks = 0, failures = 0;
 const check = (ok, what) => { checks++; if (!ok) { failures++; if (failures <= 20) console.error('FAIL ' + what); } };
@@ -128,6 +128,39 @@ function dating() {
   check(X.dataDate(null, 'https://x/a20261130.pmtiles') === '', 'eight digits inside a name are not a date');
 }
 
+function retrying() {
+  check(X.retryAfterMs(null, 0) === 1000 && X.retryAfterMs(null, 2) === 4000, 'without Retry-After: 1, 2, 4 s');
+  check(X.retryAfterMs('30', 0) === 30000, 'Retry-After in seconds');
+  check(X.retryAfterMs('0', 1) === 2000, 'never less than the backoff');
+  const now = Date.parse('Sat, 05 Dec 2026 00:00:00 GMT');
+  check(X.retryAfterMs('Sat, 05 Dec 2026 00:01:00 GMT', 0, now) === 60000, 'Retry-After as a date');
+  check(X.retryAfterMs('9999', 0) === X.RETRY_MAX_MS, 'held to five minutes');
+  check(X.retryAfterMs('soon', 1) === 2000, 'nonsense is the backoff');
+}
+
+// HttpSource against a stand-in fetch: a 429 with Retry-After is waited
+// for and asked again, a 404 is not asked again.
+async function politeness() {
+  const realFetch = global.fetch, realTimeout = global.setTimeout;
+  const waits = [];
+  global.setTimeout = (f, ms) => { waits.push(ms); return realTimeout(f, 0); };
+  try {
+    let calls = 0;
+    global.fetch = async () => {
+      calls++;
+      if (calls === 1) return new Response('', { status: 429, headers: { 'Retry-After': '7' } });
+      return new Response(new Uint8Array(4), { status: 206 });
+    };
+    const b = await new X.HttpSource('http://x/').read(0, 4);
+    check(b.length === 4 && calls === 2 && waits[0] === 7000, `429: waited ${waits[0]} ms, asked ${calls} times`);
+    calls = 0;
+    global.fetch = async () => { calls++; return new Response('', { status: 404 }); };
+    let threw = false;
+    try { await new X.HttpSource('http://x/').read(0, 4); } catch (e) { threw = /404/.test(e.message); }
+    check(threw && calls === 1, `404: asked once, not ${calls} times`);
+  } finally { global.fetch = realFetch; global.setTimeout = realTimeout; }
+}
+
 async function fixture(tmp) {
   const srcBytes = new Uint8Array(fs.readFileSync(path.join(HERE, 'fixture.pmtiles')));
   const src = new BytesSource(srcBytes), arch = await X.openArchive(src);
@@ -141,6 +174,13 @@ async function fixture(tmp) {
   const sink = new MemSink();
   const res = await X.writeArchive(src, arch, t, files[0], sink, { minZoom: 14, maxZoom: 14, meta: { 'errant:extract': { region: 'test' } } });
   check(res.bytes === sink.bytes.length, `the size written is the size said: ${res.bytes} vs ${sink.bytes.length}`);
+  // the same file again, told it is already there: nothing read, nothing written
+  let reads = 0;
+  const counting = { read: (o, l, a) => { reads++; return src.read(o, l, a); } };
+  const sink2 = new MemSink();
+  const again = await X.writeArchive(counting, arch, t, files[0], sink2, { minZoom: 14, maxZoom: 14,
+    meta: { 'errant:extract': { region: 'test' } }, skip: async total => total === sink.bytes.length });
+  check(again.skipped && reads === 0 && sink2.parts.length === 0, `a file already saved is skipped: ${reads} reads`);
   const out = new BytesSource(sink.bytes), oa = await X.openArchive(out);
   check(oa.h.addressed === 9 && oa.h.contents === 9, 'the header counts 9 tiles');
   check(oa.meta['errant:extract'] && oa.meta['errant:extract'].region === 'test', 'metadata carried and added to');
@@ -259,6 +299,8 @@ async function splitting() {
     ids();
     covering();
     dating();
+    retrying();
+    await politeness();
     await fixture(tmp);
     await splitting();
   } catch (e) { check(false, 'threw: ' + (e.stack || e)); }
