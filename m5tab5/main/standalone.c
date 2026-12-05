@@ -24,18 +24,28 @@
  * the launcher: it brings the board up, makes the box and waits. The
  * network is still started, as a launcher starts it, though a box cannot
  * ask for it yet (absent.c).
+ *
+ * 0057: and the USB-C port's console, feckless-libs' feckless_console
+ * (its 9030), beside the map: files reach the card by YMODEM while the
+ * map runs -- maps, from Avoidant's web flasher, `sz --ymodem` or a
+ * terminal -- without leaving it for a launcher. A new map is opened at
+ * the next start: `reboot` here, or the power button.
  */
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #include "driver/i2c_master.h"
+#include "esp_app_desc.h"            /* 0057 */
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_sleep.h"                 /* 0048 */
+#include "esp_system.h"                /* 0057: esp_restart() */
 #include "feckless_net.h"
 #include "feckless_shim_import.h"   /* u-errant-0013 */
 #include "feckless_abi.h"
 #include "feckless_box_calls.h"
+#include "feckless_console.h"       /* 0057 */
 #include "feckless_launcher.h"      /* 0047 */
 #include "feckless_umode_idf.h"
 #include "feckless_umode_load.h"
@@ -70,6 +80,37 @@ extern const uint8_t elf_end[]   asm("_binary_errant_map_app_elf_end");
  * holds it, and deep sleep takes the SoC dark instead. */
 #define PWROFF_BIT      (1u << 4)
 #define PWROFF_I2C_MS   (1000)
+
+/* 0057: reboot, so the map opens what was just sent -- it reads the card's
+ * .pmtiles once, at its start. */
+static void cmd_reboot(char *arg)
+{
+    (void)arg;
+    fcon_reply("OK rebooting");
+    vTaskDelay(pdMS_TO_TICKS(100));
+    esp_restart();
+}
+
+/* 0057: the console, once storage is up. Logs as they are: the map's
+ * are worth reading on the port, and the console turns them off while it
+ * answers and for a transfer. Core 0, with the board; the map is on 1. */
+static void console_start(void)
+{
+    static char title[64];  /* "Errant Moving Map " and esp_app_desc_t.version's 32 */
+    snprintf(title, sizeof title, "Errant Moving Map %s", esp_app_get_description()->version);
+    static const fcon_cmd_t cmds[] = {
+        { "reboot", "reboot", false, cmd_reboot },
+    };
+    const fcon_config_t cfg = {
+        .title     = title,
+        .cmds      = cmds,
+        .n_cmds    = sizeof cmds / sizeof cmds[0],
+        .log_level = FCON_LOG_KEEP,
+        .core      = 0,
+    };
+    const esp_err_t e = fcon_start(&cfg);
+    if (e != ESP_OK) ESP_LOGW("standalone", "no console on USB-C: %s", esp_err_to_name(e));
+}
 
 static void power_off(void)
 {
@@ -122,6 +163,7 @@ void app_main(void)
         .powered        = usbhost_powered,
     };
     ESP_ERROR_CHECK(storage_init(&usb));
+    console_start();                        /* 0057 */
     /* 0046/u-errant-0014: the shared saved-network list. It was under
      * "defeatist" (the map read the same list every app did); it is the
      * app-neutral store now (feckless-libs' u-feckless-0090), and the old

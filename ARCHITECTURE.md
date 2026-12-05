@@ -1732,6 +1732,41 @@ of the fixture, counting requests: none on load; one for the plan, one
 for the file, none for "Again" (the same bytes); one for a save to a
 folder and none for the same save repeated.
 
+### 0057 -- files over USB-C, beside the map
+
+The standalone `.bin` starts feckless-libs' `feckless_console` (its 9030
+and 9031, Avoidant's console moved there) once storage is up, on core 0
+with the board while the map runs in its box on core 1. So the same
+cable that flashes the Tab5 puts maps on its card without leaving the
+map: Avoidant's web flasher (whose u-avoidant-0015 sends to any firmware
+answering "CONSOLE feckless"), `sz --ymodem`, Tera Term. The commands
+are the component's -- vols, ls, df, rb, sha256, rm, mkdir, echo,
+version ("Errant Moving Map <version>") -- and one of this firmware's,
+`reboot`, because the map opens the card's `.pmtiles` once, at its
+start (errant.c scan_volume()); a file sent is used from the next.
+
+The logs are left at their level (FCON_LOG_KEEP): the map's are what
+this file's other entries read on the port. The console turns them off
+while it answers a command and through a transfer, so neither tears the
+other. The map's file I/O is through the box's calls on the same FatFs;
+a transfer writes at background class through storage_writer, so the
+map's tile reads are slowed while it runs, not stopped.
+
+Not here: anything on the map's own screen while a file arrives. The
+panel is the map's, in its box; the component's fcon_xfer_get() has the
+state if a status-line note is wanted later. Run as an ELF from
+Avoidant, the map has no console; Avoidant's takes the files.
+
+**A manifest change: the next build re-resolves `dependencies.lock`**,
+adding feckless_console; read its diff before committing it.
+
+*Checked:* standalone.c compiled for the P4 at -Og, -Os and -O2, -Wall
+-Wextra -Werror, against ESP-IDF 6.1.1's headers and feckless-libs with
+9030 and 9031 -- which caught the title's buffer, too short for
+"Errant Moving Map " and a 32-character version. The component's
+receiver passes its lrzsz tests and Avoidant's send.mjs. *Not checked:*
+`idf.py build`; a Tab5.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

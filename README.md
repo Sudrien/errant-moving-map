@@ -225,6 +225,18 @@ world file only fills in where they have nothing. An older cut of the
 same area is never asked for anything the newer one has: delete it to
 free a slot.
 
+**Over the USB-C cable**, with the map running: its own `.bin` (not
+the ELF in Avoidant) answers on the USB-C port with feckless-libs'
+console, so Avoidant's web flasher (step 3, "Files from this computer",
+folder `/`), `sz --ymodem` after typing `rb -g /sd`, Tera Term or
+ExtraPuTTY can put a `.pmtiles` straight on the card. The map keeps
+drawing; the new file is opened at the next start (type `reboot`, or
+power it off and on). Check a file with `sha256 /sd/<name>`. It is a
+USB full-speed serial link, so a few hundred MB is minutes and a 3 GB
+band an hour or more: for big files a card reader is quicker. Run from
+Avoidant instead, the map's ELF has no console of its own; Avoidant's
+takes the files.
+
 The card can be **FAT32 or exFAT**. On FAT32 each file is under 4 GB, so
 split a large area into bands with `m5tab5/tools/plan_extracts.py`,
 which also cuts a country or state out by name:
