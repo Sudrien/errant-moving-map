@@ -1812,6 +1812,29 @@ Chrome with a stand-in Web Serial port answering as the console does:
 built, sent, checked; sent again and skipped as the same; reboot.
 *Not checked:* a real port, a Tab5, Firefox's Web Serial.
 
+### 0060 -- the battery on the status line
+
+The battery as words at the right end of the status line, as
+Defeatist's status line has had since its 5285: `NO BATT` (no pack,
+running from USB-C), `BATT` (no reading yet, so no made-up number),
+`CHARGED` at 100% (Defeatist's 6012: never "CHRG 100%"), `CHRG N%`
+while current flows in, `BATT N%` on the pack. Defeatist's colours --
+green charging or full, red at 20% and under, dark grey with no pack --
+on the black bar; on the amber or red bar of a doubtful fix they would
+not read, so it is white there. Drawn first, and the rest of the line,
+which was always cut at the right, now stops short of it.
+
+The words are main/batttext.c, free of ESP-IDF and host-tested; the
+readings are feckless_drivers' battery_pct(), battery_charging() and
+battery_external(), the gauge 0048 already starts (s_batt, which moved
+up beside the status line). No gauge: nothing drawn.
+
+Host: batttexttest (13 checks): every case, the edges at 20% and 100%,
+charging over low, no pack over everything, a short buffer. Device:
+batttext.c and errant.c compiled for the P4 at -Og and -O2, -Wall
+-Wextra -Werror, against ESP-IDF 6.1.1 (libversions.h, which the build
+generates, stubbed). *Not checked:* a build, a Tab5.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

@@ -69,6 +69,9 @@
 # receiver (FECKLESS_CONSOLE=<component dir>, or managed_components/
 # after a build) and lrzsz's rz, each where it is. Needs node.
 #
+# batttexttest: main/batttext.c, the battery's words on the status line,
+# Defeatist's (0060).
+#
 # trusttest: main/trust.c, the consistency checks on the GNSS solution
 # (0033).
 #
@@ -99,7 +102,7 @@ CORE_SRCS := $(CORE)/src/inflate.c $(CORE)/src/mvt.c $(CORE)/src/pmtiles.c \
 TILE_SRCS := ../main/maptile.c ../main/maplabel.c
 TILE_DEPS := $(TILE_SRCS) ../main/maptile.h ../main/maplabel.h
 
-all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc
+all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc
 
 maptiletest: maptiletest.c $(TILE_DEPS) $(CORE_SRCS) fixture.pmtiles
 	$(CC) $(CFLAGS) -o $@ maptiletest.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
@@ -207,6 +210,12 @@ run-motion: motiontest
 run-bmi270tool: bmi270tooltest.py ../tools/fetch_bmi270_config.py
 	python3 -I bmi270tooltest.py
 
+batttexttest: batttexttest.c ../main/batttext.c ../main/batttext.h
+	$(CC) $(CFLAGS) -o $@ batttexttest.c ../main/batttext.c $(LDFLAGS)
+
+run-batttext: batttexttest
+	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./batttexttest
+
 mapsettest: mapsettest.c ../main/mapset.c ../main/mapset.h $(TILE_SRCS) $(CORE_SRCS) fixture.pmtiles
 	$(CC) $(CFLAGS) -o $@ mapsettest.c ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
 
@@ -237,4 +246,4 @@ run-wifiloc: wifiloctest
 clean:
 	rm -f wifiloctest trusttest motiontest placestest maplabeltest areatest lastfixtest maptiletest nmeatest mapviewtest tilesrctest builddatetest portalwebtest launcherkeytest suntest uirowtest waypointstest worldtiletest worldtile.bin aoptest
 
-.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc clean
+.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc clean

@@ -53,6 +53,7 @@
 #include "storage.h"
 #include "rtc8130.h"
 #include "battery.h"         /* 0048 */
+#include "batttext.h"        /* 0060 */
 #include "tab5io.h"
 #include "touch.h"
 #include "usbhost.h"
@@ -377,6 +378,15 @@ static void sentence_rate(void)
     was = n;
 }
 
+/* 0060: the gauge came up (lowbatt_step()'s, 0048); set in app_main. */
+static bool s_batt;
+
+/* src: defeatist-music-player-for-m5tab5 ui.c C_BATT_CHG, C_BATT_LOW
+ * (its C_FILL) and C_ICON_OFF; plain is this bar's own white. */
+#define COL_BATT_CHG    RGB(0x4C, 0xC0, 0x5E)
+#define COL_BATT_LOW    RGB(0xD1, 0x3B, 0x2C)
+#define COL_BATT_NONE   RGB(0x55, 0x55, 0x55)
+
 static void draw_status(const gnss_fix_t *fix, int pending)
 {
     /* With a target, where it is goes first: the rest of the line is
@@ -433,8 +443,26 @@ static void draw_status(const gnss_fix_t *fix, int pending)
                       : s_trust.level == TRUST_BAD ? COL_TRUST_BAD
                       : s_trust.level == TRUST_ODD ? COL_TRUST_ODD : COL_STATUS_BG;
     gfx_fill_rect(0, 0, gfx_w(), STATUS_H, bg);
-    gfx_draw_text(10, (STATUS_H - GFX_GLYPH_H(TEXT_SCALE)) / 2, line, TEXT_SCALE,
-                  gfx_w() - 20, gnss_coarse(fix) ? COL_STATUS_FG : COL_WAIT);
+    const int ty = (STATUS_H - GFX_GLYPH_H(TEXT_SCALE)) / 2;
+    /* 0060: the battery at the right end, as Defeatist's status line has
+     * it, drawn first so the rest stops short of it. Its colours are for
+     * the black bar; on the amber or red of a doubtful fix they would not
+     * read, and it is white there. */
+    int right = gfx_w() - 10;
+    if (s_batt) {
+        char batt[24];
+        const batttext_kind_t k = batttext(battery_pct(), battery_charging(), battery_external(),
+                                           batt, sizeof(batt));
+        const uint16_t c = bg != COL_STATUS_BG ? COL_STATUS_FG
+                         : k == BATTTEXT_CHARGE ? COL_BATT_CHG
+                         : k == BATTTEXT_LOW ? COL_BATT_LOW
+                         : k == BATTTEXT_NONE ? COL_BATT_NONE : COL_STATUS_FG;
+        const int bw = gfx_text_w(batt, TEXT_SCALE);
+        gfx_draw_text(right - bw, ty, batt, TEXT_SCALE, bw + TEXT_SCALE, c);
+        right -= bw + gfx_text_w("   ", TEXT_SCALE);
+    }
+    gfx_draw_text(10, ty, line, TEXT_SCALE, right - 10,
+                  gnss_coarse(fix) ? COL_STATUS_FG : COL_WAIT);
 }
 
 /* ---- the world, at boot (0020) ---- */
@@ -721,8 +749,6 @@ static void lastfix_keep(const gnss_fix_t *fix)
 #define LOWBATT_HOLD_MS  (30000)
 #define LOWBATT_NOTICE_MS (4000)
 #define LOWBATT_EVERY_US (1000000LL)
-
-static bool s_batt;
 
 void feckless_box_end_wish(uint32_t wish);     /* the box section's */
 #define BOX_WISH_POWER_OFF (1)                 /* feckless_box_calls.h's FECKLESS_BOX_WISH_POWER_OFF */

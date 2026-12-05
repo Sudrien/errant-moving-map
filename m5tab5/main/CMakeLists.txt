@@ -127,6 +127,7 @@ idf_component_register(
          "portal.c" "portalweb.c" "dnsreply.c" "wifijoin.c" "launcher_import.c" "launcherkey.c"
          "sun.c" "uirow.c" "waypoints.c" "worldtile.c" "lastfix.c" "area.c" "ubx.c" "aop.c"
          "absent.c"                  # u-errant-0005: what a box does not answer
+         "batttext.c"                # 0060: the battery's words on the status line
     INCLUDE_DIRS "."
     EMBED_FILES "${ERRANT_WORLD}" "${ERRANT_BMI270}"
     REQUIRES mapcore feckless_drivers feckless_graphics_handler feckless_storage_handler feckless_network_handler

@@ -108,6 +108,11 @@ What works:
   saved network. It also lets the consistency checks compare a fix with
   where the access points say you are.
 
+- The battery at the right end of the status line, in Defeatist's
+  words: `BATT 57%` on the pack (red at 20% and under), `CHRG 57%`
+  while charging and `CHARGED` when full (green), `NO BATT` running
+  from USB-C with no pack, `BATT` before the gauge has a reading.
+
 - A flat battery: on the pack, under 6.3 V for 30 seconds without a
   break, the map says "Battery flat", keeps the last position on the
   card, and asks the launcher to power the Tab5 off.
