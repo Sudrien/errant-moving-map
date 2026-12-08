@@ -31,8 +31,16 @@ constexpr std::array<HelpRow, 5> kMapRows = {{
 
 constexpr std::array<HelpRow, 3> kInfoRows = {{
     {"ESC", "Back to map"},
-    {"ARROWS ; , . /", "Pan (on map)"},
-    {"L", "Labels (on map)"},
+    {"ARROWS ; , . /  L", "Pan, labels (map)"},
+    {"M", "Get maps"},
+}};
+
+constexpr std::array<HelpRow, 5> kDownloadRows = {{
+    {"TYPE", "Find a country or state"},
+    {"UP / DOWN", "Choose"},
+    {"LEFT / RIGHT", "Size, around here"},
+    {"ENTER", "Plan, then download"},
+    {"ESC", "Clear / cancel / back"},
 }};
 
 } // namespace
@@ -157,15 +165,16 @@ bool HelpPopup::visible() const {
 
 void HelpPopup::update_rows(model::AppPage page) {
     const bool info = page == model::AppPage::Info;
-    lv_label_set_text(page_badge_, info ? "RECEIVER" : "MAP");
+    const bool download = page == model::AppPage::Download;
+    lv_label_set_text(page_badge_, download ? "MAPS" : info ? "RECEIVER" : "MAP");
     for (std::size_t i = 0; i < rows_.size(); ++i) {
-        const bool row_visible = info ? i < kInfoRows.size() : i < kMapRows.size();
+        const bool row_visible = download ? i < kDownloadRows.size() : info ? i < kInfoRows.size() : i < kMapRows.size();
         if (!row_visible) {
             lv_obj_add_flag(rows_[i].row, LV_OBJ_FLAG_HIDDEN);
             continue;
         }
         lv_obj_remove_flag(rows_[i].row, LV_OBJ_FLAG_HIDDEN);
-        const auto& row = info ? kInfoRows[i] : kMapRows[i];
+        const auto& row = download ? kDownloadRows[i] : info ? kInfoRows[i] : kMapRows[i];
         lv_label_set_text(rows_[i].key, row.key);
         lv_label_set_text(rows_[i].action, row.action);
     }

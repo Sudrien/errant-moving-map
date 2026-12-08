@@ -109,6 +109,14 @@ bool load_application_config(const std::string& path,
                 error = "invalid gnss_baud value at line " + std::to_string(line_number);
                 return false;
             }
+        } else if (section == "download" && key == "dir") {
+            if (!value.empty()) {
+                config.download_dir = value;
+            }
+        } else if (section == "download" && key == "source") {
+            config.download_source = value;
+        } else if (section == "download" && key == "regions") {
+            config.download_regions = value;
         } else if (section == "map" && key == "auto_night") {
             if (!parse_bool(value, config.auto_night)) {
                 error = "invalid auto_night value at line " + std::to_string(line_number);

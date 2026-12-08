@@ -184,7 +184,24 @@ void key_event_cb(lv_event_t* event) {
 
 #if !USE_DESKTOP
 uint32_t map_evdev_key(uint16_t code) {
+    /* The download page's search: every letter (lower case; the search
+     * folds case anyway) and digit, and a few marks names use. */
+    static const struct { uint16_t code; char c; } kText[] = {
+        {KEY_A, 'a'}, {KEY_B, 'b'}, {KEY_D, 'd'}, {KEY_E, 'e'}, {KEY_G, 'g'}, {KEY_H, 'h'},
+        {KEY_I, 'i'}, {KEY_J, 'j'}, {KEY_K, 'k'}, {KEY_M, 'm'}, {KEY_N, 'n'}, {KEY_O, 'o'},
+        {KEY_P, 'p'}, {KEY_Q, 'q'}, {KEY_R, 'r'}, {KEY_S, 's'}, {KEY_T, 't'}, {KEY_U, 'u'},
+        {KEY_V, 'v'}, {KEY_W, 'w'}, {KEY_X, 'x'}, {KEY_Y, 'y'},
+        {KEY_0, '0'}, {KEY_1, '1'}, {KEY_2, '2'}, {KEY_3, '3'}, {KEY_9, '9'},
+        {KEY_SPACE, ' '}, {KEY_MINUS, '-'}, {KEY_APOSTROPHE, '\''},
+    };
+    for (const auto& t : kText) {
+        if (t.code == code) {
+            return static_cast<uint32_t>(t.c);
+        }
+    }
     switch (code) {
+        case KEY_BACKSPACE:
+            return LV_KEY_BACKSPACE;
         case KEY_ESC:
             return LV_KEY_ESC;
         case KEY_LEFT:

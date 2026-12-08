@@ -20,6 +20,11 @@ struct ApplicationConfig {
     std::string gnss_device;            /* gnss_device=; empty for none */
     int gnss_baud = 115200;             /* gnss_baud= */
     bool auto_night = true;             /* auto_night=: the palette follows the sun */
+
+    /* [download] -- read only, as [map]. Empty: map_fetch.h's defaults. */
+    std::string download_dir = "~/maps";    /* dir=: where new maps go */
+    std::string download_source;            /* source=: a Protomaps build's URL */
+    std::string download_regions;           /* regions=: the maps page's regions/ URL */
 };
 
 bool load_application_config(const std::string& path,

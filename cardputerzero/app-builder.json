@@ -1,17 +1,18 @@
 {
   "app_name": "Errant Map",
   "package_name": "errant_map",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Offline moving map for CardputerZero with the Cap LoRa-1262 GNSS receiver",
   "store": {
     "summary": "Offline moving map: Protomaps tiles on the card, your position from the Cap LoRa-1262.",
-    "description": "Vector maps from Protomaps PMTiles archives in ~/maps, drawn on the device, with your position from the Cap LoRa-1262's GNSS receiver. Labels, a day and night palette that follows the sun, panning, full screen, and the receiver's detail. The last good fix is kept and shown before the next one. The map code is Errant Moving Map for M5Tab5's, built unchanged.",
+    "description": "Vector maps from Protomaps PMTiles archives in ~/maps, drawn on the device -- downloaded on the device itself: a country or state, or a square around you -- with your position from the Cap LoRa-1262's GNSS receiver. Labels, a day and night palette that follows the sun, panning, full screen, and the receiver's detail. The last good fix is kept and shown before the next one. The map code is Errant Moving Map for M5Tab5's, built unchanged.",
     "categories": [
       "TODO: pick 1-2 real categories from docs/APP_BUILDER_JSON.md"
     ],
     "screenshots": [
       "screenshot/errant-map-light.png",
-      "screenshot/errant-map-dark.png"
+      "screenshot/errant-map-dark.png",
+      "screenshot/errant-map-download.png"
     ],
     "icon": "assets/images/errant.png",
     "license": "MIT",
@@ -25,7 +26,7 @@
       "camera": false,
       "microphone": false,
       "imu": false,
-      "network": false,
+      "network": true,
       "additional_hardware": true,
       "background_service": false,
       "external_display": false

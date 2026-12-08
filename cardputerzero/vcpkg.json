@@ -7,7 +7,8 @@
     "libjpeg-turbo",
     "zlib",
     "sdl2",
-    "freetype"
+    "freetype",
+    "curl"
   ],
   "overrides": [
     {

@@ -38,6 +38,12 @@ public:
     lv_subject_t* status_subject();         /* the map's one-line status */
     lv_subject_t* fix_state_subject();      /* FixState */
     lv_subject_t* info_subject();           /* the info page's lines */
+    /* The download page (app/map_downloader.cpp fills them). */
+    lv_subject_t* dl_query_subject();       /* what has been typed */
+    lv_subject_t* dl_rows_subject();        /* the visible rows, '\n' between */
+    lv_subject_t* dl_selected_subject();    /* the lit row among them, -1 none */
+    lv_subject_t* dl_status_subject();      /* the line under them */
+    lv_subject_t* dl_progress_subject();    /* 0..1000, -1 hidden */
     lv_subject_t* quit_requested_subject();
 
     bool is_dark_mode() const;
@@ -47,6 +53,7 @@ public:
     model::AppPage current_page() const;
     void show_map_page();
     void show_info_page();
+    void show_download_page();
     void toggle_page();
 
     bool labels() const;
@@ -63,6 +70,7 @@ public:
     /* From the map controller, which reads the receiver. */
     void set_status(const char* text, FixState state);
     void set_info(const char* text);
+    void set_download(const char* query, const char* rows, int selected, const char* status, int progress);
 
     void request_quit();
 
@@ -79,6 +87,11 @@ private:
     reactive::StringSubject<96> status_subject_;
     reactive::IntSubject fix_state_subject_;
     reactive::StringSubject<512> info_subject_;
+    reactive::StringSubject<96> dl_query_subject_;
+    reactive::StringSubject<512> dl_rows_subject_;
+    reactive::IntSubject dl_selected_subject_;
+    reactive::StringSubject<192> dl_status_subject_;
+    reactive::IntSubject dl_progress_subject_;
     reactive::BoolSubject quit_requested_subject_;
 };
 

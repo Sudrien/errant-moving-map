@@ -27,6 +27,11 @@ BaseViewModel::BaseViewModel()
       status_subject_("NO GNSS DATA"),
       fix_state_subject_(static_cast<int>(FixState::NoData)),
       info_subject_(""),
+      dl_query_subject_(""),
+      dl_rows_subject_(""),
+      dl_selected_subject_(-1),
+      dl_status_subject_(""),
+      dl_progress_subject_(-1),
       quit_requested_subject_(false) {}
 
 BaseViewModel::~BaseViewModel() = default;
@@ -40,6 +45,11 @@ lv_subject_t* BaseViewModel::pan_subject() { return pan_subject_.native(); }
 lv_subject_t* BaseViewModel::status_subject() { return status_subject_.native(); }
 lv_subject_t* BaseViewModel::fix_state_subject() { return fix_state_subject_.native(); }
 lv_subject_t* BaseViewModel::info_subject() { return info_subject_.native(); }
+lv_subject_t* BaseViewModel::dl_query_subject() { return dl_query_subject_.native(); }
+lv_subject_t* BaseViewModel::dl_rows_subject() { return dl_rows_subject_.native(); }
+lv_subject_t* BaseViewModel::dl_selected_subject() { return dl_selected_subject_.native(); }
+lv_subject_t* BaseViewModel::dl_status_subject() { return dl_status_subject_.native(); }
+lv_subject_t* BaseViewModel::dl_progress_subject() { return dl_progress_subject_.native(); }
 lv_subject_t* BaseViewModel::quit_requested_subject() { return quit_requested_subject_.native(); }
 
 bool BaseViewModel::is_dark_mode() const {
@@ -67,6 +77,11 @@ void BaseViewModel::show_map_page() {
 
 void BaseViewModel::show_info_page() {
     model_.set_current_page(model::AppPage::Info);
+    publish_all();
+}
+
+void BaseViewModel::show_download_page() {
+    model_.set_current_page(model::AppPage::Download);
     publish_all();
 }
 
@@ -128,6 +143,15 @@ void BaseViewModel::set_info(const char* text) {
     if (std::strcmp(info_subject_.value(), text) != 0) {
         info_subject_.set(text);
     }
+}
+
+void BaseViewModel::set_download(const char* query, const char* rows, int selected, const char* status,
+                                 int progress) {
+    if (std::strcmp(dl_query_subject_.value(), query) != 0) dl_query_subject_.set(query);
+    if (std::strcmp(dl_rows_subject_.value(), rows) != 0) dl_rows_subject_.set(rows);
+    if (dl_selected_subject_.value() != selected) dl_selected_subject_.set(selected);
+    if (std::strcmp(dl_status_subject_.value(), status) != 0) dl_status_subject_.set(status);
+    if (dl_progress_subject_.value() != progress) dl_progress_subject_.set(progress);
 }
 
 void BaseViewModel::request_quit() {

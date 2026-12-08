@@ -6,6 +6,7 @@
 
 #include "screen_manager.h"
 
+#include "download_screen.h"
 #include "info_screen.h"
 #include "map_screen.h"
 
@@ -65,6 +66,12 @@ void ScreenManager::show_info_screen() {
     has_loaded_page_ = true;
 }
 
+void ScreenManager::show_download_screen() {
+    load_screen(std::make_unique<screen::DownloadScreen>(view_model_, assets_));
+    loaded_page_ = model::AppPage::Download;
+    has_loaded_page_ = true;
+}
+
 void ScreenManager::request_page(model::AppPage page) {
     requested_page_ = page;
 
@@ -84,6 +91,10 @@ void ScreenManager::flush_requested_page() {
 
     if (requested_page_ == model::AppPage::Info) {
         show_info_screen();
+        return;
+    }
+    if (requested_page_ == model::AppPage::Download) {
+        show_download_screen();
         return;
     }
 

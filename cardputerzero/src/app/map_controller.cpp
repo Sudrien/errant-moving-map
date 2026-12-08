@@ -111,6 +111,25 @@ void MapController::compose(uint16_t* px, int w, int h, int top) {
     engine_.compose(px, w, h, top, marker_);
 }
 
+bool MapController::here(double& lat, double& lon) const {
+    if (gnss_coarse(&fix_)) {
+        lat = fix_.lat;
+        lon = fix_.lon;
+        return true;
+    }
+    return engine_.centre(lat, lon);
+}
+
+void MapController::add_archive(const std::string& path, double lat, double lon) {
+    const int n = engine_.add_path(path);
+    LOG_INFO("maps: {} downloaded, {} opened", path, n);
+    if (n && !gnss_coarse(&fix_)) {
+        view_model_.recentre();
+        engine_.follow(lat, lon);
+    }
+    update_text(fix_);
+}
+
 bool MapController::take_dirty() {
     const bool moved = marker_moved_;
     marker_moved_ = false;
@@ -157,7 +176,7 @@ void MapController::update_text(const gnss_fix_t& fix) {
     const bool stale = !gnss_ || fix.last_sentence_ms == 0 ||
                        platform::GnssReceiver::now_ms() - fix.last_sentence_ms > kStaleMs;
     if (stale) {
-        std::snprintf(line, sizeof(line), "NO GNSS DATA%s", engine_.archive_count() ? "" : "  NO MAPS");
+        std::snprintf(line, sizeof(line), "NO GNSS DATA%s", engine_.archive_count() ? "" : "  NO MAPS: M gets some");
         state = viewmodel::FixState::NoData;
     } else if (!gnss_coarse(&fix)) {
         std::snprintf(line, sizeof(line), "WAITING FOR FIX  %d sat", fix.sats);

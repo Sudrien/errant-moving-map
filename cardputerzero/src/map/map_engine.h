@@ -42,7 +42,10 @@ public:
     MapEngine(const MapEngine&) = delete;
     MapEngine& operator=(const MapEngine&) = delete;
 
-    /* A .pmtiles file, or a directory of them. Returns how many opened. */
+    /* A .pmtiles file, or a directory of them. Returns how many opened.
+     * Safe while the render thread runs (a download landing): the render
+     * is held off the archives while one is added, and every tile with no
+     * data is drawn again. */
     int  add_path(const std::string& path);
     int  archive_count() const;
 
@@ -56,6 +59,8 @@ public:
     void follow(double lat, double lon);
     void set_pan_px(int dx, int dy);
     bool placed() const;
+    /* Where the view is centred, pan included; false until placed. */
+    bool centre(double& lat, double& lon) const;
 
     void set_dark(bool dark);   /* the palette changes between tiles */
     void set_labels(bool on);

@@ -5,16 +5,34 @@
  * middle, written as a PPM and checked -- the map drew something, and the
  * marker is blue at the centre. Then the night palette, which must differ.
  *
- *   errant_map_check OUT.ppm ARCHIVE.pmtiles
+ * Then the map downloads' core (src/map/pmtiles_extract, map_fetch,
+ * mini_json): the maps page's own test cases from
+ * m5tab5/test/webextracttest.js -- tile ids, the cover of a box, a
+ * sliver and a hole, mainland, dates, retry waits -- the region search,
+ * and the fixture cut to a box through Fetch, every tile of the result
+ * compared byte for byte with the source by mapcore's reader, a
+ * different implementation; a second download kept, not fetched.
+ *
+ *   errant_map_check OUT.ppm ARCHIVE.pmtiles WORKDIR
  *
  * SPDX-License-Identifier: MIT
  */
 #include "map_engine.h"
+#include "map_fetch.h"
+#include "pmtiles_extract.h"
 
+#include <cmath>
+#include <cstring>
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <set>
+#include <sstream>
 #include <vector>
 
 #include "draw.h"
+#include "maptile.h"
 
 namespace {
 
@@ -45,13 +63,242 @@ int distinct(const std::vector<uint16_t>& px) {
     return n;
 }
 
+namespace ex = errant::extract;
+namespace ft = errant::fetch;
+
+void ids() {
+    const int known[][4] = {{0, 0, 0, 0}, {1, 0, 0, 1}, {1, 0, 1, 2}, {1, 1, 1, 3}, {1, 1, 0, 4}, {2, 0, 0, 5}, {3, 0, 0, 21}};
+    for (const auto& k : known) {
+        CHECK(ex::zxy_to_id(k[0], k[1], k[2]) == static_cast<uint64_t>(k[3]), "zxy_to_id(%d,%d,%d)", k[0], k[1], k[2]);
+        int z;
+        uint32_t x, y;
+        ex::id_to_zxy(k[3], z, x, y);
+        CHECK(z == k[0] && x == static_cast<uint32_t>(k[1]) && y == static_cast<uint32_t>(k[2]), "id_to_zxy(%d)", k[3]);
+    }
+    uint32_t seed = 7;
+    auto rnd = [&](uint32_t n) { seed = seed * 1103515245u + 12345u; return (seed >> 8) % n; };
+    int bad = 0;
+    for (int i = 0; i < 5000; ++i) {
+        const int z = static_cast<int>(rnd(18));
+        const uint32_t n = 1u << z, x = rnd(n), y = rnd(n);
+        int zz;
+        uint32_t xx, yy;
+        ex::id_to_zxy(ex::zxy_to_id(z, x, y), zz, xx, yy);
+        if (zz != z || xx != x || yy != y) ++bad;
+    }
+    CHECK(bad == 0, "%d of 5000 ids did not come back", bad);
+}
+
+void covering() {
+    const double n = 1024;
+    const auto box = ex::box_polygon(ex::x_to_lon(100.2, n), ex::y_to_lat(202.8, n), ex::x_to_lon(104.8, n),
+                                     ex::y_to_lat(200.2, n));
+    const auto c = ex::cover(box, 10);
+    CHECK(ex::count_cover(c) == 7 * 5, "a 5 x 3 box covers 7 x 5 with its ring: %zu", ex::count_cover(c));
+    CHECK(!c.empty() && c.front().y == 199 && c.back().y == 203 && c.front().spans[0].first == 99 &&
+              c.front().spans[0].second == 105, "the ring is one tile all round");
+    auto ll = [&](double x, double y) { return std::make_pair(ex::x_to_lon(x, n), ex::y_to_lat(y, n)); };
+    const ex::Polygons tri{{{ll(10.5, 10.5), ll(30.5, 40.5), ll(10.6, 10.6), ll(10.5, 10.5)}}};
+    std::set<uint32_t> rows;
+    for (const auto& r : ex::cover(tri, 10)) rows.insert(r.y);
+    bool all = true;
+    for (uint32_t y = 10; y <= 40; ++y) all = all && rows.count(y);
+    CHECK(all, "a sliver keeps every row it crosses");
+    auto sq = [&](double a, double b) {
+        return ex::Ring{ll(500 + a, 500 + a), ll(500 + b, 500 + a), ll(500 + b, 500 + b), ll(500 + a, 500 + b),
+                        ll(500 + a, 500 + a)};
+    };
+    const ex::Polygons holed{{sq(0, 10), sq(2, 8)}};
+    size_t spans505 = 0;
+    for (const auto& r : ex::cover(holed, 10))
+        if (r.y == 505) spans505 = r.spans.size();
+    CHECK(spans505 == 2, "a hole splits the row: %zu spans", spans505);
+    const ex::Polygons parts{ex::box_polygon(0, 0, 10, 10)[0], ex::box_polygon(11, 0, 12, 1)[0],
+                             ex::box_polygon(40, 0, 41, 1)[0]};
+    CHECK(ex::mainland(parts).size() == 2, "mainland keeps the near island, not the far one");
+}
+
+void naming() {
+    const std::string pm = R"({"planetiler:osm:osmosisreplicationtime":"2026-12-03T05:00:00Z"})";
+    CHECK(ex::data_date(pm, "x") == "20261203", "the date from Protomaps metadata");
+    CHECK(ex::data_date("{}", "https://build.protomaps.com/20261130.pmtiles") == "20261130", "a daily build's name");
+    CHECK(ex::data_date(pm, "https://build.protomaps.com/20261130.pmtiles") == "20261203", "the metadata wins");
+    CHECK(ex::data_date("{}", "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles").empty(), "no date");
+    CHECK(ex::data_date("{}", "https://x/a20261130.pmtiles").empty(), "eight digits inside a name are no date");
+    CHECK(ex::retry_after_ms("", 0, 0) == 1000 && ex::retry_after_ms("", 2, 0) == 4000, "1, 2, 4 s");
+    CHECK(ex::retry_after_ms("30", 0, 0) == 30000, "Retry-After in seconds");
+    CHECK(ex::retry_after_ms("0", 1, 0) == 2000, "never less than the backoff");
+    // Sat, 05 Dec 2026 00:00:00 GMT
+    CHECK(ex::retry_after_ms("Sat, 05 Dec 2026 00:01:00 GMT", 0, 1796428800) == 60000, "Retry-After as a date");
+    CHECK(ex::retry_after_ms("9999", 0, 0) == ex::kRetryMaxMs, "held to five minutes");
+    CHECK(ex::retry_after_ms("soon", 1, 0) == 2000, "nonsense is the backoff");
+    CHECK(ex::slug("Qu\xc3\xa9" "bec") == "quebec", "slug folds accents: %s", ex::slug("Qu\xc3\xa9" "bec").c_str());
+    CHECK(ex::slug("S\xc3\xa3o Paulo, Brazil") == "sao-paulo-brazil", "slug: %s", ex::slug("S\xc3\xa3o Paulo, Brazil").c_str());
+    CHECK(ft::fmt_bytes(999) == "999 B" && ft::fmt_bytes(1234567) == "1.23 MB", "fmt_bytes");
+}
+
+void regions() {
+    const std::string index = R"([
+      {"k":"c-USA","c":"US","n":"United States of America","b":[-179.1,18.9,179.8,71.4]},
+      {"k":"c-GEO","c":"GE","n":"Georgia","b":[40.0,41.0,46.7,43.6]},
+      {"k":"s-US-GA","c":"US-GA","n":"Georgia","a":"United States of America","ac":"US","b":[-85.6,30.4,-80.8,35.0]},
+      {"k":"s-CA-QC","c":"CA-QC","n":"Québec","a":"Canada","ac":"CA","b":[-79.8,45.0,-57.1,62.6]},
+      {"k":"s-US-OR","c":"US-OR","n":"Oregon","a":"United States of America","ac":"US","b":[-124.6,41.9,-116.5,46.3]}
+    ])";
+    ft::RegionIndex ri;
+    std::string err;
+    CHECK(ri.parse(index, err) && ri.size() == 5, "index parsed: %s", err.c_str());
+    auto first = [&](const char* q) { auto h = ri.search(q); return h.empty() ? std::string("-") : h[0]->key; };
+    CHECK(first("georgia") == "c-GEO", "a country before a state of the same name");
+    CHECK(first("georgia, us") == "s-US-GA", "\"state, country\" narrows");
+    CHECK(first("georgia, united") == "s-US-GA", "by the country's name too");
+    CHECK(first("quebec") == "s-CA-QC", "typed without the accent");
+    CHECK(first("us-or") == "s-US-OR", "by code");
+    CHECK(first("rego") == "s-US-OR", "a part of a name");
+    CHECK(ri.search("").empty() && ri.search("zzz").empty(), "nothing for nothing");
+    ex::Polygons p;
+    CHECK(ft::polygons_of(R"({"type":"Feature","geometry":{"type":"MultiPolygon","coordinates":[[[[0,0],[1,0],[1,1],[0,0]]],[[[5,5],[6,5],[6,6],[5,5]]]]}})", p, err) && p.size() == 2,
+          "a Feature's MultiPolygon: %s", err.c_str());
+    CHECK(!ft::polygons_of(R"({"type":"Point","coordinates":[0,0]})", p, err), "a point is no area");
+    const auto sq = ft::around(45.0, -122.0, 20);
+    double b[4];
+    ex::bounds_of(sq, b);
+    CHECK(std::fabs((b[3] - b[1]) * 110.574 - 20) < 0.01 && std::fabs((b[2] - b[0]) * 111.32 * std::cos(45 * M_PI / 180) - 20) < 0.01,
+          "around() is 20 km square");
+}
+
+/* Files for URLs: the fixture as "the network". */
+class FileHttp : public ft::Http {
+public:
+    bool get(const std::string& url, std::string& body, std::string& err) override {
+        std::ifstream in(url, std::ios::binary);
+        if (!in) { err = url + ": missing"; return false; }
+        std::ostringstream ss;
+        ss << in.rdbuf();
+        body = ss.str();
+        return true;
+    }
+    std::unique_ptr<ex::Source> open(const std::string& url) override {
+        return std::make_unique<ex::FileSource>(url);
+    }
+};
+
+int file_read(void* ctx, uint64_t off, uint32_t len, uint8_t* dst) {
+    auto* in = static_cast<std::ifstream*>(ctx);
+    in->clear();
+    in->seekg(static_cast<std::streamoff>(off));
+    in->read(reinterpret_cast<char*>(dst), len);
+    return in->gcount() == static_cast<std::streamsize>(len) ? 0 : -1;
+}
+void* big(size_t n) { return std::malloc(n); }
+const maptile_alloc_t kMem = {big, nullptr, std::free};
+
+/* Every tile of `ids` from both archives through mapcore, compared. */
+int compare_tiles(const std::string& a_path, const std::string& b_path, const std::vector<uint64_t>& ids, int& in_b) {
+    std::ifstream fa(a_path, std::ios::binary), fb(b_path, std::ios::binary);
+    maparchive_t a{}, b{};
+    if (maparchive_open(&a, file_read, &fa, &kMem) != PMT_OK || maparchive_open(&b, file_read, &fb, &kMem) != PMT_OK)
+        return -1;
+    maprender_t ra{}, rb{};
+    maprender_init(&ra, 256, &kMem);
+    maprender_init(&rb, 256, &kMem);
+    int diff = 0;
+    in_b = 0;
+    for (uint64_t id : ids) {
+        int z;
+        uint32_t x, y;
+        ex::id_to_zxy(id, z, x, y);
+        const tile_id_t t{static_cast<uint8_t>(z), static_cast<int32_t>(x), static_cast<int32_t>(y)};
+        uint32_t la = 0, lb = 0;
+        const tile_state_t sa = maprender_fetch(&ra, &a, t, 0, &la);
+        const tile_state_t sb = maprender_fetch(&rb, &b, t, 0, &lb);
+        if (sb == TILE_READY) ++in_b;
+        if (sa != sb || la != lb || (sa == TILE_READY && std::memcmp(ra.tile, rb.tile, la) != 0)) ++diff;
+    }
+    maprender_free(&ra);
+    maprender_free(&rb);
+    maparchive_close(&a);
+    maparchive_close(&b);
+    return diff;
+}
+
+void extracting(const char* fixture, const std::string& workdir) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::remove_all(workdir, ec);
+    ex::FileSource src(fixture);
+    ex::Archive arch;
+    std::string err;
+    CHECK(ex::open_archive(src, arch, err), "open: %s", err.c_str());
+    // the fixture's centre tile, 14/4823/6160, and a box a little inside
+    // it and its east neighbour: z14 wants 2 x 1 and the ring, 4 x 3
+    const double n = 16384;
+    ft::Job job;
+    job.name = "Test box";
+    job.stem = ex::slug(job.name);
+    job.polys = ex::box_polygon(ex::x_to_lon(4823.3, n), ex::y_to_lat(6160.7, n), ex::x_to_lon(4824.7, n),
+                                ex::y_to_lat(6160.3, n));
+    FileHttp http;
+    ft::Fetch f;
+    ft::PlanInfo info;
+    CHECK(f.plan(http, fixture, job, info, nullptr, err), "plan: %s", err.c_str());
+    CHECK(info.tiles > 0 && info.file_name.rfind("test-box_z", 0) == 0, "planned %zu tiles as %s", info.tiles,
+          info.file_name.c_str());
+    std::string path;
+    bool skipped = true;
+    uint64_t last = 0;
+    CHECK(f.download(workdir, [&](uint64_t d, uint64_t) { last = d; return true; }, path, skipped, err),
+          "download: %s", err.c_str());
+    CHECK(!skipped && fs::exists(path) && !fs::exists(path + ".part"), "written whole, no .part left");
+    CHECK(last == fs::file_size(path, ec), "progress ends at the file's size");
+
+    // every tile the box wants, from both: identical, and some there
+    const int min_zoom = std::max(ft::kMinZoom, static_cast<int>(arch.h.min_zoom));
+    const auto want = ex::wanted_ids(job.polys, min_zoom, ft::kMaxZoom, err);
+    int in_b = 0;
+    const int diff = compare_tiles(fixture, path, want, in_b);
+    CHECK(diff == 0 && in_b > 0, "%d of %zu wanted tiles differ (%d in the cut)", diff, want.size(), in_b);
+    // and nothing outside it: the fixture's far tile is not in the cut
+    ex::Archive cut;
+    ex::FileSource cut_src(path);
+    CHECK(ex::open_archive(cut_src, cut, err), "the cut opens: %s", err.c_str());
+    CHECK(cut.h.max_zoom == 14 && cut.meta.find("\"errant:extract\"") != std::string::npos &&
+              cut.meta.find("Test box") != std::string::npos, "the cut's header and metadata");
+    CHECK(cut.h.min_lon < ex::x_to_lon(4823.3, n) && cut.h.max_lon > ex::x_to_lon(4824.7, n), "the cut's box holds the area");
+    std::vector<uint64_t> far{ex::zxy_to_id(14, 4823 + 5, 6160)};
+    int far_in = 0;
+    compare_tiles(fixture, path, far, far_in);
+    CHECK(far_in == 0, "a tile far outside the box is not in the cut");
+
+    // again: the same file, kept, nothing fetched
+    ft::Fetch g;
+    CHECK(g.plan(http, fixture, job, info, nullptr, err), "plan again: %s", err.c_str());
+    bool again = false;
+    std::string path2;
+    CHECK(g.download(workdir, nullptr, path2, again, err) && again && path2 == path, "a finished file is kept");
+
+    // a cancel leaves no .pmtiles and no .part
+    fs::remove(path, ec);
+    ft::Fetch h;
+    CHECK(h.plan(http, fixture, job, info, nullptr, err), "plan a third time");
+    bool cancel_skipped = false;
+    CHECK(!h.download(workdir, [](uint64_t, uint64_t) { return false; }, path2, cancel_skipped, err) && err == "cancelled",
+          "cancelled: %s", err.c_str());
+    CHECK(!fs::exists(path) && !fs::exists(path + ".part"), "a cancel leaves nothing behind");
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 3) {
-        std::fprintf(stderr, "usage: errant_map_check OUT.ppm ARCHIVE.pmtiles\n");
+    if (argc != 4) {
+        std::fprintf(stderr, "usage: errant_map_check OUT.ppm ARCHIVE.pmtiles WORKDIR\n");
         return 2;
     }
+    ids();
+    covering();
+    naming();
+    regions();
+    extracting(argv[2], argv[3]);
     errant::MapEngine engine;
     CHECK(engine.add_path(argv[2]) == 1, "archive %s not opened", argv[2]);
     double lat = 0, lon = 0;

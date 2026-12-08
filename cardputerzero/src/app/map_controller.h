@@ -38,6 +38,14 @@ public:
     void compose(uint16_t* px, int w, int h, int top) override;
     bool take_dirty() override;
 
+    /* Where a download "around here" is centred: the fix, else the view.
+     * False with neither. */
+    bool here(double& lat, double& lon) const;
+
+    /* A downloaded archive opened on the running map; with no fix, the
+     * map goes to (lat, lon), the middle of what was downloaded. */
+    void add_archive(const std::string& path, double lat, double lon);
+
 private:
     void tick();
     void apply_pan();

@@ -27,9 +27,16 @@ struct ShortcutSpec {
     const char* action;
 };
 
-/* The receiver page: back to the map is all there is. */
-constexpr std::array<ShortcutSpec, 1> kInfoShortcuts = {{
-    {"ESC", "Back to map"},
+/* The pages without the icon row: the receiver, and downloads. */
+constexpr std::array<ShortcutSpec, 3> kInfoShortcuts = {{
+    {"ESC", "Map"},
+    {"M", "Get maps"},
+    {"", ""},
+}};
+constexpr std::array<ShortcutSpec, 3> kDownloadShortcuts = {{
+    {"ESC", "Back"},
+    {"UP/DN", "Choose"},
+    {"ENTER", "Go"},
 }};
 
 } // namespace
@@ -98,6 +105,7 @@ void NavBar::create_shortcut_hints() {
     for (size_t index = 0; index < kInfoShortcuts.size(); ++index) {
         const auto& shortcut = kInfoShortcuts[index];
         auto* item = lv_obj_create(shortcut_bar_);
+        shortcut_items_[index] = item;
         lv_obj_remove_style_all(item);
         lv_obj_set_size(item, LV_SIZE_CONTENT, LV_PCT(100));
         lv_obj_set_flex_flow(item, LV_FLEX_FLOW_ROW);
@@ -112,6 +120,7 @@ void NavBar::create_shortcut_hints() {
 
         auto* label = lv_label_create(item);
         lv_label_set_text(label, shortcut.action);
+        shortcut_action_labels_[index] = label;
         lv_obj_set_style_text_font(label, text_font, 0);
         reactive::bind_theme(label, view_model_.dark_mode_subject(), reactive::ThemeRole::Text);
     }
@@ -141,7 +150,17 @@ void NavBar::create_icon_buttons() {
 }
 
 void NavBar::update_icon_buttons() {
-    const bool is_info_page = view_model_.current_page() == model::AppPage::Info;
+    const bool is_download_page = view_model_.current_page() == model::AppPage::Download;
+    const bool is_info_page = view_model_.current_page() == model::AppPage::Info || is_download_page;
+    const auto& hints = is_download_page ? kDownloadShortcuts : kInfoShortcuts;
+    for (size_t i = 0; i < hints.size(); ++i) {
+        if (shortcut_key_labels_[i]) lv_label_set_text(shortcut_key_labels_[i], hints[i].key);
+        if (shortcut_action_labels_[i]) lv_label_set_text(shortcut_action_labels_[i], hints[i].action);
+        if (shortcut_items_[i]) {
+            if (hints[i].key[0]) lv_obj_remove_flag(shortcut_items_[i], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(shortcut_items_[i], LV_OBJ_FLAG_HIDDEN);
+        }
+    }
     const bool is_dark_mode = view_model_.is_dark_mode();
     const auto colors = view::palette(is_dark_mode);
     const char* theme_icon = is_dark_mode ? ICON_SUN : ICON_MOON;

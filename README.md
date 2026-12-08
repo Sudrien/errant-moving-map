@@ -34,7 +34,8 @@ the small one in this firmware's own `.bin`. The board's four libraries:
 **Also on the M5Stack CardputerZero** with the Cap LoRa-1262: the same
 map code in an app built on
 [CardputerZero/template](https://github.com/CardputerZero/template),
-drawn to `/dev/fb0`. See [`cardputerzero/README.md`](cardputerzero/README.md).
+drawn to `/dev/fb0`, which downloads its maps itself. See
+[`cardputerzero/README.md`](cardputerzero/README.md).
 
 ## Status: milestone 2, and the start of 3
 

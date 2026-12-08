@@ -8,10 +8,11 @@
 
 namespace model {
 
-/* The map, and the receiver's detail behind it. */
+/* The map, the receiver's detail behind it, and map downloads. */
 enum class AppPage {
-    Map  = 0,
-    Info = 1,
+    Map      = 0,
+    Info     = 1,
+    Download = 2,
 };
 
 class BaseModel {

@@ -2071,6 +2071,63 @@ Built and run in the simulator (the receiver fed through a pty), cross
 built with the cp0-cross preset, and `cp0-cross-package` makes an arm64
 .deb that passes the template's validator. Not run on a CardputerZero.
 
+### 0066 -- maps downloaded on the CardputerZero
+
+The maps page needs a browser with File System Access or Web Serial to
+put files on a card; the CardputerZero has neither to count on, so the
+app cuts its maps itself. Key M opens a download page: a square around
+here (the fix, or the middle of the map; 10, 25, 50 or 100 km), or a
+country or state found by typing, from the page's own published
+`regions/` (tools/web_regions.py's index.json and outlines, cached in
+`~/.cache/errant-map/regions`). Enter plans -- the build's header and
+the directories the area needs, and the file's size, with a warning if
+the card has less free -- and Enter again downloads into `~/maps`. The
+file is opened on the running map (MapEngine::add_path now holds the
+render off the archives while one is added, then redoes every tile with
+no data), and with no fix the map goes to it.
+
+`src/map/pmtiles_extract.cpp` is web/index.html's extract core in C++,
+function for function: zxyToId, cover (edges, even-odd inside, one ring
+round), wantedIds, parseDir/serializeDir, buildDirs (go-pmtiles' leaf
+sizing), the header, collectTiles, writeArchive (contents once each in
+source order, runs folded, clustered kept honest), gather's GAP and
+CHUNK, dataDate, retryAfterMs, slug with an NFD-like fold from
+Python's unicodedata for U+00C0-U+024F. Not ported: planFiles' split
+under 4 GB, since the card is ext4 -- one file, as the page's exFAT
+choice; and PARALLEL 4, since it runs on a worker thread one request at
+a time. kMaxTiles is 4e6 rather than 25e6, for 512 MB. Writes go to
+`.part`, renamed when whole; a file already there at exactly the size is
+kept and nothing fetched (the page's 0056); a cancel or a failure leaves
+nothing.
+
+`src/map/map_fetch.cpp` is the page's region search (code, name, start,
+part; "state, country"; countries first, bigger first), polygonsOf,
+and a plan/download pair; `src/map/mini_json.cpp` reads the JSON (cJSON
+is the Tab5's managed component, not here). `src/net/http_client.cpp`
+is libcurl -- in the BSP sysroot, libcurl4t64 on the device -- with the
+page's retry rules: a 429 or 503 waits its Retry-After, others 1, 2, 4
+s; a 200 to a range request is refused, since it cannot be read in
+pieces. `app/map_downloader.cpp` is the page's state machine (browse,
+planning, ready, fetching, done, error) on a worker, fed to the view
+model on a timer; `view/screens/download_screen.cpp` shows it. evdev
+now maps every letter, the digits, space, backspace, '-' and the
+apostrophe, for the search. `tools/errant_map_fetch.cpp` is the same
+from a shell (`--list`, `--region`, `--around`), installed beside the
+app. app-builder.json: network true, version 0.2.0.
+
+errant_map_check runs webextracttest.js's own cases (ids, the cover of
+a box, a sliver, a hole, mainland, dates, retry waits), the region
+search, and the fixture cut through Fetch, every tile compared with the
+source through mapcore's reader, the second download kept, a cancel
+leaving nothing. By hand: the page's own JavaScript wantedIds and the
+port's gave the same 1675 ids for an irregular polygon with a hole and
+an island at z6-13; errant_map_fetch and the page in the simulator ran
+against a local range server serving the fixture and a made-up
+regions/, through a 429 with Retry-After, a server ignoring ranges, and
+the region list cached and offline. The real Source Cooperative mirror
+and the published regions/ were not reachable from where this was
+built; not run on a CardputerZero.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

@@ -23,8 +23,10 @@ lastfix, sun and the NMEA parser.
 ## What it does
 
 - Every `.pmtiles` in `~/maps` (or wherever `maps=` says) opened, newest
-  first by the date in its name, as on the Tab5. Cut them with the Tab5's
-  maps page or `m5tab5/tools/plan_extracts.py` (see the top-level README).
+  first by the date in its name, as on the Tab5.
+- Maps downloaded on the device itself (key M): a country or state, or a
+  square around you, cut from a Protomaps build the way the maps page
+  cuts them, and on the map as soon as they land. No browser needed.
 - The position from the Cap LoRa-1262's ATGM336H (AT6668), NMEA at
   115200 on `/dev/serial0`. A marker, blue with a good 3D fix and grey
   with a rough one, a course needle above 3 km/h, and a status line:
@@ -38,8 +40,8 @@ lastfix, sun and the NMEA parser.
 - Panning, full screen, and a receiver page: fix, HDOP, altitude,
   satellites and signal per constellation.
 
-Not yet: network tiles, waypoints, the area cache, Wi-Fi positioning,
-zoom levels other than 14. AssistNow is u-blox's and does not apply to
+Not yet: tiles fetched while you move (the Tab5's network tiles),
+waypoints, Wi-Fi positioning, zoom levels other than 14. AssistNow is u-blox's and does not apply to
 this receiver. The LoRa radio on the Cap is not used.
 
 ## Keys
@@ -53,8 +55,49 @@ this receiver. The LoRa radio on the Cap is not used.
 | 8 | Receiver page (ESC back) |
 | Arrows, `;` `,` `.` `/` | Pan a third of the map |
 | L | Labels on and off |
+| M | Get maps (also from the receiver page) |
 | HELP | The keys, on screen |
 | PrtSc | Screenshot to `~/Pictures/Screenshots` |
+
+## Getting maps
+
+Press **M**. The page offers a square around where you are (the fix, or
+the middle of the map) -- left and right choose 10, 25, 50 or 100 km --
+and, as you type, the countries and states that match: the maps page's
+own list, from Natural Earth. `georgia, us` narrows to a country; codes
+work too (`US-OR`). Up and down choose, Enter reads the build's
+directories and says how big the file will be, Enter again downloads it
+into `~/maps`. ESC cancels at any point, and a cancelled or failed
+download leaves nothing behind; a file already there whole is kept, not
+fetched again.
+
+What it does is web/index.html's extract, ported line for line
+(`src/map/pmtiles_extract.cpp`, checked against the page's own tests and
+against the page's JavaScript itself): zoom 6-14, the area's tiles and a
+ring round them, from the
+[Source Cooperative mirror](https://data.source.coop/protomaps/openstreetmap/v4.pmtiles)
+of the newest Protomaps build. One file, named as the page names them
+(`us-or_z6-14_20261203.pmtiles`). The region list is the maps page's
+`regions/`, fetched once and kept in `~/.cache/errant-map/regions` so it
+can be searched offline afterwards.
+
+It needs a network: Wi-Fi or Ethernet, as Raspberry Pi OS has it set up
+(`nmtui`). A state at z6-14 is hundreds of MB to a few GB and an hour or
+more on Wi-Fi; a 25 km square is tens of MB. The page holds up to four
+million tiles -- a large state -- and says so past that; a whole
+country is still `m5tab5/tools/plan_extracts.py` on a PC.
+
+The same from a shell, on the device over ssh or on a PC:
+
+```shell
+errant_map_fetch --list oregon
+errant_map_fetch --region us-or            # the first match
+errant_map_fetch --around 45.52,-122.68,25 # lat,lon,km
+```
+
+`--out`, `--source`, `--regions` and `--mainland` (a country's main part
+and what is near it) as the page has them; `errant_map_fetch` with no
+arguments lists them.
 
 ## Configuration
 
@@ -71,14 +114,23 @@ maps=~/maps                 # repeat for more; files or directories
 gnss_device=/dev/serial0    # empty: no receiver (the simulator's default)
 gnss_baud=115200
 auto_night=yes
+
+[download]
+dir=~/maps                  # where M puts maps; keep it among maps=
+source=                     # empty: the Source Cooperative mirror
+regions=                    # empty: the published maps page's regions/
 ```
 
 The last fix is kept in `~/.local/state/errant-map/lastfix.dat`.
 
 In the simulator, `ERRANT_MAPS=<path>` adds an archive,
 `ERRANT_GNSS_DEVICE=<tty>` reads a receiver (a USB GPS on a PC, or a
-pty), and `ERRANT_SCREENSHOT_AFTER_MS=<ms>` takes a screenshot that long
-after start and quits -- how the screenshots above were made.
+pty), `ERRANT_START_PAGE=info|download` starts on that page,
+`ERRANT_KEYS` types keys (`\n` Enter, `\e` ESC, `\d` down, `\w` a
+pause, ...), and `ERRANT_SCREENSHOT_AFTER_MS=<ms>` takes a screenshot that
+long after start and quits -- how the screenshots above were made. The
+simulator draws text with LVGL's built-in ASCII font; the device uses
+the system's Noto Sans CJK, so place names in any script show there.
 
 ## Setting up the board
 
@@ -107,10 +159,10 @@ directory:
 ```shell
 cmake --preset linux-x86-64                 # or darwin-arm64, ...
 cmake --build --preset linux-x86-64-dbg
-ctest --test-dir build/linux-x86-64 -C Debug  # the map on the fixture, no display
+ctest --test-dir build/linux-x86-64 -C Debug  # the map and the extract on the fixture
 ./build/linux-x86-64/Debug/errant_map
 
-cmake --workflow --preset cp0-cross-package   # dist/ErrantMap_0.1.0_rev1_arm64.deb
+cmake --workflow --preset cp0-cross-package   # dist/ErrantMap_0.2.0_rev1_arm64.deb
 REMOTE_USER=<user> REMOTE_HOST=<device-ip> ./deploy.sh
 ```
 

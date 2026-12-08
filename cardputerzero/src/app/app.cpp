@@ -10,6 +10,7 @@
 #include "asset_manager.h"
 #include "help_popup.h"
 #include "map_controller.h"
+#include "map_downloader.h"
 #include "logger.h"
 #include "linux_input.h"
 #include "screenshot_service.h"
@@ -130,14 +131,21 @@ void persist_dark_mode_observer(lv_observer_t* observer, lv_subject_t* subject) 
 
 class ShortcutController {
 public:
-    ShortcutController(viewmodel::BaseViewModel& view_model, AssetManager& assets)
+    ShortcutController(viewmodel::BaseViewModel& view_model, AssetManager& assets, MapDownloader& downloader)
         : view_model_(view_model),
+          downloader_(downloader),
           toast_(std::make_unique<view::widgets::Toast>(lv_layer_top(), view_model, assets)),
           help_popup_(std::make_unique<view::widgets::HelpPopup>(lv_layer_top(), view_model, assets)) {
         toast_->build();
         help_popup_->build();
         platform::set_global_key_listener(global_key_listener, this);
         platform::set_key_release_listener(key_release_listener, this);
+    }
+
+    /* A key as if pressed and let go: the simulator's ERRANT_KEYS. */
+    void inject(uint32_t key) {
+        handle_key(key, false);
+        handle_release(key);
     }
 
     ~ShortcutController() {
@@ -186,6 +194,22 @@ private:
             if (key == LV_KEY_ESC && !long_pressed) {
                 help_popup_->hide();
             }
+            return true;
+        }
+
+        if (view_model_.current_page() == model::AppPage::Download) {
+            if (long_pressed || downloader_.handle_key(key)) {
+                return true;
+            }
+            if (key == LV_KEY_ESC) {
+                view_model_.show_map_page();
+            }
+            return true;
+        }
+
+        if (!long_pressed && (key == 'm' || key == 'M') &&
+            view_model_.current_page() != model::AppPage::Download) {
+            view_model_.show_download_page();
             return true;
         }
 
@@ -291,6 +315,7 @@ private:
     }
 
     viewmodel::BaseViewModel& view_model_;
+    MapDownloader& downloader_;
     std::unique_ptr<view::widgets::Toast> toast_;
     std::unique_ptr<view::widgets::HelpPopup> help_popup_;
     uint32_t exit_key_pressed_{0};
@@ -393,14 +418,35 @@ int Application::run() {
     }
     MapController map(view_model, config, state_directory());
 
+    MapDownloader downloader(view_model, map, config);
+
     ScreenManager screen_manager(view_model, assets, map);
     screen_manager.start();
-    ShortcutController shortcuts(view_model, assets);
+    ShortcutController shortcuts(view_model, assets, downloader);
+
+    /* ERRANT_START_PAGE=info|download: start there -- for screenshots. */
+    if (const char* page = std::getenv("ERRANT_START_PAGE")) {
+        if (std::strcmp(page, "info") == 0) {
+            view_model.show_info_page();
+        } else if (std::strcmp(page, "download") == 0) {
+            view_model.show_download_page();
+        }
+    }
 
     DarkModePersistence dark_mode_persistence{user_config_path, view_model.is_dark_mode()};
     auto* dark_mode_observer = lv_subject_add_observer(view_model.dark_mode_subject(),
                                                         persist_dark_mode_observer,
                                                         &dark_mode_persistence);
+
+#if USE_DESKTOP
+    /* ERRANT_KEYS (simulator only): keys typed one every 400 ms from the
+     * start, for screenshots of pages that need typing. Plain characters
+     * as themselves; \n Enter, \e ESC, \u \d \l \r the arrows, \b
+     * backspace, \w a pause. */
+    std::string keys = std::getenv("ERRANT_KEYS") ? std::getenv("ERRANT_KEYS") : "";
+    size_t key_at = 0;
+    uint32_t next_key = lv_tick_get() + 1000;
+#endif
 
     /* ERRANT_SCREENSHOT_AFTER_MS: a screenshot that long after start, then
      * quit -- for the store's 320 x 170 screenshots from the simulator. */
@@ -422,6 +468,27 @@ int Application::run() {
     ) {
         lv_timer_handler();
         lv_delay_ms(5);
+#if USE_DESKTOP
+        if (key_at < keys.size() && static_cast<int32_t>(lv_tick_get() - next_key) >= 0) {
+            uint32_t k = static_cast<unsigned char>(keys[key_at++]);
+            if (k == '\\' && key_at < keys.size()) {
+                switch (keys[key_at++]) {
+                    case 'n': k = LV_KEY_ENTER; break;
+                    case 'e': k = LV_KEY_ESC; break;
+                    case 'u': k = LV_KEY_UP; break;
+                    case 'd': k = LV_KEY_DOWN; break;
+                    case 'l': k = LV_KEY_LEFT; break;
+                    case 'r': k = LV_KEY_RIGHT; break;
+                    case 'b': k = LV_KEY_BACKSPACE; break;
+                    default: k = 0; break;
+                }
+            }
+            if (k) {
+                shortcuts.inject(k);
+            }
+            next_key = lv_tick_get() + 400;
+        }
+#endif
         if (shot_after && lv_tick_elaps(started) >= shot_at) {
             const auto shot = platform::screenshot::capture_active_screen();
             LOG_INFO("screenshot: {}", shot.success ? shot.path : shot.error);

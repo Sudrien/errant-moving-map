@@ -74,6 +74,7 @@ struct MapEngine::Impl {
     bool            ready{false};
 
     std::mutex        lock;
+    std::mutex        render_lock;  /* held around every read of the archives */
     std::thread       worker;
     std::atomic<bool> quit{false};
     std::atomic<bool> dirty{true};
@@ -160,9 +161,14 @@ int MapEngine::add_path(const std::string& path) {
         return 0;
     }
     const auto name = fs::path(path).filename().string();
-    std::lock_guard<std::mutex> g(m.lock);
-    mapset_add_dated(&m.set, &a->arc, mapset_name_date(name.c_str()));
-    m.archives.push_back(std::move(a));
+    {
+        std::lock_guard<std::mutex> r(m.render_lock);
+        std::lock_guard<std::mutex> g(m.lock);
+        mapset_add_dated(&m.set, &a->arc, mapset_name_date(name.c_str()));
+        m.archives.push_back(std::move(a));
+        if (m.view.placed) mapview_redo(&m.view, true);
+        m.dirty = true;
+    }
     std::fprintf(stderr, "map: %s\n", path.c_str());
     return 1;
 }
@@ -223,6 +229,15 @@ bool MapEngine::placed() const {
     return impl_->view.placed;
 }
 
+bool MapEngine::centre(double& lat, double& lon) const {
+    std::lock_guard<std::mutex> g(impl_->lock);
+    if (!impl_->ready || !impl_->view.placed) return false;
+    const double n = std::ldexp(1.0, kViewZoom);
+    lon = impl_->view.fx / n * 360.0 - 180.0;
+    lat = std::atan(std::sinh(M_PI * (1 - 2 * impl_->view.fy / n))) * 180.0 / M_PI;
+    return true;
+}
+
 void MapEngine::set_dark(bool dark) {
     impl_->want_dark = dark;
 }
@@ -269,9 +284,13 @@ void MapEngine::render_loop() {
         }
 
         if (cz_took) {
-            maprender_resize(&m.render, COARSE_PX);
-            const tile_state_t t = mapset_render(&m.set, &m.render, cz_id, cz_px, 0);
-            maprender_resize(&m.render, SUBTILE_PX);
+            tile_state_t t;
+            {
+                std::lock_guard<std::mutex> r(m.render_lock);
+                maprender_resize(&m.render, COARSE_PX);
+                t = mapset_render(&m.set, &m.render, cz_id, cz_px, 0);
+                maprender_resize(&m.render, SUBTILE_PX);
+            }
             std::lock_guard<std::mutex> g(m.lock);
             mapview_coarse_commit(&m.view, cz_id, t);
             m.dirty = true;
@@ -282,7 +301,11 @@ void MapEngine::render_loop() {
             continue;
         }
         const auto t0 = std::chrono::steady_clock::now();
-        const tile_state_t t = mapset_render(&m.set, &m.render, job.id, px, SUBTILE_SPLIT);
+        tile_state_t t;
+        {
+            std::lock_guard<std::mutex> r(m.render_lock);
+            t = mapset_render(&m.set, &m.render, job.id, px, SUBTILE_SPLIT);
+        }
         m.render.labels = nullptr;
         {
             std::lock_guard<std::mutex> g(m.lock);

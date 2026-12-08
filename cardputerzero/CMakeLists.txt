@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.31)
 
-project(errant_map VERSION 0.1.0 LANGUAGES C CXX)
+project(errant_map VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -425,6 +425,9 @@ add_library(errant_map_engine STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/draw.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/font5x7.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/map_engine.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/map/pmtiles_extract.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/map/mini_json.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/map/map_fetch.cpp"
 )
 target_compile_definitions(errant_map_engine PUBLIC SUBTILE_PX=512 COARSE_PX=512)
 target_include_directories(errant_map_engine
@@ -434,19 +437,45 @@ target_include_directories(errant_map_engine
         "${ERRANT_MAPCORE_DIR}/include"
         ${PLATFORM_INCLUDE_DIR}
 )
-target_link_libraries(errant_map_engine PUBLIC Threads::Threads ${PLATFORM_LIBS})
+target_link_libraries(errant_map_engine PUBLIC Threads::Threads ZLIB::ZLIB ${PLATFORM_LIBS})
 if(NOT MSVC)
     target_link_libraries(errant_map_engine PUBLIC m)
 endif()
 
+# Map downloads' HTTP (src/net): libcurl, the system's on a PC, the BSP's
+# for the CardputerZero. Apart from the engine, so its tests need no curl.
+if(USE_DESKTOP)
+    find_package(CURL REQUIRED)
+    set(ERRANT_CURL_TARGET CURL::libcurl)
+else()
+    cm0_find_header(CURL_INCLUDE_DIR curl/curl.h
+        "${CM0_SYSROOT}/usr/include/${CM0_MULTIARCH}"
+        "${CM0_SYSROOT}/usr/include"
+    )
+    cm0_find_library(CURL_LIBRARY curl)
+    if(NOT CURL_INCLUDE_DIR OR NOT CURL_LIBRARY)
+        message(FATAL_ERROR "Missing libcurl header/library in BSP sysroot: ${CM0_SYSROOT}")
+    endif()
+    cm0_add_imported_library(CM0::CURL "${CURL_LIBRARY}" "${CURL_INCLUDE_DIR}")
+    set(ERRANT_CURL_TARGET CM0::CURL)
+endif()
+add_library(errant_http STATIC "${CMAKE_CURRENT_SOURCE_DIR}/src/net/http_client.cpp")
+target_include_directories(errant_http PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/net")
+target_link_libraries(errant_http PUBLIC errant_map_engine ${ERRANT_CURL_TARGET})
+
+# Maps downloaded from a shell, with the app's own code: on the device over
+# ssh, or on a PC (README, Maps).
+add_executable(errant_map_fetch tools/errant_map_fetch.cpp)
+target_link_libraries(errant_map_fetch PRIVATE errant_http)
+
 # One frame of m5tab5/test/fixture.pmtiles drawn with no LVGL, display,
-# keyboard or receiver: `ctest` (or errant_map_check out.ppm by hand).
+# keyboard or receiver, and the extract on it: `ctest` (or by hand).
 add_executable(errant_map_check tools/errant_map_check.cpp)
 target_link_libraries(errant_map_check PRIVATE errant_map_engine)
 enable_testing()
 add_test(NAME map_fixture
     COMMAND errant_map_check "${CMAKE_CURRENT_BINARY_DIR}/map_fixture.ppm"
-            "${ERRANT_TAB5_DIR}/test/fixture.pmtiles")
+            "${ERRANT_TAB5_DIR}/test/fixture.pmtiles" "${CMAKE_CURRENT_BINARY_DIR}/extract_test")
 
 # ====================================================
 # Platform sources
@@ -652,6 +681,7 @@ target_link_libraries(${PROJECT_NAME}_core
         lvgl
         logger
         errant_map_engine
+        errant_http
         ${PROJECT_NAME}_view
         ${PROJECT_NAME}_viewmodel
         ${PROJECT_NAME}_platform
