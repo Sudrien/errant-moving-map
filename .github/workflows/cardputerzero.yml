@@ -1,0 +1,179 @@
+# SPDX-License-Identifier: MIT
+name: Build the CardputerZero package
+
+# The CardputerZero app (cardputerzero/, 0065) as an arm64 .deb, with the
+# template's own cross build: `cmake --workflow --preset cp0-cross-package`,
+# which downloads the CardputerZero BSP sysroot on first configure. Every
+# push or pull request that touches it is tested and packaged, the .deb
+# kept as an artifact; a v* tag adds it to that tag's release, beside the
+# Tab5 firmware main.yml puts there. A manual run builds any ref, and
+# releases only when asked, as main.yml does.
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+    paths:
+      - 'cardputerzero/**'
+      - 'm5tab5/main/**'
+      - 'm5tab5/components/mapcore/**'
+      - 'm5tab5/test/fixture.pmtiles'
+      - '.github/workflows/cardputerzero.yml'
+  pull_request:
+    paths:
+      - 'cardputerzero/**'
+      - 'm5tab5/main/**'
+      - 'm5tab5/components/mapcore/**'
+      - 'm5tab5/test/fixture.pmtiles'
+      - '.github/workflows/cardputerzero.yml'
+  workflow_dispatch:
+    inputs:
+      git_ref:
+        description: 'Git tag, branch, or commit to build (e.g. v0.1.0)'
+        required: true
+        default: 'main'
+        type: string
+      release:
+        description: 'Also add the .deb to the release of this tag'
+        required: false
+        default: false
+        type: boolean
+
+# contents: write adds to the release. id-token and attestations sign and
+# store the build provenance.
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+# src: what the package was built and checked with (ARCHITECTURE, 0065,
+# 0066): cmake 4.5.1 from PyPI, and ubuntu-24.04's aarch64 GCC 13.3. The
+# template asks for cmake 3.31 at least; the runner's own may be either
+# side of that, so it is pinned.
+env:
+  CMAKE_VERSION: '4.5.1'
+
+jobs:
+  # The map and the extract on the fixture, on the runner itself, before
+  # the cross build: errant_map_check needs no display, keyboard or
+  # receiver. Configuring the desktop preset still finds the simulator's
+  # libraries, so they are installed.
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: cardputerzero
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.git_ref || github.ref }}
+
+      - name: Install the build tools and the simulator's libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build libsdl2-dev libfreetype-dev libpng-dev \
+            libjpeg-dev libfmt-dev libcurl4-openssl-dev zlib1g-dev
+          pip install --user "cmake==$CMAKE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Test the map and the extract
+        run: |
+          cmake --version | head -1
+          cmake --preset linux-x86-64
+          cmake --build --preset linux-x86-64-rel --target errant_map_check
+          ctest --test-dir build/linux-x86-64 -C Release --output-on-failure
+
+  package:
+    needs: test
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: cardputerzero
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.git_ref || github.ref }}
+
+      # As main.yml: a manual release must name a tag that exists, or
+      # action-gh-release makes one on the default branch's newest commit.
+      - name: Check that a release is of a tag
+        if: github.event_name == 'workflow_dispatch' && inputs.release
+        env:
+          GIT_REF: ${{ github.event.inputs.git_ref }}
+        run: |
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$GIT_REF" > /dev/null; then
+            echo "::error::'$GIT_REF' is not a tag; a release can only be made from a tag"
+            exit 1
+          fi
+
+      - name: Work out the version string
+        id: ver
+        env:
+          REF_NAME: ${{ github.event.inputs.git_ref || github.ref_name }}
+        run: |
+          echo "ref=$REF_NAME" >> "$GITHUB_OUTPUT"
+          echo "name=${REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
+
+      - name: Install the cross compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build g++-aarch64-linux-gnu
+          pip install --user "cmake==$CMAKE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # The BSP sysroot (about 400 MB, from CardputerZero's own releases)
+      # and LVGL are fetched by the first configure; not cached, so every
+      # package is built from what those releases hold now.
+      - name: Build the package
+        run: |
+          cmake --version | head -1
+          aarch64-linux-gnu-g++ --version | head -1
+          cmake --workflow --preset cp0-cross-package
+
+      # The template's own check of app-builder.json against the package
+      # (the cardputerzero-package-release skill), then the file's name
+      # for the steps after.
+      - name: Check the package
+        id: deb
+        run: |
+          deb=$(ls dist/*_arm64.deb)
+          test "$(echo "$deb" | wc -l)" -eq 1
+          cmake -DPACKAGE_FILE="$deb" -P .agents/skills/cardputerzero-package-release/scripts/validate_app_builder.cmake
+          dpkg-deb -f "$deb" Package Version Depends
+          dpkg-deb -c "$deb" | awk '{print $6}' | grep '^./usr/bin/'
+          echo "path=cardputerzero/$deb" >> "$GITHUB_OUTPUT"
+          echo "file=$(basename "$deb")" >> "$GITHUB_OUTPUT"
+
+      # As main.yml: a signed record that this .deb, by its SHA-256, was
+      # built here from this commit:
+      #   gh attestation verify <file> --repo Sudrien/errant-moving-map-for-m5tab5
+      # Not on a pull request from a fork, which cannot be given the
+      # permissions.
+      - name: Attest build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ steps.deb.outputs.path }}
+
+      - name: Archive the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: errant-map-cardputerzero-${{ steps.ver.outputs.name }}
+          path: ${{ steps.deb.outputs.path }}
+          if-no-files-found: error
+
+      # By event, as main.yml. To the same tag's release: whichever of the
+      # two workflows finishes first makes it, the other adds its files.
+      - name: Add to the release
+        if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || inputs.release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.ref }}
+          name: ${{ steps.ver.outputs.ref }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: ${{ steps.deb.outputs.path }}

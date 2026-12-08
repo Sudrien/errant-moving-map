@@ -167,6 +167,16 @@ REMOTE_USER=<user> REMOTE_HOST=<device-ip> ./deploy.sh
 ```
 
 The cross build downloads the template's BSP sysroot on first configure.
+
+Or let GitHub build it: `.github/workflows/cardputerzero.yml` tests and
+packages every push and pull request that touches this app (the `.deb`
+is the run's artifact, under Actions), and a `v*` tag adds it to that
+tag's release beside the Tab5 firmware. Actions → *Build the
+CardputerZero package* → *Run workflow* builds any ref, and adds to a
+tag's release if asked. Each package is attested:
+`gh attestation verify <file> --repo Sudrien/errant-moving-map-for-m5tab5`.
+The package's version is `project()`'s in `CMakeLists.txt`, not the tag:
+raise it with each release.
 The map's sources come from `../m5tab5` (`ERRANT_TAB5_DIR`), so build it
 inside this repository.
 

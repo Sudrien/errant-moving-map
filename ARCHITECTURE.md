@@ -2128,6 +2128,33 @@ the region list cached and offline. The real Source Cooperative mirror
 and the published regions/ were not reachable from where this was
 built; not run on a CardputerZero.
 
+### 0067 -- the CardputerZero package built by GitHub
+
+`.github/workflows/cardputerzero.yml`: two jobs on ubuntu-24.04. `test`
+installs the simulator's libraries and runs errant_map_check (the map
+and the extract on the fixture) through ctest; `package` runs the
+template's own `cmake --workflow --preset cp0-cross-package` with the
+runner's g++-aarch64-linux-gnu (13.3) and cmake 4.5.1 from PyPI --
+what 0065 and 0066 were built with; the template wants 3.31 at least
+and the runner's own may be on either side -- then the template's
+validate_app_builder.cmake on the .deb, build provenance as main.yml
+has it (not on pull requests, which a fork cannot be given the
+permissions for), and the .deb as the run's artifact.
+
+Runs on pushes and pull requests touching cardputerzero/, the map code
+it builds from m5tab5/ (main/, components/mapcore/, the fixture), or
+the workflow; on every v* tag (path filters are not evaluated for tag
+pushes), where it adds the .deb to the tag's release with
+action-gh-release, beside main.yml's firmware -- whichever finishes
+first makes the release, the other adds to it; and by hand for any
+ref, releasing only to an existing tag, main.yml's check. The BSP
+(about 400 MB) and LVGL are fetched by each configure, not cached.
+
+The package's version stays `project()`'s, not the tag's. Both jobs'
+commands were run in a fresh clone with nothing cached, the BSP
+downloaded from CardputerZero's release, and actionlint passes; the
+workflow itself has not run on GitHub.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
