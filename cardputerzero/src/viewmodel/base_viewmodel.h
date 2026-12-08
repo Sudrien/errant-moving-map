@@ -21,6 +21,16 @@ enum class FixState {
     Fine = 3,       /* 3D, HDOP under 2.5 (nmea.h gnss_fine()) */
 };
 
+/* The download page's nav keys, 4 to 8, as intents for app/map_downloader. */
+enum class DownloadKey {
+    None = 0,
+    Back = 1,       /* 4, as ESC: clear, cancel, or leave */
+    Up = 2,         /* 5 */
+    Down = 3,       /* 6 */
+    Size = 4,       /* 7: the next size of the square around here */
+    Go = 5,         /* 8, as Enter: plan, then download */
+};
+
 class BaseViewModel {
 public:
     BaseViewModel();
@@ -45,6 +55,7 @@ public:
     lv_subject_t* dl_selected_subject();    /* the lit row among them, -1 none */
     lv_subject_t* dl_status_subject();      /* the line under them */
     lv_subject_t* dl_progress_subject();    /* 0..1000, -1 hidden */
+    lv_subject_t* dl_key_subject();         /* DownloadKey, set per press, then None */
     lv_subject_t* quit_requested_subject();
 
     bool is_dark_mode() const;
@@ -72,6 +83,7 @@ public:
     void set_status(const char* text, FixState state);
     void set_info(const char* text);
     void scroll_info(int direction);
+    void download_key(DownloadKey key);
     void set_download(const char* query, const char* rows, int selected, const char* status, int progress);
 
     void request_quit();
@@ -95,6 +107,7 @@ private:
     reactive::IntSubject dl_selected_subject_;
     reactive::StringSubject<384> dl_status_subject_;
     reactive::IntSubject dl_progress_subject_;
+    reactive::IntSubject dl_key_subject_;
     reactive::BoolSubject quit_requested_subject_;
 };
 

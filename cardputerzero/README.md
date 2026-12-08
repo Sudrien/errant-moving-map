@@ -24,7 +24,7 @@ lastfix, sun and the NMEA parser.
 
 - Every `.pmtiles` in `~/maps` (or wherever `maps=` says) opened, newest
   first by the date in its name, as on the Tab5.
-- Maps downloaded on the device itself (key M): a country or state, or a
+- Maps downloaded on the device itself (8 on the receiver page): a country or state, or a
   square around you, cut from a Protomaps build the way the maps page
   cuts them, and on the map as soon as they land. No browser needed.
 - The position from the Cap LoRa-1262's ATGM336H (AT6668), NMEA at
@@ -58,25 +58,35 @@ receiver* for 4 to 8.
 | Key | Map page |
 | --- | --- |
 | Hold ESC / 4 | Exit |
-| 5, Enter, C | Follow the position again |
+| 5, Enter | Follow the position again |
 | 6 | Day / night |
-| 7, F | Full screen (title and nav bars hidden; keys still work) |
-| 8 | Receiver page (ESC back) |
+| 7 | Full screen (title and nav bars hidden; keys still work) |
+| 8 | Receiver page |
 | Arrows, `;` `,` `.` `/` | Pan a third of the map |
 | L | Labels on and off |
-| M | Get maps (also from the receiver page) |
+
+Every page has its own five words over 4 to 8; only ESC is named, beside
+the word on 4, which does what ESC does.
+
+| Key | Receiver page | Download page |
+| --- | --- | --- |
+| ESC / 4 | Back to the map | Clear, cancel, back |
+| 5 / 6 | Scroll | Choose |
+| 7 | | Size of the square round here |
+| 8 | Get maps | Plan, then download |
 | HELP | The keys, on screen |
 | PrtSc | Screenshot to `~/Pictures/Screenshots` |
 
 ## Getting maps
 
-Press **M**. The page offers a square around where you are (the fix, or
-the middle of the map) -- left and right choose 10, 25, 50 or 100 km --
+Press **8** on the map, then **8** on the receiver page. The page offers
+a square around where you are (the fix, or the middle of the map) -- 7
+goes round 10, 25, 50 and 100 km --
 and, as you type, the countries and states that match: the maps page's
 own list, from Natural Earth. `georgia, us` narrows to a country; codes
-work too (`US-OR`). Up and down choose, Enter reads the build's
-directories and says how big the file will be, Enter again downloads it
-into `~/maps`. ESC cancels at any point, and a cancelled or failed
+work too (`US-OR`). 5 and 6 choose, 8 reads the build's
+directories and says how big the file will be, 8 again downloads it
+into `~/maps`. ESC or 4 cancels at any point, and a cancelled or failed
 download leaves nothing behind; a file already there whole is kept, not
 fetched again.
 
@@ -126,7 +136,7 @@ gnss_baud=115200
 auto_night=yes
 
 [download]
-dir=~/maps                  # where M puts maps; keep it among maps=
+dir=~/maps                  # where downloads go; keep it among maps=
 source=                     # empty: the Source Cooperative mirror
 regions=                    # empty: the published maps page's regions/
 ```

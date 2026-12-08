@@ -29,6 +29,9 @@ constexpr size_t kSizeCount = sizeof(kSizesKm) / sizeof(kSizesKm[0]);
 
 constexpr uint32_t kTimerMs = 100;
 
+/* Key 7's intent, below LVGL's key codes' range for printable text. */
+constexpr uint32_t kKeySize = 0x7f000001;
+
 std::string expand_home(const std::string& path) {
     if (!path.empty() && path[0] == '~') {
         if (const char* home = std::getenv("HOME")) return std::string(home) + path.substr(1);
@@ -52,9 +55,11 @@ void pop_utf8(std::string& s) {
     }
 }
 
+/* Letters and the marks names use; not digits, which are the nav keys
+ * (no country or state's name has one; codes are letters). */
 bool typeable(uint32_t key) {
-    return (key >= 'a' && key <= 'z') || (key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9') || key == ' ' ||
-           key == ',' || key == '-' || key == '\'' || key == '.';
+    return (key >= 'a' && key <= 'z') || (key >= 'A' && key <= 'Z') || key == ' ' || key == ',' || key == '-' ||
+           key == '\'' || key == '.';
 }
 
 } // namespace
@@ -68,6 +73,7 @@ MapDownloader::MapDownloader(viewmodel::BaseViewModel& view_model, MapController
       regions_url_(config.download_regions.empty() ? errant::fetch::kDefaultRegions : config.download_regions),
       cache_dir_(cache_directory()) {
     page_observer_ = lv_subject_add_observer(view_model_.current_page_subject(), page_cb, this);
+    key_observer_ = lv_subject_add_observer(view_model_.dl_key_subject(), key_cb, this);
     timer_ = lv_timer_create(timer_cb, kTimerMs, this);
     refresh();
 }
@@ -75,6 +81,7 @@ MapDownloader::MapDownloader(viewmodel::BaseViewModel& view_model, MapController
 MapDownloader::~MapDownloader() {
     if (timer_) lv_timer_delete(timer_);
     if (page_observer_) lv_observer_remove(page_observer_);
+    if (key_observer_) lv_observer_remove(key_observer_);
     cancel_ = true;
     if (worker_.joinable()) worker_.join();
 }
@@ -195,7 +202,7 @@ void MapDownloader::choose() {
         if (!ec && space.available < info.bytes) {
             info_.push_back(tr::format(_("Only %s free there!"), errant::fetch::fmt_bytes(space.available).c_str()));
         }
-        status_ = tr::format(_("ENTER downloads to %s. ESC back."), out_dir_.c_str());
+        status_ = tr::format(_("8 downloads to %s. ESC back."), out_dir_.c_str());
     });
 }
 
@@ -250,6 +257,8 @@ void MapDownloader::back_to_browse() {
 }
 
 bool MapDownloader::handle_key(uint32_t key) {
+    /* 4 to 8 are the nav bar's: they come back as key_cb()'s intents. */
+    if (key >= '4' && key <= '8') return false;
     State state;
     {
         std::lock_guard<std::mutex> g(lock_);
@@ -286,6 +295,9 @@ bool MapDownloader::handle_key(uint32_t key) {
         size_ix_ = size_ix_ > 0 ? size_ix_ - 1 : 0;
     } else if (selected_ == 0 && key == LV_KEY_RIGHT) {
         size_ix_ = size_ix_ + 1 < kSizeCount ? size_ix_ + 1 : size_ix_;
+    } else if (key == kKeySize) {
+        size_ix_ = (size_ix_ + 1) % kSizeCount;     /* 7: round the sizes, on the square's row */
+        selected_ = 0;
     } else if (key == LV_KEY_ENTER) {
         choose();
         refresh();
@@ -325,7 +337,7 @@ void MapDownloader::publish() {
             for (int i = top_; i < count && i < top_ + kRows; ++i) {
                 if (!rows.empty()) rows += '\n';
                 if (i == 0) {
-                    rows += tr::format(_("Around here: %.0f km square  < >"), kSizesKm[size_ix_]);
+                    rows += tr::format(_("Around here: %.0f km square (7)"), kSizesKm[size_ix_]);
                 } else {
                     const auto* r = hits_[static_cast<size_t>(i - 1)];
                     rows += r->label() + (r->code.empty() ? "" : "  (" + r->code + ")");
@@ -362,6 +374,21 @@ void MapDownloader::timer_cb(lv_timer_t* timer) {
     }
     if (index_now && self->hits_.empty() && !self->query_.empty()) self->refresh();
     else self->publish();
+}
+
+void MapDownloader::key_cb(lv_observer_t* observer, lv_subject_t* subject) {
+    auto* self = static_cast<MapDownloader*>(lv_observer_get_user_data(observer));
+    if (!self || self->view_model_.current_page() != model::AppPage::Download) return;
+    uint32_t key = 0;
+    switch (static_cast<viewmodel::DownloadKey>(lv_subject_get_int(subject))) {
+        case viewmodel::DownloadKey::Back: key = LV_KEY_ESC; break;
+        case viewmodel::DownloadKey::Up: key = LV_KEY_UP; break;
+        case viewmodel::DownloadKey::Down: key = LV_KEY_DOWN; break;
+        case viewmodel::DownloadKey::Size: key = kKeySize; break;
+        case viewmodel::DownloadKey::Go: key = LV_KEY_ENTER; break;
+        default: return;
+    }
+    if (!self->handle_key(key) && key == LV_KEY_ESC) self->view_model_.show_map_page();
 }
 
 void MapDownloader::page_cb(lv_observer_t* observer, lv_subject_t* subject) {

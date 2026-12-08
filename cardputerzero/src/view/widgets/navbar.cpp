@@ -26,24 +26,10 @@ struct IconSpec {
  * put a 58 px word's centre in the same places, the row being spaced
  * between 8 px margins. */
 constexpr int32_t kNavButtonW = 58;
-constexpr std::array<int32_t, 5> kNavButtonXOffsets = {17, 11, 2, -9, -17};
-
-struct ShortcutSpec {
-    const char* key;
-    const char* action;
-};
-
-/* The pages without the icon row: the receiver, and downloads. */
-constexpr std::array<ShortcutSpec, 3> kInfoShortcuts = {{
-    {"ESC", N_("Map")},
-    {"M", N_("Get maps")},
-    {"", ""},
-}};
-constexpr std::array<ShortcutSpec, 3> kDownloadShortcuts = {{
-    {"ESC", N_("Back")},
-    {N_("UP/DN"), N_("Choose")},
-    {"ENTER", N_("Go")},
-}};
+/* Key 4's is wider, for "ESC" and a word; the flex row's gaps shrink by a
+ * quarter of that each, and these keep every centre where it was. */
+constexpr int32_t kEscButtonW = 80;
+constexpr std::array<int32_t, 5> kNavButtonXOffsets = {6, -6, -9, -15, -17};
 
 } // namespace
 
@@ -84,52 +70,9 @@ void NavBar::build() {
     reactive::bind_theme(core_obj_, view_model_.dark_mode_subject(), reactive::ThemeRole::Bar);
 
     create_icon_buttons();
-    create_shortcut_hints();
     page_observer_ = reactive::observe_obj(core_obj_, view_model_.current_page_subject(), update_icons_cb, this);
     theme_observer_ = reactive::observe_obj(core_obj_, view_model_.dark_mode_subject(), update_icons_cb, this);
     update_icon_buttons();
-}
-
-void NavBar::create_shortcut_hints() {
-    shortcut_bar_ = lv_obj_create(core_obj_);
-    lv_obj_remove_style_all(shortcut_bar_);
-    lv_obj_set_size(shortcut_bar_, LV_PCT(100), LV_PCT(100));
-    lv_obj_set_flex_flow(shortcut_bar_, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(shortcut_bar_, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_hor(shortcut_bar_, 10, 0);
-    lv_obj_clear_flag(shortcut_bar_, LV_OBJ_FLAG_SCROLLABLE);
-
-    const lv_font_t* key_font = assets_.load_standard_font(14);
-    if (!key_font) {
-        key_font = &lv_font_montserrat_14;
-    }
-    const lv_font_t* text_font = assets_.load_standard_font(14, app::StandardFontWeight::Regular);
-    if (!text_font) {
-        text_font = &lv_font_montserrat_14;
-    }
-
-    for (size_t index = 0; index < kInfoShortcuts.size(); ++index) {
-        const auto& shortcut = kInfoShortcuts[index];
-        auto* item = lv_obj_create(shortcut_bar_);
-        shortcut_items_[index] = item;
-        lv_obj_remove_style_all(item);
-        lv_obj_set_size(item, LV_SIZE_CONTENT, LV_PCT(100));
-        lv_obj_set_flex_flow(item, LV_FLEX_FLOW_ROW);
-        lv_obj_set_flex_align(item, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_style_pad_column(item, 3, 0);
-        lv_obj_clear_flag(item, LV_OBJ_FLAG_SCROLLABLE);
-
-        auto* key = lv_label_create(item);
-        lv_label_set_text(key, shortcut.key);
-        lv_obj_set_style_text_font(key, key_font, 0);
-        shortcut_key_labels_[index] = key;
-
-        auto* label = lv_label_create(item);
-        lv_label_set_text(label, shortcut.action[0] ? _(shortcut.action) : "");
-        shortcut_action_labels_[index] = label;
-        lv_obj_set_style_text_font(label, text_font, 0);
-        reactive::bind_theme(label, view_model_.dark_mode_subject(), reactive::ThemeRole::Text);
-    }
 }
 
 void NavBar::create_icon_buttons() {
@@ -141,7 +84,7 @@ void NavBar::create_icon_buttons() {
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         icon_buttons_[i] = std::make_unique<IconButton>(core_obj_,
                                                         view_model_,
-                                                        kNavButtonW,
+                                                        i == 0 ? kEscButtonW : kNavButtonW,
                                                         24,
                                                         "",
                                                         icon_font_ ? icon_font_ : &lv_font_montserrat_12,
@@ -157,82 +100,65 @@ void NavBar::create_icon_buttons() {
     }
 }
 
+/* Every page: a word over each of keys 4 to 8, in the screen's
+ * language. Only ESC is named, in the key colour, on the key 4 slot that
+ * does what ESC does; everything else is its number key. */
 void NavBar::update_icon_buttons() {
-    const bool is_download_page = view_model_.current_page() == model::AppPage::Download;
-    const bool is_info_page = view_model_.current_page() == model::AppPage::Info || is_download_page;
-    const auto& hints = is_download_page ? kDownloadShortcuts : kInfoShortcuts;
-    for (size_t i = 0; i < hints.size(); ++i) {
-        if (shortcut_key_labels_[i]) lv_label_set_text(shortcut_key_labels_[i], hints[i].key[0] ? _(hints[i].key) : "");
-        if (shortcut_action_labels_[i]) lv_label_set_text(shortcut_action_labels_[i], hints[i].action[0] ? _(hints[i].action) : "");
-        if (shortcut_items_[i]) {
-            if (hints[i].key[0]) lv_obj_remove_flag(shortcut_items_[i], LV_OBJ_FLAG_HIDDEN);
-            else lv_obj_add_flag(shortcut_items_[i], LV_OBJ_FLAG_HIDDEN);
-        }
-    }
+    const auto page = view_model_.current_page();
     const bool is_dark_mode = view_model_.is_dark_mode();
     const auto colors = view::palette(is_dark_mode);
     /* 6 names what it switches to, as the sun and moon icons did. */
     const char* theme_word = is_dark_mode ? _("day") : _("night");
-    /* The map page's keys 4 to 8. */
-    const std::array<IconSpec, 5> map_icons = {{
+    const std::array<IconSpec, 5> map_keys = {{
         {_("exit"), request_quit_cb},
         {_("recentre"), recentre_cb},
         {theme_word, toggle_theme_cb},
         {_("full screen"), toggle_fullscreen_cb},
         {_("receiver"), toggle_page_cb},
     }};
-    /* Hidden action targets for the receiver page's shortcut: ESC is
-     * index 4 in shortcut mode (platform/linux_input.cpp). */
-    const std::array<IconSpec, 5> info_icons = {{
+    const std::array<IconSpec, 5> info_keys = {{
+        {_("map"), show_map_cb},
+        {_("up"), scroll_up_cb},
+        {_("down"), scroll_down_cb},
         {"", nullptr},
-        {"", nullptr},
-        {"", nullptr},
-        {"", nullptr},
-        {"", toggle_page_cb},
+        {_("get maps"), show_download_cb},
     }};
+    const std::array<IconSpec, 5> download_keys = {{
+        {_("back"), download_back_cb},
+        {_("up"), download_up_cb},
+        {_("down"), download_down_cb},
+        {_("size"), download_size_cb},
+        {_("go"), download_go_cb},
+    }};
+    const auto& keys = page == model::AppPage::Info       ? info_keys
+                       : page == model::AppPage::Download ? download_keys
+                                                          : map_keys;
 
-    platform::set_nav_shortcut_mode(is_info_page);
-    for (auto* key_label : shortcut_key_labels_) {
-        if (key_label) {
-            lv_obj_set_style_text_color(key_label, colors.primary, 0);
-        }
-    }
-    if (shortcut_bar_) {
-        if (is_info_page) {
-            lv_obj_remove_flag(shortcut_bar_, LV_OBJ_FLAG_HIDDEN);
-        }
-        else {
-            lv_obj_add_flag(shortcut_bar_, LV_OBJ_FLAG_HIDDEN);
-        }
-    }
+    platform::set_nav_shortcut_mode(false);
+    char esc[96];
+    lv_snprintf(esc, sizeof(esc), "#%06x ESC# %s", static_cast<unsigned>(lv_color_to_u32(colors.primary) & 0xffffff),
+                keys[0].text);
 
-    const auto& icons = is_info_page ? info_icons : map_icons;
+    static const lv_event_cb_t kAll[] = {toggle_theme_cb,   toggle_page_cb,   recentre_cb,       toggle_fullscreen_cb,
+                                         request_quit_cb,   show_map_cb,      scroll_up_cb,      scroll_down_cb,
+                                         show_download_cb,  download_back_cb, download_up_cb,    download_down_cb,
+                                         download_size_cb,  download_go_cb};
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         auto& button = icon_buttons_[i];
-        if (!button) {
+        if (!button || !button->root()) {
             continue;
         }
-
-        button->set_text(icons[i].text);
-        if (button->root()) {
-            if (is_info_page) {
-                lv_obj_add_flag(button->root(), LV_OBJ_FLAG_HIDDEN);
-            }
-            else {
-                lv_obj_remove_flag(button->root(), LV_OBJ_FLAG_HIDDEN);
-            }
-            lv_obj_remove_event_cb(button->root(), toggle_theme_cb);
-            lv_obj_remove_event_cb(button->root(), toggle_page_cb);
-            lv_obj_remove_event_cb(button->root(), recentre_cb);
-            lv_obj_remove_event_cb(button->root(), toggle_fullscreen_cb);
-            lv_obj_remove_event_cb(button->root(), request_quit_cb);
-            if (icons[i].click_cb) {
-                lv_obj_add_event_cb(button->root(), icons[i].click_cb, LV_EVENT_CLICKED, &view_model_);
-                button->set_enabled(true);
-            }
-            else {
-                button->set_enabled(false);
-            }
+        button->set_text(i == 0 ? esc : keys[i].text);
+        for (auto cb : kAll) {
+            lv_obj_remove_event_cb(button->root(), cb);
+        }
+        if (keys[i].click_cb) {
+            lv_obj_remove_flag(button->root(), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_event_cb(button->root(), keys[i].click_cb, LV_EVENT_CLICKED, &view_model_);
+            button->set_enabled(true);
+        } else {
+            lv_obj_add_flag(button->root(), LV_OBJ_FLAG_HIDDEN);
+            button->set_enabled(false);
         }
     }
 }
@@ -270,6 +196,48 @@ void NavBar::request_quit_cb(lv_event_t* event) {
     if (view_model) {
         view_model->request_quit();
     }
+}
+
+namespace {
+viewmodel::BaseViewModel* vm_of(lv_event_t* event) {
+    return static_cast<viewmodel::BaseViewModel*>(lv_event_get_user_data(event));
+}
+} // namespace
+
+void NavBar::show_map_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->show_map_page();
+}
+
+void NavBar::show_download_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->show_download_page();
+}
+
+void NavBar::scroll_up_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->scroll_info(-1);
+}
+
+void NavBar::scroll_down_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->scroll_info(1);
+}
+
+void NavBar::download_back_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->download_key(viewmodel::DownloadKey::Back);
+}
+
+void NavBar::download_up_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->download_key(viewmodel::DownloadKey::Up);
+}
+
+void NavBar::download_down_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->download_key(viewmodel::DownloadKey::Down);
+}
+
+void NavBar::download_size_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->download_key(viewmodel::DownloadKey::Size);
+}
+
+void NavBar::download_go_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->download_key(viewmodel::DownloadKey::Go);
 }
 
 void NavBar::update_icons_cb(lv_observer_t* observer, lv_subject_t* subject) {

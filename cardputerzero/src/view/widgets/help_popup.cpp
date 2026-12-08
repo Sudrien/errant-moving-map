@@ -25,24 +25,25 @@ struct HelpRow {
 
 constexpr std::array<HelpRow, 5> kMapRows = {{
     {N_("HOLD ESC / 4"), N_("Exit")},
-    {"5 / ENTER", N_("Recentre")},
+    {"5", N_("Recentre")},
     {"6", N_("Day / night")},
-    {"7 / F", N_("Full screen")},
+    {"7", N_("Full screen")},
     {"8", N_("Receiver")},
 }};
 
-constexpr std::array<HelpRow, 3> kInfoRows = {{
-    {"ESC", N_("Back to map")},
+constexpr std::array<HelpRow, 4> kInfoRows = {{
+    {"ESC / 4", N_("Back to map")},
+    {"5 / 6", N_("Scroll")},
+    {"8", N_("Get maps")},
     {N_("ARROWS ; , . /  L"), N_("Pan, labels (map)")},
-    {"M", N_("Get maps")},
 }};
 
 constexpr std::array<HelpRow, 5> kDownloadRows = {{
     {N_("TYPE"), N_("Find a country or state")},
-    {N_("UP / DOWN"), N_("Choose")},
-    {N_("LEFT / RIGHT"), N_("Size, around here")},
-    {"ENTER", N_("Plan, then download")},
-    {"ESC", N_("Clear / cancel / back")},
+    {"5 / 6", N_("Choose")},
+    {"7", N_("Size, around here")},
+    {"8", N_("Plan, then download")},
+    {"ESC / 4", N_("Clear / cancel / back")},
 }};
 
 } // namespace

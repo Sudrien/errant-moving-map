@@ -17,6 +17,8 @@ ja:
     "%s, power %s": "%s、電源%s"
     # app/map_downloader.cpp
     "(type a country or state)": "（国名または州名を入力）"
+    # app/map_downloader.cpp
+    "8 downloads to %s. ESC back.": "8 で %s にダウンロード。ESC で戻る。"
     # view/widgets/help_popup.cpp
     "ARROWS ; , . /  L": "矢印 ; , . /  L"
     # app/map_downloader.cpp
@@ -24,16 +26,14 @@ ja:
     # app/map_downloader.cpp
     "Around here, or type to search once the list loads.": "この周辺、または一覧の読み込み後に入力して検索。"
     # app/map_downloader.cpp
-    "Around here: %.0f km square  < >": "この周辺：%.0f km 四方  < >"
-    # view/widgets/navbar.cpp
-    "Back": "戻る"
+    "Around here: %.0f km square (7)": "周辺：%.0f km 四方 (7)"
     # view/widgets/help_popup.cpp
     "Back to map": "地図へ戻る"
     # app/map_downloader.cpp
     "Cancelled.": "キャンセルしました。"
     # app/map_downloader.cpp
     "Cancelled; nothing was kept.": "キャンセルしました。何も残していません。"
-    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp
     "Choose": "選択"
     # view/widgets/help_popup.cpp
     "Clear / cancel / back": "消去 / 取消 / 戻る"
@@ -47,8 +47,6 @@ ja:
     "Download failed:": "ダウンロード失敗："
     # app/map_downloader.cpp
     "Downloading...": "ダウンロード中…"
-    # app/map_downloader.cpp
-    "ENTER downloads to %s. ESC back.": "ENTER で %s にダウンロード。ESC で戻る。"
     # app/map_downloader.cpp
     "ESC cancels.": "ESC でキャンセル。"
     # app/map_downloader.cpp
@@ -69,10 +67,8 @@ ja:
     "GNSS DATA STALE": "GNSS データが古い"
     # app/map_controller.cpp
     "GNSS: NO VALID NMEA YET": "GNSS：有効な NMEA なし"
-    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp
     "Get maps": "地図を入手"
-    # view/widgets/navbar.cpp
-    "Go": "実行"
     # view/widgets/help_popup.cpp
     "HELP / ESC  Close   PRSC  Screenshot": "HELP / ESC  閉じる   PRSC  スクリーンショット"
     # view/widgets/help_popup.cpp
@@ -83,16 +79,12 @@ ja:
     "It was already there; nothing was downloaded.": "既にあります。何もダウンロードしていません。"
     # view/widgets/help_popup.cpp
     "Keyboard help": "キーボードヘルプ"
-    # view/widgets/help_popup.cpp
-    "LEFT / RIGHT": "左 / 右"
     # app/map_downloader.cpp
     "Loading the list of countries and states...": "国と州の一覧を読み込み中…"
     # view/widgets/help_popup.cpp
     "MAP": "地図"
     # view/widgets/help_popup.cpp
     "MAPS": "地図の入手"
-    # view/widgets/navbar.cpp
-    "Map": "地図"
     # app/map_controller.cpp
     "NO GNSS DATA: IS THE CAP ON?": "GNSS データなし：Cap の電源は？"
     # app/map_controller.cpp
@@ -104,7 +96,7 @@ ja:
     # app/map_controller.cpp
     "NO GNSS: PORT NOT OPENED": "GNSS なし：ポートを開けない"
     # app/map_controller.cpp
-    "NO MAPS: M": "地図なし：M"
+    "NO MAPS: 8, then 8": "地図なし：8、次に 8"
     # app/map_downloader.cpp
     "No position yet, and no map to centre on: search for a region instead.": "位置も中心にする地図もありません。地域を検索してください。"
     # app/map_downloader.cpp
@@ -138,6 +130,8 @@ ja:
     # app/app.cpp
     "Screenshot failed: %s": "スクリーンショット失敗：%s"
     # view/widgets/help_popup.cpp
+    "Scroll": "スクロール"
+    # view/widgets/help_popup.cpp
     "Size, around here": "大きさ（この周辺）"
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": "速度  %.1f km/h  進路 %.0f"
@@ -145,18 +139,24 @@ ja:
     "TYPE": "入力"
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": "サーバーが待機を要求。%d 秒後に再試行…"
-    # view/widgets/help_popup.cpp
-    "UP / DOWN": "上 / 下"
-    # view/widgets/navbar.cpp
-    "UP/DN": "上/下"
     # platform/gnss_receiver.cpp
     "already on": "既にオン"
     # view/widgets/navbar.cpp
+    "back": "戻る"
+    # view/widgets/navbar.cpp
     "day": "昼"
+    # view/widgets/navbar.cpp
+    "down": "下"
     # view/widgets/navbar.cpp
     "exit": "終了"
     # view/widgets/navbar.cpp
     "full screen": "全画面"
+    # view/widgets/navbar.cpp
+    "get maps": "地図取得"
+    # view/widgets/navbar.cpp
+    "go": "開始"
+    # view/widgets/navbar.cpp
+    "map": "地図"
     # view/widgets/navbar.cpp
     "night": "夜"
     # app/map_controller.cpp
@@ -169,8 +169,12 @@ ja:
     "receiver": "受信機"
     # view/widgets/navbar.cpp
     "recentre": "中央へ"
+    # view/widgets/navbar.cpp
+    "size": "サイズ"
     # platform/gnss_receiver.cpp
     "switched on": "オンにした"
+    # view/widgets/navbar.cpp
+    "up": "上"
     # app/map_controller.cpp
     "valid": "有効"
   plural:

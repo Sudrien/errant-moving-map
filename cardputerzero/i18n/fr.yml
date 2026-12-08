@@ -17,6 +17,8 @@ fr:
     "%s, power %s": "%s, alimentation %s"
     # app/map_downloader.cpp
     "(type a country or state)": "(tapez un pays ou un état)"
+    # app/map_downloader.cpp
+    "8 downloads to %s. ESC back.": "8 télécharge dans %s. ESC retour."
     # view/widgets/help_popup.cpp
     "ARROWS ; , . /  L": "FLÈCHES ; , . /  L"
     # app/map_downloader.cpp
@@ -24,16 +26,14 @@ fr:
     # app/map_downloader.cpp
     "Around here, or type to search once the list loads.": "Autour d'ici, ou tapez pour chercher une fois la liste chargée."
     # app/map_downloader.cpp
-    "Around here: %.0f km square  < >": "Autour d'ici : carré de %.0f km  < >"
-    # view/widgets/navbar.cpp
-    "Back": "Retour"
+    "Around here: %.0f km square (7)": "Autour d'ici : carré de %.0f km (7)"
     # view/widgets/help_popup.cpp
     "Back to map": "Retour à la carte"
     # app/map_downloader.cpp
     "Cancelled.": "Annulé."
     # app/map_downloader.cpp
     "Cancelled; nothing was kept.": "Annulé ; rien n'a été gardé."
-    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp
     "Choose": "Choisir"
     # view/widgets/help_popup.cpp
     "Clear / cancel / back": "Effacer / annuler / retour"
@@ -47,8 +47,6 @@ fr:
     "Download failed:": "Échec du téléchargement :"
     # app/map_downloader.cpp
     "Downloading...": "Téléchargement..."
-    # app/map_downloader.cpp
-    "ENTER downloads to %s. ESC back.": "ENTER télécharge dans %s. ESC retour."
     # app/map_downloader.cpp
     "ESC cancels.": "ESC annule."
     # app/map_downloader.cpp
@@ -69,10 +67,8 @@ fr:
     "GNSS DATA STALE": "DONNÉES GNSS PÉRIMÉES"
     # app/map_controller.cpp
     "GNSS: NO VALID NMEA YET": "GNSS : PAS ENCORE DE NMEA VALIDE"
-    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp
     "Get maps": "Obtenir des cartes"
-    # view/widgets/navbar.cpp
-    "Go": "Aller"
     # view/widgets/help_popup.cpp
     "HELP / ESC  Close   PRSC  Screenshot": "HELP / ESC  Fermer   PRSC  Capture"
     # view/widgets/help_popup.cpp
@@ -83,16 +79,12 @@ fr:
     "It was already there; nothing was downloaded.": "Il était déjà là ; rien n'a été téléchargé."
     # view/widgets/help_popup.cpp
     "Keyboard help": "Aide du clavier"
-    # view/widgets/help_popup.cpp
-    "LEFT / RIGHT": "G. / D."
     # app/map_downloader.cpp
     "Loading the list of countries and states...": "Chargement de la liste des pays et des états..."
     # view/widgets/help_popup.cpp
     "MAP": "CARTE"
     # view/widgets/help_popup.cpp
     "MAPS": "CARTES"
-    # view/widgets/navbar.cpp
-    "Map": "Carte"
     # app/map_controller.cpp
     "NO GNSS DATA: IS THE CAP ON?": "PAS DE DONNÉES GNSS : CAP ALLUMÉ ?"
     # app/map_controller.cpp
@@ -104,7 +96,7 @@ fr:
     # app/map_controller.cpp
     "NO GNSS: PORT NOT OPENED": "PAS DE GNSS : PORT NON OUVERT"
     # app/map_controller.cpp
-    "NO MAPS: M": "PAS DE CARTES : M"
+    "NO MAPS: 8, then 8": "PAS DE CARTES : 8, puis 8"
     # app/map_downloader.cpp
     "No position yet, and no map to centre on: search for a region instead.": "Pas encore de position ni de carte où se centrer : cherchez une région."
     # app/map_downloader.cpp
@@ -138,6 +130,8 @@ fr:
     # app/app.cpp
     "Screenshot failed: %s": "Échec de la capture : %s"
     # view/widgets/help_popup.cpp
+    "Scroll": "Défiler"
+    # view/widgets/help_popup.cpp
     "Size, around here": "Taille, autour d'ici"
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": "Vitesse  %.1f km/h  cap %.0f"
@@ -145,18 +139,24 @@ fr:
     "TYPE": "TAPER"
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": "La source demande d'attendre ; nouvel essai dans %d s..."
-    # view/widgets/help_popup.cpp
-    "UP / DOWN": "HAUT / BAS"
-    # view/widgets/navbar.cpp
-    "UP/DN": "HAUT/BAS"
     # platform/gnss_receiver.cpp
     "already on": "déjà allumée"
     # view/widgets/navbar.cpp
+    "back": "retour"
+    # view/widgets/navbar.cpp
     "day": "jour"
     # view/widgets/navbar.cpp
-    "exit": "quitter"
+    "down": "bas"
+    # view/widgets/navbar.cpp
+    "exit": "fin"
     # view/widgets/navbar.cpp
     "full screen": "agrandir"
+    # view/widgets/navbar.cpp
+    "get maps": "cartes"
+    # view/widgets/navbar.cpp
+    "go": "go"
+    # view/widgets/navbar.cpp
+    "map": "carte"
     # view/widgets/navbar.cpp
     "night": "nuit"
     # app/map_controller.cpp
@@ -169,8 +169,12 @@ fr:
     "receiver": "récepteur"
     # view/widgets/navbar.cpp
     "recentre": "recentrer"
+    # view/widgets/navbar.cpp
+    "size": "taille"
     # platform/gnss_receiver.cpp
     "switched on": "allumée"
+    # view/widgets/navbar.cpp
+    "up": "haut"
     # app/map_controller.cpp
     "valid": "valide"
   plural:

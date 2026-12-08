@@ -158,7 +158,9 @@ public:
 
     /* A key as if pressed and let go: the simulator's ERRANT_KEYS. */
     void inject(uint32_t key) {
-        handle_key(key, false);
+        if (!handle_key(key, false)) {
+            platform::press_nav_key(key);
+        }
         handle_release(key);
     }
 
@@ -213,18 +215,15 @@ private:
         }
 
         if (view_model_.current_page() == model::AppPage::Download) {
+            if (key >= '4' && key <= '8') {
+                return false;   /* the nav bar's, on every page */
+            }
             if (long_pressed || downloader_.handle_key(key)) {
                 return true;
             }
             if (key == LV_KEY_ESC) {
                 view_model_.show_map_page();
             }
-            return true;
-        }
-
-        if (!long_pressed && (key == 'm' || key == 'M') &&
-            view_model_.current_page() != model::AppPage::Download) {
-            view_model_.show_download_page();
             return true;
         }
 
@@ -267,9 +266,9 @@ private:
         return true;
     }
 
-    /* The map's own keys, ahead of the nav bar's 4 to 8: a third of the
-     * map per press each way (the Cardputer keyboards print arrows on
-     * ; . , /), recentre, labels, full screen. */
+    /* The map's keys beside the nav bar's 4 to 8: a third of the map per
+     * press each way (the Cardputer keyboards print arrows on ; . , /),
+     * Enter to recentre as 5 does, and L for labels, which has no number. */
     bool handle_map_key(uint32_t key) {
         switch (key) {
             case LV_KEY_UP:
@@ -289,17 +288,11 @@ private:
                 view_model_.pan(1, 0);
                 return true;
             case LV_KEY_ENTER:
-            case 'c':
-            case 'C':
                 view_model_.recentre();
                 return true;
             case 'l':
             case 'L':
                 view_model_.toggle_labels();
-                return true;
-            case 'f':
-            case 'F':
-                view_model_.toggle_fullscreen();
                 return true;
             default:
                 return false;

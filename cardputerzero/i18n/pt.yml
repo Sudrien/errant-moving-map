@@ -17,6 +17,8 @@ pt:
     "%s, power %s": "%s, alimentação %s"
     # app/map_downloader.cpp
     "(type a country or state)": "(digite um país ou estado)"
+    # app/map_downloader.cpp
+    "8 downloads to %s. ESC back.": "8 baixa para %s. ESC volta."
     # view/widgets/help_popup.cpp
     "ARROWS ; , . /  L": "SETAS ; , . /  L"
     # app/map_downloader.cpp
@@ -24,16 +26,14 @@ pt:
     # app/map_downloader.cpp
     "Around here, or type to search once the list loads.": "Por aqui, ou digite para buscar quando a lista carregar."
     # app/map_downloader.cpp
-    "Around here: %.0f km square  < >": "Por aqui: quadrado de %.0f km  < >"
-    # view/widgets/navbar.cpp
-    "Back": "Voltar"
+    "Around here: %.0f km square (7)": "Por aqui: quadrado de %.0f km (7)"
     # view/widgets/help_popup.cpp
     "Back to map": "Voltar ao mapa"
     # app/map_downloader.cpp
     "Cancelled.": "Cancelado."
     # app/map_downloader.cpp
     "Cancelled; nothing was kept.": "Cancelado; nada foi mantido."
-    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp
     "Choose": "Escolher"
     # view/widgets/help_popup.cpp
     "Clear / cancel / back": "Limpar / cancelar / voltar"
@@ -47,8 +47,6 @@ pt:
     "Download failed:": "Falha no download:"
     # app/map_downloader.cpp
     "Downloading...": "Baixando..."
-    # app/map_downloader.cpp
-    "ENTER downloads to %s. ESC back.": "ENTER baixa em %s. ESC volta."
     # app/map_downloader.cpp
     "ESC cancels.": "ESC cancela."
     # app/map_downloader.cpp
@@ -69,10 +67,8 @@ pt:
     "GNSS DATA STALE": "DADOS GNSS ANTIGOS"
     # app/map_controller.cpp
     "GNSS: NO VALID NMEA YET": "GNSS: AINDA SEM NMEA VÁLIDO"
-    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp
     "Get maps": "Obter mapas"
-    # view/widgets/navbar.cpp
-    "Go": "Ir"
     # view/widgets/help_popup.cpp
     "HELP / ESC  Close   PRSC  Screenshot": "HELP / ESC  Fechar   PRSC  Captura"
     # view/widgets/help_popup.cpp
@@ -83,16 +79,12 @@ pt:
     "It was already there; nothing was downloaded.": "Já estava lá; nada foi baixado."
     # view/widgets/help_popup.cpp
     "Keyboard help": "Ajuda do teclado"
-    # view/widgets/help_popup.cpp
-    "LEFT / RIGHT": "ESQ. / DIR."
     # app/map_downloader.cpp
     "Loading the list of countries and states...": "Carregando a lista de países e estados..."
     # view/widgets/help_popup.cpp
     "MAP": "MAPA"
     # view/widgets/help_popup.cpp
     "MAPS": "MAPAS"
-    # view/widgets/navbar.cpp
-    "Map": "Mapa"
     # app/map_controller.cpp
     "NO GNSS DATA: IS THE CAP ON?": "SEM DADOS GNSS: CAP LIGADO?"
     # app/map_controller.cpp
@@ -104,7 +96,7 @@ pt:
     # app/map_controller.cpp
     "NO GNSS: PORT NOT OPENED": "SEM GNSS: PORTA NÃO ABERTA"
     # app/map_controller.cpp
-    "NO MAPS: M": "SEM MAPAS: M"
+    "NO MAPS: 8, then 8": "SEM MAPAS: 8 e depois 8"
     # app/map_downloader.cpp
     "No position yet, and no map to centre on: search for a region instead.": "Ainda sem posição nem mapa para centralizar: busque uma região."
     # app/map_downloader.cpp
@@ -138,6 +130,8 @@ pt:
     # app/app.cpp
     "Screenshot failed: %s": "Falha na captura: %s"
     # view/widgets/help_popup.cpp
+    "Scroll": "Rolar"
+    # view/widgets/help_popup.cpp
     "Size, around here": "Tamanho, por aqui"
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": "Velocidade  %.1f km/h  rumo %.0f"
@@ -145,18 +139,24 @@ pt:
     "TYPE": "DIGITAR"
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": "A fonte pediu para esperar; nova tentativa em %d s..."
-    # view/widgets/help_popup.cpp
-    "UP / DOWN": "CIMA / BAIXO"
-    # view/widgets/navbar.cpp
-    "UP/DN": "CIM/BX"
     # platform/gnss_receiver.cpp
     "already on": "já ligada"
     # view/widgets/navbar.cpp
+    "back": "voltar"
+    # view/widgets/navbar.cpp
     "day": "dia"
+    # view/widgets/navbar.cpp
+    "down": "baixo"
     # view/widgets/navbar.cpp
     "exit": "sair"
     # view/widgets/navbar.cpp
     "full screen": "expandir"
+    # view/widgets/navbar.cpp
+    "get maps": "mapas"
+    # view/widgets/navbar.cpp
+    "go": "ir"
+    # view/widgets/navbar.cpp
+    "map": "mapa"
     # view/widgets/navbar.cpp
     "night": "noite"
     # app/map_controller.cpp
@@ -169,8 +169,12 @@ pt:
     "receiver": "receptor"
     # view/widgets/navbar.cpp
     "recentre": "recentrar"
+    # view/widgets/navbar.cpp
+    "size": "tamanho"
     # platform/gnss_receiver.cpp
     "switched on": "ligada"
+    # view/widgets/navbar.cpp
+    "up": "cima"
     # app/map_controller.cpp
     "valid": "válida"
   plural:

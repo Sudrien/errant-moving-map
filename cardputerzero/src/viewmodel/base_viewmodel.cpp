@@ -33,6 +33,7 @@ BaseViewModel::BaseViewModel()
       dl_selected_subject_(-1),
       dl_status_subject_(""),
       dl_progress_subject_(-1),
+      dl_key_subject_(0),
       quit_requested_subject_(false) {}
 
 BaseViewModel::~BaseViewModel() = default;
@@ -52,6 +53,7 @@ lv_subject_t* BaseViewModel::dl_rows_subject() { return dl_rows_subject_.native(
 lv_subject_t* BaseViewModel::dl_selected_subject() { return dl_selected_subject_.native(); }
 lv_subject_t* BaseViewModel::dl_status_subject() { return dl_status_subject_.native(); }
 lv_subject_t* BaseViewModel::dl_progress_subject() { return dl_progress_subject_.native(); }
+lv_subject_t* BaseViewModel::dl_key_subject() { return dl_key_subject_.native(); }
 lv_subject_t* BaseViewModel::quit_requested_subject() { return quit_requested_subject_.native(); }
 
 bool BaseViewModel::is_dark_mode() const {
@@ -160,6 +162,11 @@ void BaseViewModel::scroll_info(int direction) {
     /* A step, then back to 0, so the same direction twice is two steps. */
     info_scroll_subject_.set(direction);
     info_scroll_subject_.set(0);
+}
+
+void BaseViewModel::download_key(DownloadKey key) {
+    dl_key_subject_.set(static_cast<int>(key));
+    dl_key_subject_.set(static_cast<int>(DownloadKey::None));
 }
 
 void BaseViewModel::request_quit() {

@@ -17,6 +17,8 @@ zh-CN:
     "%s, power %s": "%s，电源%s"
     # app/map_downloader.cpp
     "(type a country or state)": "（输入国家或省/州）"
+    # app/map_downloader.cpp
+    "8 downloads to %s. ESC back.": "按 8 下载到 %s。ESC 返回。"
     # view/widgets/help_popup.cpp
     "ARROWS ; , . /  L": "方向键 ; , . /  L"
     # app/map_downloader.cpp
@@ -24,16 +26,14 @@ zh-CN:
     # app/map_downloader.cpp
     "Around here, or type to search once the list loads.": "附近区域，或在列表加载后输入搜索。"
     # app/map_downloader.cpp
-    "Around here: %.0f km square  < >": "附近：%.0f 公里见方  < >"
-    # view/widgets/navbar.cpp
-    "Back": "返回"
+    "Around here: %.0f km square (7)": "附近：%.0f 公里见方 (7)"
     # view/widgets/help_popup.cpp
     "Back to map": "返回地图"
     # app/map_downloader.cpp
     "Cancelled.": "已取消。"
     # app/map_downloader.cpp
     "Cancelled; nothing was kept.": "已取消；未保留任何文件。"
-    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp
     "Choose": "选择"
     # view/widgets/help_popup.cpp
     "Clear / cancel / back": "清除 / 取消 / 返回"
@@ -47,8 +47,6 @@ zh-CN:
     "Download failed:": "下载失败："
     # app/map_downloader.cpp
     "Downloading...": "正在下载…"
-    # app/map_downloader.cpp
-    "ENTER downloads to %s. ESC back.": "ENTER 下载到 %s。ESC 返回。"
     # app/map_downloader.cpp
     "ESC cancels.": "ESC 取消。"
     # app/map_downloader.cpp
@@ -69,10 +67,8 @@ zh-CN:
     "GNSS DATA STALE": "GNSS 数据过时"
     # app/map_controller.cpp
     "GNSS: NO VALID NMEA YET": "GNSS：尚无有效 NMEA"
-    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp
     "Get maps": "获取地图"
-    # view/widgets/navbar.cpp
-    "Go": "开始"
     # view/widgets/help_popup.cpp
     "HELP / ESC  Close   PRSC  Screenshot": "HELP / ESC  关闭   PRSC  截图"
     # view/widgets/help_popup.cpp
@@ -83,16 +79,12 @@ zh-CN:
     "It was already there; nothing was downloaded.": "文件已存在；未下载任何内容。"
     # view/widgets/help_popup.cpp
     "Keyboard help": "键盘帮助"
-    # view/widgets/help_popup.cpp
-    "LEFT / RIGHT": "左 / 右"
     # app/map_downloader.cpp
     "Loading the list of countries and states...": "正在加载国家和省/州列表…"
     # view/widgets/help_popup.cpp
     "MAP": "地图"
     # view/widgets/help_popup.cpp
     "MAPS": "地图下载"
-    # view/widgets/navbar.cpp
-    "Map": "地图"
     # app/map_controller.cpp
     "NO GNSS DATA: IS THE CAP ON?": "无 GNSS 数据：Cap 已通电吗？"
     # app/map_controller.cpp
@@ -104,7 +96,7 @@ zh-CN:
     # app/map_controller.cpp
     "NO GNSS: PORT NOT OPENED": "无 GNSS：无法打开端口"
     # app/map_controller.cpp
-    "NO MAPS: M": "无地图：按 M"
+    "NO MAPS: 8, then 8": "无地图：按 8，再按 8"
     # app/map_downloader.cpp
     "No position yet, and no map to centre on: search for a region instead.": "尚无位置，也没有可居中的地图：请改为搜索地区。"
     # app/map_downloader.cpp
@@ -138,6 +130,8 @@ zh-CN:
     # app/app.cpp
     "Screenshot failed: %s": "截图失败：%s"
     # view/widgets/help_popup.cpp
+    "Scroll": "滚动"
+    # view/widgets/help_popup.cpp
     "Size, around here": "大小（附近）"
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": "速度  %.1f km/h  航向 %.0f"
@@ -145,18 +139,24 @@ zh-CN:
     "TYPE": "输入"
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": "服务器要求等待；%d 秒后重试…"
-    # view/widgets/help_popup.cpp
-    "UP / DOWN": "上 / 下"
-    # view/widgets/navbar.cpp
-    "UP/DN": "上/下"
     # platform/gnss_receiver.cpp
     "already on": "已开启"
     # view/widgets/navbar.cpp
+    "back": "返回"
+    # view/widgets/navbar.cpp
     "day": "白天"
+    # view/widgets/navbar.cpp
+    "down": "下"
     # view/widgets/navbar.cpp
     "exit": "退出"
     # view/widgets/navbar.cpp
     "full screen": "全屏"
+    # view/widgets/navbar.cpp
+    "get maps": "下载地图"
+    # view/widgets/navbar.cpp
+    "go": "开始"
+    # view/widgets/navbar.cpp
+    "map": "地图"
     # view/widgets/navbar.cpp
     "night": "夜晚"
     # app/map_controller.cpp
@@ -169,8 +169,12 @@ zh-CN:
     "receiver": "接收机"
     # view/widgets/navbar.cpp
     "recentre": "回到中心"
+    # view/widgets/navbar.cpp
+    "size": "大小"
     # platform/gnss_receiver.cpp
     "switched on": "已打开"
+    # view/widgets/navbar.cpp
+    "up": "上"
     # app/map_controller.cpp
     "valid": "有效"
   plural:

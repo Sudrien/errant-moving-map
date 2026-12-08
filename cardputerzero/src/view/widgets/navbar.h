@@ -28,24 +28,28 @@ public:
 
 private:
     void create_icon_buttons();
-    void create_shortcut_hints();
     void update_icon_buttons();
 
     static void toggle_theme_cb(lv_event_t* event);
     static void toggle_page_cb(lv_event_t* event);
     static void recentre_cb(lv_event_t* event);
     static void toggle_fullscreen_cb(lv_event_t* event);
+    static void show_map_cb(lv_event_t* event);
+    static void show_download_cb(lv_event_t* event);
+    static void scroll_up_cb(lv_event_t* event);
+    static void scroll_down_cb(lv_event_t* event);
+    static void download_back_cb(lv_event_t* event);
+    static void download_up_cb(lv_event_t* event);
+    static void download_down_cb(lv_event_t* event);
+    static void download_size_cb(lv_event_t* event);
+    static void download_go_cb(lv_event_t* event);
     static void request_quit_cb(lv_event_t* event);
     static void update_icons_cb(lv_observer_t* observer, lv_subject_t* subject);
 
     viewmodel::BaseViewModel& view_model_;
     app::AssetManager& assets_;
     std::array<std::unique_ptr<IconButton>, 5> icon_buttons_;
-    std::array<lv_obj_t*, 3> shortcut_items_{};
-    std::array<lv_obj_t*, 3> shortcut_key_labels_{};
-    std::array<lv_obj_t*, 3> shortcut_action_labels_{};
     lv_font_t* icon_font_{nullptr};
-    lv_obj_t* shortcut_bar_{nullptr};
     lv_observer_t* page_observer_{nullptr};
     lv_observer_t* theme_observer_{nullptr};
 };

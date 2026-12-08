@@ -216,7 +216,7 @@ void MapController::update_text(const gnss_fix_t& fix) {
     }
     if (trouble) {
         std::snprintf(line, sizeof(line), "%s%s%s", trouble, engine_.archive_count() ? "" : "  ",
-                      engine_.archive_count() ? "" : _("NO MAPS: M"));
+                      engine_.archive_count() ? "" : _("NO MAPS: 8, then 8"));
         state = viewmodel::FixState::NoData;
     } else if (!gnss_coarse(&fix)) {
         std::snprintf(line, sizeof(line), _p("WAITING FOR FIX  %d sats", fix.sats), fix.sats);

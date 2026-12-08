@@ -481,4 +481,10 @@ const char* describe_key(uint32_t key) {
     return buffer;
 }
 
+/* The simulator's ERRANT_KEYS: a key the shortcut controller left goes
+ * to the nav bar, as a real key does. */
+void press_nav_key(uint32_t key) {
+    dispatch_nav_key(key);
+}
+
 } // namespace platform

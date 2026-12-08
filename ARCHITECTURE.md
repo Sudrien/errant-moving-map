@@ -2281,6 +2281,30 @@ validator, which still refuses a name with the wrong version;
 actionlint.
 The workflow itself has still not run on GitHub.
 
+### 0072 -- the CardputerZero's keys: ESC by name, the rest by number
+
+The receiver and download pages had a hint row of key names -- "ESC
+Map", "M Get maps", "UP/DN Choose", "ENTER Go" -- where the map page has
+words over keys 4 to 8. Now every page has the five words, and the only
+key named is ESC, in the key colour (an LVGL recolour) beside the word
+on 4, which does what ESC does. Key 4's button is 80 px rather than 58,
+the flex row's offsets moved so each centre stays over its key.
+
+- Receiver: *map, up, down,* -, *get maps*.
+- Download: *back, up, down, size, go*. The nav callbacks reach the
+  downloader through a view-model intent, `dl_key_subject`
+  (`DownloadKey`), set and cleared per press; 7 goes round the sizes.
+  Digits are no longer typed into the search -- no region's name or
+  code has one -- so 4 to 8 always go to the nav bar.
+- Gone: M, C and F as letters, and the shortcut-hint mode. Enter still
+  recentres and L still toggles labels; the arrows still pan.
+- "NO MAPS: M" is "NO MAPS: 8, then 8"; the download page says "8
+  downloads to ..." and "(7)" beside the square; the help popup's rows
+  are numbers. New strings in all six languages; French *exit* is *fin*,
+  to fit beside ESC.
+- The simulator's ERRANT_KEYS now pass what the shortcut controller
+  leaves to the nav bar, as real keys go, so 4 to 8 can be scripted.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
