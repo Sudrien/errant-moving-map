@@ -24,7 +24,7 @@ struct HelpRow {
 };
 
 constexpr std::array<HelpRow, 5> kMapRows = {{
-    {N_("HOLD ESC / 4"), N_("Exit")},
+    {N_("HOLD ESC 3 s"), N_("Exit")},
     {"5", N_("Recentre")},
     {"6", N_("Day / night")},
     {"7", N_("Full screen")},

@@ -67,12 +67,14 @@ it:
     "GNSS DATA STALE": "DATI GNSS VECCHI"
     # app/map_controller.cpp
     "GNSS: NO VALID NMEA YET": "GNSS: ANCORA NESSUN NMEA VALIDO"
+    # view/widgets/navbar.cpp
+    "GPS": "GPS"
     # view/widgets/help_popup.cpp
     "Get maps": "Scarica mappe"
     # view/widgets/help_popup.cpp
     "HELP / ESC  Close   PRSC  Screenshot": "HELP / ESC  Chiudi   PRSC  Schermata"
     # view/widgets/help_popup.cpp
-    "HOLD ESC / 4": "TIENI ESC / 4"
+    "HOLD ESC 3 s": "TIENI ESC 3 s"
     # app/app.cpp
     "Hold %s to exit": "Tieni premuto %s per uscire"
     # app/map_downloader.cpp
@@ -144,19 +146,19 @@ it:
     # view/widgets/navbar.cpp
     "back": "indietro"
     # view/widgets/navbar.cpp
+    "centre": "centra"
+    # view/widgets/navbar.cpp
     "day": "giorno"
     # view/widgets/navbar.cpp
     "down": "giù"
     # view/widgets/navbar.cpp
-    "exit": "esci"
-    # view/widgets/navbar.cpp
-    "full screen": "espandi"
-    # view/widgets/navbar.cpp
-    "get maps": "mappe"
+    "full": "pieno"
     # view/widgets/navbar.cpp
     "go": "vai"
     # view/widgets/navbar.cpp
     "map": "mappa"
+    # view/widgets/navbar.cpp
+    "maps": "mappe"
     # view/widgets/navbar.cpp
     "night": "notte"
     # app/map_controller.cpp
@@ -165,10 +167,6 @@ it:
     "none": "nessuna"
     # platform/gnss_receiver.cpp
     "not managed": "non gestita"
-    # view/widgets/navbar.cpp
-    "receiver": "ricevitore"
-    # view/widgets/navbar.cpp
-    "recentre": "ricentra"
     # view/widgets/navbar.cpp
     "size": "misura"
     # platform/gnss_receiver.cpp

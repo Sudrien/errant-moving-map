@@ -2313,6 +2313,16 @@ holding only `dark_mode`. Once it existed it was read instead of
 map said NO GNSS RECEIVER with the Cap on. Now /etc is read and the
 user's file laid over it, and the log says what came of both.
 
+### 0074 -- the CardputerZero's nav words: no ESC, each over its key
+
+- No "ESC" in the bar. Exit is ESC held 3 s on the map (it was 0.7 s,
+  or 4), the usual convention, so the map's 4 has no word and no action.
+- The words were spread by a flex row with nudges, and drifted up to
+  8 px off their keys, more as words changed. Each button is now placed
+  absolutely, 54 px wide, centred on its key: 54, 109, 162, 213, 266 px.
+- Words short enough for one line at that width in every language:
+  *centre, full, GPS, maps*.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

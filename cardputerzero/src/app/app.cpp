@@ -238,11 +238,9 @@ private:
         }
 
         const bool is_escape = key == LV_KEY_ESC;
-        const bool is_home_exit_key =
-            key == '4' &&
-            ((!long_pressed && view_model_.current_page() == model::AppPage::Map) ||
-             (long_pressed && exit_key_pressed_ == key));
-        if (!is_escape && !is_home_exit_key) {
+        /* Exit: ESC held 3 s on the map, the usual convention; no key or
+         * label of its own. */
+        if (!is_escape) {
             return false;
         }
 

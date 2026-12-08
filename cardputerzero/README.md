@@ -57,7 +57,7 @@ receiver* for 4 to 8.
 
 | Key | Map page |
 | --- | --- |
-| Hold ESC / 4 | Exit |
+| Hold ESC 3 s | Exit |
 | 5, Enter | Follow the position again |
 | 6 | Day / night |
 | 7 | Full screen (title and nav bars hidden; keys still work) |
@@ -65,15 +65,15 @@ receiver* for 4 to 8.
 | Arrows, `;` `,` `.` `/` | Pan a third of the map |
 | L | Labels on and off |
 
-Every page has its own five words over 4 to 8; only ESC is named, beside
-the word on 4, which does what ESC does.
+Every page has its own words, each centred over its key, 4 to 8; no key
+names. On the map 4 has none.
 
 | Key | Receiver page | Download page |
 | --- | --- | --- |
 | ESC / 4 | Back to the map | Clear, cancel, back |
 | 5 / 6 | Scroll | Choose |
 | 7 | | Size of the square round here |
-| 8 | Get maps | Plan, then download |
+| 8 | Maps | Plan, then download |
 | HELP | The keys, on screen |
 | PrtSc | Screenshot to `~/Pictures/Screenshots` |
 

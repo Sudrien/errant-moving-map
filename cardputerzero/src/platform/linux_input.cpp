@@ -36,7 +36,7 @@ void* key_release_listener_user_data = nullptr;
 GlobalKeyListener global_key_listener = nullptr;
 void* global_key_listener_user_data = nullptr;
 
-constexpr uint32_t kLongPressMs = 700;
+constexpr uint32_t kLongPressMs = 3000;   /* hold ESC to exit */
 
 #if !USE_DESKTOP
 struct EvdevKeypad {

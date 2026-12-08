@@ -21,15 +21,11 @@ struct IconSpec {
     lv_event_cb_t click_cb;
 };
 
-/* Each button over its key, 4 to 8. src: the template's offsets for its
- * 32 px icons put their centres at 54, 109, 162, 213 and 266 px; these
- * put a 58 px word's centre in the same places, the row being spaced
- * between 8 px margins. */
-constexpr int32_t kNavButtonW = 58;
-/* Key 4's is wider, for "ESC" and a word; the flex row's gaps shrink by a
- * quarter of that each, and these keep every centre where it was. */
-constexpr int32_t kEscButtonW = 80;
-constexpr std::array<int32_t, 5> kNavButtonXOffsets = {6, -6, -9, -15, -17};
+/* Each word centred over its key, 4 to 8: the keys' centres in screen
+ * pixels (the template's, for its icons), placed absolutely, not by the
+ * flex row, so a word's width cannot move it. */
+constexpr int32_t kNavButtonW = 54;
+constexpr std::array<int32_t, 5> kNavKeyCentreX = {54, 109, 162, 213, 266};
 
 } // namespace
 
@@ -65,8 +61,8 @@ void NavBar::build() {
     lv_obj_clear_flag(core_obj_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_flex_flow(core_obj_, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(core_obj_, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_left(core_obj_, 8, 0);
-    lv_obj_set_style_pad_right(core_obj_, 8, 0);
+    lv_obj_set_style_pad_left(core_obj_, 0, 0);
+    lv_obj_set_style_pad_right(core_obj_, 0, 0);
     reactive::bind_theme(core_obj_, view_model_.dark_mode_subject(), reactive::ThemeRole::Bar);
 
     create_icon_buttons();
@@ -84,7 +80,7 @@ void NavBar::create_icon_buttons() {
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         icon_buttons_[i] = std::make_unique<IconButton>(core_obj_,
                                                         view_model_,
-                                                        i == 0 ? kEscButtonW : kNavButtonW,
+                                                        kNavButtonW,
                                                         24,
                                                         "",
                                                         icon_font_ ? icon_font_ : &lv_font_montserrat_12,
@@ -95,33 +91,33 @@ void NavBar::create_icon_buttons() {
                                                         true);
         icon_buttons_[i]->build();
         icon_buttons_[i]->fit_label();
-        lv_obj_set_style_translate_x(icon_buttons_[i]->root(), kNavButtonXOffsets[i], 0);
+        lv_obj_add_flag(icon_buttons_[i]->root(), LV_OBJ_FLAG_IGNORE_LAYOUT);
+        lv_obj_align(icon_buttons_[i]->root(), LV_ALIGN_LEFT_MID, kNavKeyCentreX[i] - kNavButtonW / 2, 0);
         platform::register_nav_button(i, icon_buttons_[i]->root());
     }
 }
 
 /* Every page: a word over each of keys 4 to 8, in the screen's
- * language. Only ESC is named, in the key colour, on the key 4 slot that
- * does what ESC does; everything else is its number key. */
+ * language; no key names. On the receiver and download pages 4 does
+ * what ESC does. */
 void NavBar::update_icon_buttons() {
     const auto page = view_model_.current_page();
     const bool is_dark_mode = view_model_.is_dark_mode();
-    const auto colors = view::palette(is_dark_mode);
     /* 6 names what it switches to, as the sun and moon icons did. */
     const char* theme_word = is_dark_mode ? _("day") : _("night");
     const std::array<IconSpec, 5> map_keys = {{
-        {_("exit"), request_quit_cb},
-        {_("recentre"), recentre_cb},
+        {"", nullptr},     /* 4: none; ESC held 3 s exits */
+        {_("centre"), recentre_cb},
         {theme_word, toggle_theme_cb},
-        {_("full screen"), toggle_fullscreen_cb},
-        {_("receiver"), toggle_page_cb},
+        {_("full"), toggle_fullscreen_cb},
+        {_("GPS"), toggle_page_cb},
     }};
     const std::array<IconSpec, 5> info_keys = {{
         {_("map"), show_map_cb},
         {_("up"), scroll_up_cb},
         {_("down"), scroll_down_cb},
         {"", nullptr},
-        {_("get maps"), show_download_cb},
+        {_("maps"), show_download_cb},
     }};
     const std::array<IconSpec, 5> download_keys = {{
         {_("back"), download_back_cb},
@@ -135,9 +131,6 @@ void NavBar::update_icon_buttons() {
                                                           : map_keys;
 
     platform::set_nav_shortcut_mode(false);
-    char esc[96];
-    lv_snprintf(esc, sizeof(esc), "#%06x ESC# %s", static_cast<unsigned>(lv_color_to_u32(colors.primary) & 0xffffff),
-                keys[0].text);
 
     static const lv_event_cb_t kAll[] = {toggle_theme_cb,   toggle_page_cb,   recentre_cb,       toggle_fullscreen_cb,
                                          request_quit_cb,   show_map_cb,      scroll_up_cb,      scroll_down_cb,
@@ -148,7 +141,7 @@ void NavBar::update_icon_buttons() {
         if (!button || !button->root()) {
             continue;
         }
-        button->set_text(i == 0 ? esc : keys[i].text);
+        button->set_text(keys[i].text);
         for (auto cb : kAll) {
             lv_obj_remove_event_cb(button->root(), cb);
         }
