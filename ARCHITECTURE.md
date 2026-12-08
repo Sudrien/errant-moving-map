@@ -2275,8 +2275,10 @@ any other shape fails the job. Branches and pull requests build with
 the files' version, now 0.2.1, the newest tag's.
 
 The step's script, taken out of the YAML, run for v0.2.1, v0.3.0-pre1,
-v0.2 and a branch; the whole package job for both good tags, each .deb
-named and versioned by its tag and passing the validator; actionlint.
+v0.2 and a branch; the whole package job for both good tags and for a
+branch, each .deb named and versioned as above and passing the
+validator, which still refuses a name with the wrong version;
+actionlint.
 The workflow itself has still not run on GitHub.
 
 ## The `umode` branch

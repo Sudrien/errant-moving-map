@@ -213,7 +213,7 @@ cmake --build --preset linux-x86-64-dbg
 ctest --test-dir build/linux-x86-64 -C Debug  # the map and the extract on the fixture
 ./build/linux-x86-64/Debug/errant_map
 
-cmake --workflow --preset cp0-cross-package   # dist/ErrantMap_0.2.1_rev1_arm64.deb
+cmake --workflow --preset cp0-cross-package   # dist/ErrantMap_0.2.1_arm64.deb
 REMOTE_USER=<user> REMOTE_HOST=<device-ip> ./deploy.sh
 ```
 
@@ -227,7 +227,7 @@ CardputerZero package* → *Run workflow* builds any ref, and adds to a
 tag's release if asked. Each package is attested:
 `gh attestation verify <file> --repo Sudrien/errant-moving-map`.
 The package's version is the tag's: `v0.2.1` builds
-`ErrantMap_0.2.1_rev1_arm64.deb`, and a suffix is the Debian revision
+`ErrantMap_0.2.1_arm64.deb`, and a suffix is the Debian revision
 (`v0.3.0-pre1` builds `ErrantMap_0.3.0_pre1_arm64.deb`, version
 `0.3.0-pre1`). The workflow stamps it into its own checkout's
 `project()` and `app-builder.json`; the version written in those two
