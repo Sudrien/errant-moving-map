@@ -5,6 +5,10 @@
  */
 #include "gnss_receiver.h"
 
+extern "C" {
+#include "i18n.h"     /* N_(): the power notes are translated where they are shown */
+}
+
 #include <chrono>
 #include <cstring>
 #include <fstream>
@@ -192,13 +196,13 @@ std::unique_ptr<GnssReceiver> GnssReceiver::open(const std::string& path, int ba
             r->power_path_ = power_path;
             r->power_previous_ = now;
             r->power_restore_ = true;
-            r->power_note_ = "switched on";
+            r->power_note_ = N_("switched on");
         } else {
-            r->power_note_ = "already on";
+            r->power_note_ = N_("already on");
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(kPowerSettleMs));
     } else {
-        r->power_note_ = "not managed";
+        r->power_note_ = N_("not managed");
     }
 
     const int fd = ::open(path.c_str(), O_RDONLY | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);

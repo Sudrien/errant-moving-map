@@ -1,0 +1,191 @@
+# en -- the screen's text. Edit the values; the keys are the
+# English in the source and are rewritten by `extract`.
+# ~ means not translated: the screen shows the key. Then run `compile`
+# and commit cardputerzero/src/i18n/i18n_tab.c with this file:
+#   m5tab5/tools/i18n.py --src cardputerzero/src --yml cardputerzero/i18n --out cardputerzero/src/i18n/i18n_tab.c compile
+# Format: m5tab5/tools/i18n.py's docstring.
+
+en:
+  singular:
+    # app/map_downloader.cpp
+    "%.0f km around %.4f, %.4f": ~
+    # app/map_controller.cpp
+    "%s %d in view, SNR %d-%d": ~
+    # app/map_downloader.cpp
+    "%s of %s": ~
+    # app/map_controller.cpp
+    "%s, power %s": ~
+    # app/map_downloader.cpp
+    "(type a country or state)": ~
+    # view/widgets/help_popup.cpp
+    "ARROWS ; , . /  L": ~
+    # app/map_downloader.cpp
+    "Any key: back to the list; then ESC for the map.": ~
+    # app/map_downloader.cpp
+    "Around here, or type to search once the list loads.": ~
+    # app/map_downloader.cpp
+    "Around here: %.0f km square  < >": ~
+    # view/widgets/navbar.cpp
+    "Back": ~
+    # view/widgets/help_popup.cpp
+    "Back to map": ~
+    # app/map_downloader.cpp
+    "Cancelled.": ~
+    # app/map_downloader.cpp
+    "Cancelled; nothing was kept.": ~
+    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
+    "Choose": ~
+    # view/widgets/help_popup.cpp
+    "Clear / cancel / back": ~
+    # app/map_downloader.cpp
+    "Could not plan it:": ~
+    # app/map_controller.cpp
+    "Data  %llu bytes, %llu sentences, %llu rejected": ~
+    # view/widgets/help_popup.cpp
+    "Day / night": ~
+    # app/map_downloader.cpp
+    "Download failed:": ~
+    # app/map_downloader.cpp
+    "Downloading...": ~
+    # app/map_downloader.cpp
+    "ENTER downloads to %s. ESC back.": ~
+    # app/map_downloader.cpp
+    "ESC cancels.": ~
+    # app/map_downloader.cpp
+    "ESC cancels; nothing part-written is kept.": ~
+    # view/widgets/help_popup.cpp
+    "Exit": ~
+    # app/map_downloader.cpp
+    "Fetching its outline...": ~
+    # view/widgets/help_popup.cpp
+    "Find a country or state": ~
+    # view/screens/download_screen.cpp
+    "Find: %s_": ~
+    # app/map_controller.cpp
+    "Fix  %s, %s  HDOP %.2f": ~
+    # view/widgets/help_popup.cpp
+    "Full screen": ~
+    # app/map_controller.cpp
+    "GNSS DATA STALE": ~
+    # app/map_controller.cpp
+    "GNSS: NO VALID NMEA YET": ~
+    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
+    "Get maps": ~
+    # view/widgets/navbar.cpp
+    "Go": ~
+    # view/widgets/help_popup.cpp
+    "HELP / ESC  Close   PRSC  Screenshot": ~
+    # view/widgets/help_popup.cpp
+    "HOLD ESC / 4": ~
+    # app/app.cpp
+    "Hold %s to exit": ~
+    # app/map_downloader.cpp
+    "It was already there; nothing was downloaded.": ~
+    # view/widgets/help_popup.cpp
+    "Keyboard help": ~
+    # view/widgets/help_popup.cpp
+    "LEFT / RIGHT": ~
+    # app/map_downloader.cpp
+    "Loading the list of countries and states...": ~
+    # view/widgets/help_popup.cpp
+    "MAP": ~
+    # view/widgets/help_popup.cpp
+    "MAPS": ~
+    # view/widgets/navbar.cpp
+    "Map": ~
+    # app/map_controller.cpp
+    "NO GNSS DATA: IS THE CAP ON?": ~
+    # app/map_controller.cpp
+    "NO GNSS RECEIVER": ~
+    # app/map_controller.cpp
+    "NO GNSS: CAP NOT POWERED": ~
+    # app/map_controller.cpp
+    "NO GNSS: PORT IS THE CONSOLE": ~
+    # app/map_controller.cpp
+    "NO GNSS: PORT NOT OPENED": ~
+    # app/map_controller.cpp
+    "NO MAPS: M": ~
+    # app/map_downloader.cpp
+    "No position yet, and no map to centre on: search for a region instead.": ~
+    # app/map_downloader.cpp
+    "No region list (%s). Around here still works.": ~
+    # app/map_downloader.cpp
+    "Only %s free there!": ~
+    # app/map_controller.cpp
+    "PAN": ~
+    # view/widgets/help_popup.cpp
+    "Pan, labels (map)": ~
+    # view/widgets/help_popup.cpp
+    "Plan, then download": ~
+    # app/map_controller.cpp
+    "Position  %.6f, %.6f  altitude %.0f m": ~
+    # view/widgets/help_popup.cpp
+    "RECEIVER": ~
+    # app/map_downloader.cpp
+    "Reading the build's directories...": ~
+    # view/widgets/help_popup.cpp
+    "Receiver": ~
+    # app/map_controller.cpp
+    "Receiver  %s   Maps  %d": ~
+    # view/widgets/help_popup.cpp
+    "Recentre": ~
+    # app/map_controller.cpp
+    "STARTING GNSS...": ~
+    # app/app.cpp
+    "Saved to %s": ~
+    # app/map_downloader.cpp
+    "Saved, and on the map now.": ~
+    # app/app.cpp
+    "Screenshot failed: %s": ~
+    # view/widgets/help_popup.cpp
+    "Size, around here": ~
+    # app/map_controller.cpp
+    "Speed  %.1f km/h  course %.0f": ~
+    # view/widgets/help_popup.cpp
+    "TYPE": ~
+    # app/map_downloader.cpp
+    "The source asked to wait; trying again in %d s...": ~
+    # view/widgets/help_popup.cpp
+    "UP / DOWN": ~
+    # view/widgets/navbar.cpp
+    "UP/DN": ~
+    # platform/gnss_receiver.cpp
+    "already on": ~
+    # view/widgets/navbar.cpp
+    "day": ~
+    # view/widgets/navbar.cpp
+    "exit": ~
+    # view/widgets/navbar.cpp
+    "full screen": ~
+    # view/widgets/navbar.cpp
+    "night": ~
+    # app/map_controller.cpp
+    "no fix": ~
+    # app/map_controller.cpp
+    "none": ~
+    # platform/gnss_receiver.cpp
+    "not managed": ~
+    # view/widgets/navbar.cpp
+    "receiver": ~
+    # view/widgets/navbar.cpp
+    "recentre": ~
+    # platform/gnss_receiver.cpp
+    "switched on": ~
+    # app/map_controller.cpp
+    "valid": ~
+  plural:
+    "%d countries and states. Type to search.":
+      one: "%d country or state. Type to search."
+      other: "%d countries and states. Type to search."
+    "%d sat":
+      one: "%d sat"
+      other: "%d sat"
+    "%d tiles, about %s":
+      one: "%d tile, about %s"
+      other: "%d tiles, about %s"
+    "Reading the build's directories: %s, %d tiles":
+      one: "Reading the build's directories: %s, %d tile"
+      other: "Reading the build's directories: %s, %d tiles"
+    "WAITING FOR FIX  %d sats":
+      one: "WAITING FOR FIX  %d sat"
+      other: "WAITING FOR FIX  %d sats"

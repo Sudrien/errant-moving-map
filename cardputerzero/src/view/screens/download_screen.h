@@ -29,7 +29,7 @@ private:
     static void progress_cb(lv_observer_t* observer, lv_subject_t* subject);
 
     lv_obj_t* query_{nullptr};
-    std::array<lv_obj_t*, 4> rows_{};
+    std::array<lv_obj_t*, 3> rows_{};    /* app/map_downloader.cpp kRows */
     lv_obj_t* bar_{nullptr};
     lv_obj_t* status_{nullptr};
 };

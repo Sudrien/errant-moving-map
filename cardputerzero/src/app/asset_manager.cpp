@@ -30,12 +30,13 @@
 namespace app {
 namespace {
 
-#if !USE_DESKTOP
 constexpr const char* kNotoSansCjkRegular =
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
 constexpr const char* kNotoSansCjkBold =
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc";
-#endif
+/* Debian's fonts-noto-cjk has Bold, not Medium (that is in -extra). */
+constexpr const char* kNotoSansCjkBoldDesktop =
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc";
 
 bool path_exists(const std::filesystem::path& path) {
     std::error_code ec;
@@ -48,7 +49,6 @@ std::filesystem::path weakly_canonical_path(const std::filesystem::path& path) {
     return ec ? path.lexically_normal() : canonical;
 }
 
-#if !USE_DESKTOP
 const lv_font_t* fallback_font(uint32_t size) {
     if (size <= 10) {
         return &lv_font_montserrat_10;
@@ -73,7 +73,7 @@ const lv_font_t* fallback_font(uint32_t size) {
     }
     return &lv_font_montserrat_28;
 }
-#endif
+
 
 } // namespace
 
@@ -168,20 +168,26 @@ lv_font_t* AssetManager::load_font(const std::filesystem::path& file_name, uint3
 }
 
 lv_font_t* AssetManager::load_standard_font(uint32_t size, StandardFontWeight weight) {
-#if USE_DESKTOP
-    LV_UNUSED(size);
-    LV_UNUSED(weight);
-    return nullptr;
-#else
     const char* path = weight == StandardFontWeight::Regular
                            ? kNotoSansCjkRegular
                            : kNotoSansCjkBold;
+#if USE_DESKTOP
+    /* The device's font, where a Linux desktop has it installed
+     * (fonts-noto-cjk), so the simulator draws translations as the
+     * device does; else LVGL's built-in ASCII font, as before. */
+    if (!path_exists(path) && weight != StandardFontWeight::Regular) {
+        path = kNotoSansCjkBoldDesktop;
+    }
+    if (!path_exists(path)) {
+        LV_UNUSED(size);
+        return nullptr;
+    }
+#endif
     auto* font = load_font(path, size);
     if (font) {
         font->fallback = fallback_font(size);
     }
     return font;
-#endif
 }
 
 void AssetManager::add_root_if_valid(std::filesystem::path path) {

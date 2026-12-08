@@ -19,12 +19,6 @@ constexpr const char* ICON_SUN                = "\uE474";
 constexpr const char* ICON_SQUARE_ARROW_LEFT  = "\uE074";
 constexpr const char* ICON_SQUARE_ARROW_RIGHT = "\uE076";
 constexpr const char* ICON_INFO               = "\uE2CE";
-// Phosphor Fill 2.1, by its ligature names in the font's GSUB table.
-constexpr const char* ICON_GPS_FIX            = "\uEDD6"; // gps-fix
-constexpr const char* ICON_TAG                = "\uE478"; // tag
-constexpr const char* ICON_TAG_SIMPLE         = "\uE47A"; // tag-simple
-constexpr const char* ICON_CORNERS_OUT        = "\uE1D0"; // corners-out
-constexpr const char* ICON_MAP_TRIFOLD        = "\uE31A"; // map-trifold
 constexpr const char* ICON_WIFI_NONE          = "\uE4F0";
 constexpr const char* ICON_WIFI_LOW           = "\uE4EC";
 constexpr const char* ICON_WIFI_MEDIUM        = "\uE4EE";

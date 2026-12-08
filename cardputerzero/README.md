@@ -39,13 +39,21 @@ lastfix, sun and the NMEA parser.
 - The last good fix kept (the Tab5's `lastfix` format) and shown before
   the next one, with no marker.
 - Panning, full screen, and a receiver page: fix, HDOP, altitude,
-  satellites and signal per constellation.
+  satellites and signal per constellation (up and down scroll it).
+- The Tab5's seven languages -- English, 简体中文, 日本語, Español,
+  Português, Français, Italiano -- chosen by `LANG` as the app was
+  started (`ja_JP.UTF-8`, `pt_BR`, ...; `C` or anything else is English),
+  with the Tab5's own words where the two say the same thing.
 
 Not yet: tiles fetched while you move (the Tab5's network tiles),
 waypoints, Wi-Fi positioning, zoom levels other than 14. AssistNow is u-blox's and does not apply to
 this receiver. The LoRa radio on the Cap is not used.
 
 ## Keys
+
+Along the bottom of the map, each key's word sits over it, in the
+screen's language: *exit, recentre, night* (or *day*), *full screen,
+receiver* for 4 to 8.
 
 | Key | Map page |
 | --- | --- |
@@ -129,11 +137,31 @@ In the simulator, `ERRANT_MAPS=<path>` adds an archive,
 `ERRANT_GNSS_DEVICE=<tty>` reads a receiver (a USB GPS on a PC, or a
 pty) and `ERRANT_GNSS_POWER=<file>` stands in for the Cap's power
 switch, `ERRANT_START_PAGE=info|download` starts on that page,
-`ERRANT_KEYS` types keys (`\n` Enter, `\e` ESC, `\d` down, `\w` a
-pause, ...), and `ERRANT_SCREENSHOT_AFTER_MS=<ms>` takes a screenshot that
-long after start and quits -- how the screenshots above were made. The
-simulator draws text with LVGL's built-in ASCII font; the device uses
-the system's Noto Sans CJK, so place names in any script show there.
+`ERRANT_KEYS` types keys (`\n` Enter, `\e` ESC, `\d` down, `\h` help,
+`\w` a pause, ...), and `ERRANT_SCREENSHOT_AFTER_MS=<ms>` takes a
+screenshot that long after start and quits -- how the screenshots above
+were made. `LANG=ja_JP.UTF-8 ./errant_map` shows a language. The
+simulator draws text in the device's font, Noto Sans CJK, where the
+desktop has it (`sudo apt install fonts-noto-cjk`); without it, LVGL's
+built-in ASCII font, and Chinese and Japanese show as boxes.
+
+### Translations
+
+The words are marked in the source as the Tab5's are (`_("...")`,
+`_p("...", n)`, `N_("...")`; see `src/i18n/tr.h`), kept in
+`i18n/<language>.yml`, and compiled into `src/i18n/i18n_tab.c` by the
+Tab5's own tool. From the top of the repository:
+
+```shell
+T="--src cardputerzero/src --yml cardputerzero/i18n --out cardputerzero/src/i18n/i18n_tab.c"
+python3 m5tab5/tools/i18n.py $T extract   # new strings into the YAML, as ~
+python3 m5tab5/tools/i18n.py $T compile   # the YAML into the table
+```
+
+A `~` shows as English. `compile` refuses a translation whose `%d`,
+`%s` ... differ from the English, and `ctest` fails while the YAML or
+the table is behind the source. The bottom row has about 58 px a word;
+check a new word there in every language.
 
 ## Setting up the board
 
@@ -185,7 +213,7 @@ cmake --build --preset linux-x86-64-dbg
 ctest --test-dir build/linux-x86-64 -C Debug  # the map and the extract on the fixture
 ./build/linux-x86-64/Debug/errant_map
 
-cmake --workflow --preset cp0-cross-package   # dist/ErrantMap_0.2.1_rev1_arm64.deb
+cmake --workflow --preset cp0-cross-package   # dist/ErrantMap_0.3.0_rev1_arm64.deb
 REMOTE_USER=<user> REMOTE_HOST=<device-ip> ./deploy.sh
 ```
 

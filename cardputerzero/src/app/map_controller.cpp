@@ -7,6 +7,7 @@
 #include "map_controller.h"
 
 #include "logger.h"
+#include "tr.h"
 #include "theme.h"
 
 #include <cstdio>
@@ -143,7 +144,7 @@ void MapController::open_gnss() {
     gnss_ = platform::GnssReceiver::open(gnss_device_, gnss_baud_, gnss_power_, gnss_status_, error);
     if (gnss_) {
         LOG_INFO("gnss: {} at {}, Cap power {}", gnss_device_, gnss_baud_, gnss_->power_note());
-        gnss_note_ = gnss_device_ + ", power " + gnss_->power_note();
+        gnss_note_ = tr::format(_("%s, power %s"), gnss_device_.c_str(), _(gnss_->power_note().c_str()));
     } else {
         LOG_WARN("gnss: {} ({})", platform::describe(gnss_status_), error);
         gnss_note_ = error.empty() ? platform::describe(gnss_status_) : error;
@@ -190,7 +191,9 @@ void MapController::tick() {
 }
 
 void MapController::update_text(const gnss_fix_t& fix) {
-    char line[96];
+    // Translated text runs to three bytes a character in Chinese and
+    // Japanese: room for that, and LVGL clips what does not fit.
+    char line[192];
     viewmodel::FixState state;
     // Told apart as the GPS app tells them: no receiver opened; nothing
     // arriving ("No GPS data received"); bytes but no sentence it reads
@@ -199,60 +202,56 @@ void MapController::update_text(const gnss_fix_t& fix) {
     const char* trouble = nullptr;
     if (!gnss_) {
         switch (gnss_status_) {
-            case platform::GnssOpenStatus::OCCUPIED_BY_CONSOLE: trouble = "NO GNSS: PORT IS THE CONSOLE"; break;
-            case platform::GnssOpenStatus::POWER_FAILED: trouble = "NO GNSS: CAP NOT POWERED"; break;
-            case platform::GnssOpenStatus::OPEN_FAILED: trouble = "NO GNSS: PORT NOT OPENED"; break;
-            default: trouble = "NO GNSS RECEIVER"; break;
+            case platform::GnssOpenStatus::OCCUPIED_BY_CONSOLE: trouble = _("NO GNSS: PORT IS THE CONSOLE"); break;
+            case platform::GnssOpenStatus::POWER_FAILED: trouble = _("NO GNSS: CAP NOT POWERED"); break;
+            case platform::GnssOpenStatus::OPEN_FAILED: trouble = _("NO GNSS: PORT NOT OPENED"); break;
+            default: trouble = _("NO GNSS RECEIVER"); break;
         }
     } else if (counts_.bytes == 0) {
-        trouble = now - gnss_opened_ms_ > kStaleMs ? "NO GNSS DATA: IS THE CAP ON?" : "STARTING GNSS...";
+        trouble = now - gnss_opened_ms_ > kStaleMs ? _("NO GNSS DATA: IS THE CAP ON?") : _("STARTING GNSS...");
     } else if (counts_.sentences == 0) {
-        trouble = "GNSS: NO VALID NMEA YET";
+        trouble = _("GNSS: NO VALID NMEA YET");
     } else if (fix.last_sentence_ms == 0 || now - fix.last_sentence_ms > kStaleMs) {
-        trouble = "GNSS DATA STALE";
+        trouble = _("GNSS DATA STALE");
     }
     if (trouble) {
-        std::snprintf(line, sizeof(line), "%s%s", trouble, engine_.archive_count() ? "" : "  NO MAPS: M");
+        std::snprintf(line, sizeof(line), "%s%s%s", trouble, engine_.archive_count() ? "" : "  ",
+                      engine_.archive_count() ? "" : _("NO MAPS: M"));
         state = viewmodel::FixState::NoData;
     } else if (!gnss_coarse(&fix)) {
-        std::snprintf(line, sizeof(line), "WAITING FOR FIX  %d sat", fix.sats);
+        std::snprintf(line, sizeof(line), _p("WAITING FOR FIX  %d sats", fix.sats), fix.sats);
         state = viewmodel::FixState::Waiting;
     } else {
         const char* u = fix.utc;
         const size_t n = std::strlen(u);
-        std::snprintf(line, sizeof(line), "%.5f %.5f  %d sat  %.1f  %.0f km/h  %.2s:%.2s:%.2sZ",
-                      fix.lat, fix.lon, fix.sats, fix.hdop, fix.speed_kmh,
+        char sats[48];
+        // Short: the status line is one line of 320 px in every language.
+        std::snprintf(sats, sizeof(sats), _p("%d sat", fix.sats), fix.sats);
+        std::snprintf(line, sizeof(line), "%.5f %.5f  %s  %.1f  %.0f km/h  %.2s:%.2s:%.2sZ",
+                      fix.lat, fix.lon, sats, fix.hdop, fix.speed_kmh,
                       u, n >= 4 ? u + 2 : "", n >= 6 ? u + 4 : "");
         state = gnss_fine(&fix) ? viewmodel::FixState::Fine : viewmodel::FixState::Coarse;
     }
-    if (view_model_.panned()) {
-        std::strncat(line, "  PAN", sizeof(line) - std::strlen(line) - 1);
-    }
-    view_model_.set_status(line, state);
+    // The pan mark first, so a long line loses the clock's seconds, not it.
+    const std::string status = view_model_.panned() ? std::string(_("PAN")) + "  " + line : std::string(line);
+    view_model_.set_status(status.c_str(), state);
 
-    char info[512];
-    int len = std::snprintf(info, sizeof(info),
-        "Receiver  %s   Maps  %d\n"
-        "Data  %llu bytes, %llu sentences, %llu rejected\n"
-        "Fix  %s, %s  HDOP %.2f\n"
-        "Position  %.6f, %.6f  alt %.0f m\n"
-        "Speed  %.1f km/h  course %.0f\n"
-        "UTC  %s  %s\n",
-        gnss_note_.c_str(), engine_.archive_count(),
-        static_cast<unsigned long long>(counts_.bytes), static_cast<unsigned long long>(counts_.sentences),
-        static_cast<unsigned long long>(counts_.rejected),
-        fix.status == 'A' ? "valid" : "none",
-        fix.mode == 3 ? "3D" : fix.mode == 2 ? "2D" : "no fix", fix.hdop,
-        fix.lat, fix.lon, fix.altitude, fix.speed_kmh, fix.course,
-        fix.utc[0] ? fix.utc : "-", fix.date[0] ? fix.date : "");
+    std::string info = tr::format(_("Receiver  %s   Maps  %d"), gnss_note_.c_str(), engine_.archive_count());
+    info += "\n" + tr::format(_("Data  %llu bytes, %llu sentences, %llu rejected"),
+                              static_cast<unsigned long long>(counts_.bytes),
+                              static_cast<unsigned long long>(counts_.sentences),
+                              static_cast<unsigned long long>(counts_.rejected));
+    info += "\n" + tr::format(_("Fix  %s, %s  HDOP %.2f"), fix.status == 'A' ? _("valid") : _("none"),
+                              fix.mode == 3 ? "3D" : fix.mode == 2 ? "2D" : _("no fix"), fix.hdop);
+    info += "\n" + tr::format(_("Position  %.6f, %.6f  altitude %.0f m"), fix.lat, fix.lon, fix.altitude);
+    info += "\n" + tr::format(_("Speed  %.1f km/h  course %.0f"), fix.speed_kmh, fix.course);
+    info += "\n" + tr::format("UTC  %s  %s", fix.utc[0] ? fix.utc : "-", fix.date[0] ? fix.date : "");
+    info += "\n";
     for (const auto& c : fix.cons) {
-        if (len < 0 || len >= static_cast<int>(sizeof(info))) {
-            break;
-        }
-        len += std::snprintf(info + len, sizeof(info) - len, "%s %d in view, SNR %d-%d   ",
-                             c.name ? c.name : "?", c.visible, c.worst_snr, c.best_snr);
+        info += tr::format(_("%s %d in view, SNR %d-%d"), c.name ? c.name : "?", c.visible, c.worst_snr, c.best_snr);
+        info += "   ";
     }
-    view_model_.set_info(info);
+    view_model_.set_info(info.c_str());
 }
 
 /* main/errant.c's auto palette without its dimming: on a sunrise or a

@@ -6,6 +6,8 @@
 
 #include "help_popup.h"
 
+#include "tr.h"
+
 #include "asset_manager.h"
 #include "base_viewmodel.h"
 #include "theme.h"
@@ -22,25 +24,25 @@ struct HelpRow {
 };
 
 constexpr std::array<HelpRow, 5> kMapRows = {{
-    {"HOLD ESC / 4", "Exit"},
-    {"5 / ENTER", "Recentre"},
-    {"6", "Day / night"},
-    {"7 / F", "Full screen"},
-    {"8", "Receiver"},
+    {N_("HOLD ESC / 4"), N_("Exit")},
+    {"5 / ENTER", N_("Recentre")},
+    {"6", N_("Day / night")},
+    {"7 / F", N_("Full screen")},
+    {"8", N_("Receiver")},
 }};
 
 constexpr std::array<HelpRow, 3> kInfoRows = {{
-    {"ESC", "Back to map"},
-    {"ARROWS ; , . /  L", "Pan, labels (map)"},
-    {"M", "Get maps"},
+    {"ESC", N_("Back to map")},
+    {N_("ARROWS ; , . /  L"), N_("Pan, labels (map)")},
+    {"M", N_("Get maps")},
 }};
 
 constexpr std::array<HelpRow, 5> kDownloadRows = {{
-    {"TYPE", "Find a country or state"},
-    {"UP / DOWN", "Choose"},
-    {"LEFT / RIGHT", "Size, around here"},
-    {"ENTER", "Plan, then download"},
-    {"ESC", "Clear / cancel / back"},
+    {N_("TYPE"), N_("Find a country or state")},
+    {N_("UP / DOWN"), N_("Choose")},
+    {N_("LEFT / RIGHT"), N_("Size, around here")},
+    {"ENTER", N_("Plan, then download")},
+    {"ESC", N_("Clear / cancel / back")},
 }};
 
 } // namespace
@@ -78,7 +80,7 @@ void HelpPopup::build() {
     lv_obj_add_flag(panel_, LV_OBJ_FLAG_CLICKABLE);
 
     title_ = lv_label_create(panel_);
-    lv_label_set_text(title_, "Keyboard help");
+    lv_label_set_text(title_, _("Keyboard help"));
     auto* title_font = assets_.load_standard_font(15);
     lv_obj_set_style_text_font(title_, title_font ? title_font : &lv_font_montserrat_14, 0);
     lv_obj_align(title_, LV_ALIGN_TOP_LEFT, 12, 9);
@@ -123,7 +125,7 @@ void HelpPopup::build() {
     }
 
     footer_ = lv_label_create(panel_);
-    lv_label_set_text(footer_, "HELP / ESC  Close   PRSC  Screenshot");
+    lv_label_set_text(footer_, _("HELP / ESC  Close   PRSC  Screenshot"));
     lv_label_set_long_mode(footer_, LV_LABEL_LONG_CLIP);
     auto* footer_font = assets_.load_standard_font(10);
     lv_obj_set_style_text_font(footer_, footer_font ? footer_font : &lv_font_montserrat_10, 0);
@@ -166,7 +168,7 @@ bool HelpPopup::visible() const {
 void HelpPopup::update_rows(model::AppPage page) {
     const bool info = page == model::AppPage::Info;
     const bool download = page == model::AppPage::Download;
-    lv_label_set_text(page_badge_, download ? "MAPS" : info ? "RECEIVER" : "MAP");
+    lv_label_set_text(page_badge_, download ? _("MAPS") : info ? _("RECEIVER") : _("MAP"));
     for (std::size_t i = 0; i < rows_.size(); ++i) {
         const bool row_visible = download ? i < kDownloadRows.size() : info ? i < kInfoRows.size() : i < kMapRows.size();
         if (!row_visible) {
@@ -175,8 +177,8 @@ void HelpPopup::update_rows(model::AppPage page) {
         }
         lv_obj_remove_flag(rows_[i].row, LV_OBJ_FLAG_HIDDEN);
         const auto& row = download ? kDownloadRows[i] : info ? kInfoRows[i] : kMapRows[i];
-        lv_label_set_text(rows_[i].key, row.key);
-        lv_label_set_text(rows_[i].action, row.action);
+        lv_label_set_text(rows_[i].key, _(row.key));
+        lv_label_set_text(rows_[i].action, _(row.action));
     }
 }
 

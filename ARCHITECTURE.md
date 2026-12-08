@@ -2201,6 +2201,64 @@ page's default region list is the Pages site under it
 not follow a rename, and the links, the attestation commands and the
 Tab5's about text name it too.
 
+### 0069 -- the CardputerZero app in the Tab5's seven languages; words, not icons
+
+The app's screen text, through the Tab5's own i18n: main/i18n.h and
+i18n.c built unchanged into `errant_i18n` (its non-ESP path already
+mallocs), with this app's table, `cardputerzero/src/i18n/i18n_tab.c`,
+compiled from `cardputerzero/i18n/<locale>.yml`. The language is LANG
+as the app was started -- nothing in the template sets it -- read
+first thing in main() and matched by i18n_from_accept_language() once
+`ll_CC.codeset@mod` is made `ll-CC`, so the same rules as the Tab5's web
+pages: pt-BR and pt-PT both Portuguese, zh-TW and zh-HK English rather
+than Simplified, C and POSIX English. src/i18n/tr.h wraps the C header
+for C++ and adds tr::format().
+
+tools/i18n.py gains `--src` (repeatable), `--yml` and `--out`, and
+scans .cpp and .hpp under a source tree; without them it is what it was
+-- main/ alone, the same YAML header, and `extract` and `compile` leave
+every Tab5 file byte for byte. Another tree's YAML header names its own
+command. `ctest` runs `check` for the app as m5tab5/test's make does
+for the Tab5.
+
+83 strings and 5 plurals, all six languages. Where the Tab5 already
+says the same thing its word is used (recentre, day, night, no fix,
+altitude). Strings built with + became whole formats, since word order
+is the language's; the toasts' "Hold %s to exit" and "Saved to %s"
+split at the %s around the highlighted part. Left English: the app's
+name, key caps, units, HDOP, file names, and the detail of a network or
+receiver error (from libcurl, the extract or the port), shown after a
+translated lead.
+
+The nav bar's five icons are short words in the screen's language --
+exit, recentre, night/day (what 6 switches to, as the sun and moon did),
+full screen, receiver -- in 58 px buttons whose centres stay over keys
+4 to 8 (the template's offsets put its 32 px icons' centres at 54, 109,
+162, 213, 266 px; the new offsets do the same for the wider buttons).
+IconButton::fit_label() makes the label the button's width, centred,
+ending in ... past it. The five Phosphor constants 0065 added for the
+icons are gone; the template's own stay.
+
+Laid out for the device's font: Noto Sans CJK's line is about 1.45 its
+size. The download page's search line is 25 px and it shows three rows;
+the receiver page is 11 px text and scrolls with up and down
+(info_scroll_subject); the status line has its own short count ("9
+sat", not the Tab5's "9 satellites") and the pan mark at its start, so
+a long line loses the clock's seconds instead.
+
+The simulator draws in that font where a Linux desktop has it
+(fonts-noto-cjk), so a translation can be checked off the device: the
+desktop's load_standard_font() takes the device's path, or Debian's
+Bold for Medium. That needed the device's 64 KB render-thread stack
+(lv_conf_cm0.h) in lv_conf_desktop.h, which had 32: FreeType's CFF
+glyph loading overflowed it, a crash in FT_Load_Glyph. The SDL window's
+title, still the template's, is Errant Map. `\h` in ERRANT_KEYS is HELP.
+
+Every language rendered in the simulator -- the map panned, the
+receiver page, the download page, the help popup on both pages (the
+popup from a throwaway build that screenshots the top layer) -- and
+four too-long words shortened. Version 0.3.0. Not run on a CardputerZero.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

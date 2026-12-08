@@ -9,17 +9,19 @@
 #include "asset_manager.h"
 #include "bindings.h"
 #include "theme.h"
+#include "tr.h"
 
 #include <string>
 
 namespace screen {
 namespace {
 
-/* src: chosen, to fit 110 px between the bars: a 22 px search line (the
- * theme's Button role pads it 3 px and borders it 1), four 14 px rows, a
- * 4 px bar, the status line under it. */
-constexpr int kQueryH = 22;
-constexpr int kRowH = 14;
+/* src: Noto Sans CJK's lines (the device's font) are about 1.45 times
+ * its size: 17 px at 12. In 110 px between the bars: a 25 px search line
+ * (the theme's Button role pads it 3 px and borders it 1), three 17 px
+ * rows, a 4 px bar, a 17 px status line. */
+constexpr int kQueryH = 25;
+constexpr int kRowH = 17;
 constexpr int kBarH = 4;
 
 } // namespace
@@ -31,15 +33,15 @@ DownloadScreen::DownloadScreen(viewmodel::BaseViewModel& view_model, app::AssetM
 
 void DownloadScreen::build_content(lv_obj_t* content) {
     auto* font = assets().load_standard_font(12, app::StandardFontWeight::Regular);
-    auto* bold = assets().load_standard_font(14);
+    auto* bold = assets().load_standard_font(12);
     const lv_font_t* f12 = font ? font : &lv_font_montserrat_12;
 
     query_ = lv_label_create(content);
     lv_obj_set_size(query_, LV_PCT(100), kQueryH);
     lv_obj_set_pos(query_, 0, 0);
     lv_label_set_long_mode(query_, LV_LABEL_LONG_CLIP);
-    lv_obj_set_style_text_font(query_, bold ? bold : &lv_font_montserrat_14, 0);
-    lv_label_bind_text(query_, view_model().dl_query_subject(), "Find: %s_");
+    lv_obj_set_style_text_font(query_, bold ? bold : &lv_font_montserrat_12, 0);
+    lv_label_bind_text(query_, view_model().dl_query_subject(), _("Find: %s_"));
     reactive::bind_theme(query_, view_model().dark_mode_subject(), reactive::ThemeRole::Button);
 
     for (size_t i = 0; i < rows_.size(); ++i) {

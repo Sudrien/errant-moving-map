@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.31)
 
-project(errant_map VERSION 0.2.1 LANGUAGES C CXX)
+project(errant_map VERSION 0.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -442,6 +442,28 @@ if(NOT MSVC)
     target_link_libraries(errant_map_engine PUBLIC m)
 endif()
 
+# The screen's translations: the Tab5's i18n.c and its seven languages,
+# with this app's own strings (src/i18n/i18n_tab.c, from i18n/*.yml by
+# m5tab5/tools/i18n.py). i18n.c inflates them with mapcore's inflate.
+add_library(errant_i18n STATIC
+    "${ERRANT_TAB5_MAIN}/i18n.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/i18n/i18n_tab.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/i18n/tr.cpp"
+)
+target_include_directories(errant_i18n PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/i18n")
+target_link_libraries(errant_i18n PUBLIC errant_map_engine)
+
+enable_testing()
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    # The YAML and the table in step with the source, as m5tab5/test's
+    # make runs the same check for the Tab5.
+    add_test(NAME i18n_up_to_date
+        COMMAND "${Python3_EXECUTABLE}" -I "${ERRANT_TAB5_DIR}/tools/i18n.py"
+                --src "${CMAKE_CURRENT_SOURCE_DIR}/src" --yml "${CMAKE_CURRENT_SOURCE_DIR}/i18n"
+                --out "${CMAKE_CURRENT_SOURCE_DIR}/src/i18n/i18n_tab.c" check)
+endif()
+
 # Map downloads' HTTP (src/net): libcurl, the system's on a PC, the BSP's
 # for the CardputerZero. Apart from the engine, so its tests need no curl.
 if(USE_DESKTOP)
@@ -583,6 +605,7 @@ target_link_libraries(${PROJECT_NAME}_view
         lvgl
         ${PROJECT_NAME}_reactive
         ${PROJECT_NAME}_platform
+        errant_i18n
 )
 
 # ====================================================
@@ -682,6 +705,7 @@ target_link_libraries(${PROJECT_NAME}_core
         logger
         errant_map_engine
         errant_http
+        errant_i18n
         ${PROJECT_NAME}_view
         ${PROJECT_NAME}_viewmodel
         ${PROJECT_NAME}_platform

@@ -91,6 +91,16 @@ void IconButton::set_text(const char* text) {
     apply_indicator_style();
 }
 
+void IconButton::fit_label() {
+    if (!label_) {
+        return;
+    }
+    lv_obj_set_width(label_, width_);
+    lv_label_set_long_mode(label_, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_align(label_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(label_, LV_ALIGN_CENTER, 0, kLabelY);
+}
+
 void IconButton::set_font(const lv_font_t* font) {
     font_ = font;
     if (label_ && font_) {

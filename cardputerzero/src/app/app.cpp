@@ -11,6 +11,7 @@
 #include "help_popup.h"
 #include "map_controller.h"
 #include "map_downloader.h"
+#include "tr.h"
 #include "logger.h"
 #include "linux_input.h"
 #include "screenshot_service.h"
@@ -55,6 +56,19 @@
 
 namespace app {
 namespace {
+
+/* A translated "... %s ..." as the text before and after the %s, for a
+ * toast that draws the middle highlighted: the word order is the
+ * language's, not English's. */
+std::pair<std::string, std::string> split_at_s(const char* text) {
+    const std::string t = text;
+    const auto at = t.find("%s");
+    if (at == std::string::npos) {
+        return {t, ""};
+    }
+    return {t.substr(0, at), t.substr(at + 2)};
+}
+
 
 void quit_requested_observer(lv_observer_t* observer, lv_subject_t* subject) {
     auto* running = static_cast<bool*>(lv_observer_get_user_data(observer));
@@ -160,16 +174,17 @@ private:
                 const auto result = platform::screenshot::capture_active_screen();
                 if (result.success) {
                     LOG_INFO("screenshot saved: {}", result.path);
-                    toast_->show_highlighted("Saved to ",
+                    const auto parts = split_at_s(_("Saved to %s"));
+                    toast_->show_highlighted(parts.first,
                                              result.path,
-                                             "",
+                                             parts.second,
                                              view::widgets::ToastTone::Success,
                                              5200,
                                              true);
                 }
                 else {
                     LOG_WARN("screenshot failed: {}", result.error);
-                    toast_->show("Screenshot failed: " + result.error,
+                    toast_->show(tr::format(_("Screenshot failed: %s"), result.error.c_str()),
                                  view::widgets::ToastTone::Error,
                                  3200);
                 }
@@ -217,6 +232,12 @@ private:
             return true;
         }
 
+        if (!long_pressed && view_model_.current_page() == model::AppPage::Info &&
+            (key == LV_KEY_UP || key == LV_KEY_DOWN || key == ';' || key == '.')) {
+            view_model_.scroll_info(key == LV_KEY_DOWN || key == '.' ? 1 : -1);
+            return true;
+        }
+
         const bool is_escape = key == LV_KEY_ESC;
         const bool is_home_exit_key =
             key == '4' &&
@@ -236,9 +257,10 @@ private:
             exit_key_pressed_ = key;
             exit_armed_ = view_model_.current_page() == model::AppPage::Map;
             if (exit_armed_) {
-                toast_->show_persistent_highlighted("Hold ",
+                const auto parts = split_at_s(_("Hold %s to exit"));
+                toast_->show_persistent_highlighted(parts.first,
                                                     "ESC",
-                                                    " to exit",
+                                                    parts.second,
                                                     view::widgets::ToastTone::Warning);
             }
         }
@@ -360,6 +382,12 @@ int Application::run() {
     logger::Logger::init();
     logger::Logger::set_tag("errant");
 
+    /* The screen's language: LANG as the app was started with it. */
+    i18n_init();
+    i18n_set_lang(tr::from_lang_env(std::getenv("LANG")));
+    LOG_INFO("language: {} (LANG={})", i18n_lang_code(i18n_lang()),
+             std::getenv("LANG") ? std::getenv("LANG") : "");
+
     lv_init();
 
     AssetManager assets;
@@ -446,7 +474,7 @@ int Application::run() {
     /* ERRANT_KEYS (simulator only): keys typed one every 400 ms from the
      * start, for screenshots of pages that need typing. Plain characters
      * as themselves; \n Enter, \e ESC, \u \d \l \r the arrows, \b
-     * backspace, \w a pause. */
+     * backspace, \h HELP, \w a pause. */
     std::string keys = std::getenv("ERRANT_KEYS") ? std::getenv("ERRANT_KEYS") : "";
     size_t key_at = 0;
     uint32_t next_key = lv_tick_get() + 1000;
@@ -484,6 +512,7 @@ int Application::run() {
                     case 'l': k = LV_KEY_LEFT; break;
                     case 'r': k = LV_KEY_RIGHT; break;
                     case 'b': k = LV_KEY_BACKSPACE; break;
+                    case 'h': k = platform::kKeyHelp; break;
                     default: k = 0; break;
                 }
             }

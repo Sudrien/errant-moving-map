@@ -8,6 +8,7 @@
 
 #include "http_client.h"
 #include "logger.h"
+#include "tr.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -16,9 +17,9 @@
 namespace app {
 namespace {
 
-/* src: chosen. Rows of the list the page has room for at 320 x 170
- * between the bars, under the search line (view/screens/download_screen). */
-constexpr int kRows = 4;
+/* Rows of the list the page has room for at 320 x 170 between the bars,
+ * under the search line, in the device's font (view/screens/download_screen). */
+constexpr int kRows = 3;
 
 /* The square "around here", in km across, chosen with left and right.
  * src: chosen: a town (10), a city and its edges (25), a county (50), a
@@ -84,7 +85,7 @@ void MapDownloader::start_index() {
     index_started_ = true;
     {
         std::lock_guard<std::mutex> g(lock_);
-        status_ = "Loading the list of countries and states...";
+        status_ = _("Loading the list of countries and states...");
     }
     run([this] {
         net::CurlHttp http(&cancel_);
@@ -95,9 +96,9 @@ void MapDownloader::start_index() {
         if (ok) {
             index_ = std::move(index);
             index_ready_ = true;
-            status_ = std::to_string(index_.size()) + " countries and states. Type to search.";
+            status_ = tr::format(_p("%d countries and states. Type to search.", index_.size()), static_cast<int>(index_.size()));
         } else {
-            status_ = "No region list (" + err + "). Around here still works.";
+            status_ = tr::format(_("No region list (%s). Around here still works."), err.c_str());
             LOG_WARN("regions: {}", err);
         }
     });
@@ -117,14 +118,13 @@ void MapDownloader::choose() {
         double lat, lon;
         if (!map_.here(lat, lon)) {
             std::lock_guard<std::mutex> g(lock_);
-            status_ = "No position yet, and no map to centre on: search for a region instead.";
+            status_ = _("No position yet, and no map to centre on: search for a region instead.");
             return;
         }
         const double km = kSizesKm[size_ix_];
         job.polys = errant::fetch::around(lat, lon, km);
         char b[96];
-        std::snprintf(b, sizeof(b), "%.0f km around %.4f, %.4f", km, lat, lon);
-        job.name = b;
+        job.name = tr::format(_("%.0f km around %.4f, %.4f"), km, lat, lon);
         std::snprintf(b, sizeof(b), "around_%.3f_%.3f_%.0fkm", lat, lon, km);
         job.stem = errant::extract::slug(b);
     } else if (selected_ - 1 < static_cast<int>(hits_.size())) {
@@ -138,8 +138,8 @@ void MapDownloader::choose() {
     {
         std::lock_guard<std::mutex> g(lock_);
         state_ = State::Planning;
-        info_ = {job.name, "Reading the build's directories..."};
-        status_ = "ESC cancels.";
+        info_ = {job.name, _("Reading the build's directories...")};
+        status_ = _("ESC cancels.");
         progress_ = -1;
     }
     const errant::fetch::Region region_copy = region ? *region : errant::fetch::Region{};
@@ -147,14 +147,14 @@ void MapDownloader::choose() {
         net::CurlHttp http(&cancel_);
         http.on_wait = [this](int64_t ms) {
             std::lock_guard<std::mutex> g(lock_);
-            status_ = "The source asked to wait; trying again in " + std::to_string(ms / 1000) + " s...";
+            status_ = tr::format(_("The source asked to wait; trying again in %d s..."), static_cast<int>(ms / 1000));
         };
         std::string err;
         bool ok = true;
         if (is_region) {
             {
                 std::lock_guard<std::mutex> g(lock_);
-                info_ = {job.name, "Fetching its outline..."};
+                info_ = {job.name, _("Fetching its outline...")};
             }
             ok = errant::fetch::load_outline(http, regions_url_, cache_dir_, region_copy, job.polys, err);
         }
@@ -170,9 +170,8 @@ void MapDownloader::choose() {
             ok = fetch->plan(http, source_, job, info,
                              [this, &job](uint64_t bytes, uint64_t tiles) {
                                  std::lock_guard<std::mutex> g(lock_);
-                                 info_ = {job.name, "Reading the build's directories: " +
-                                                        errant::fetch::fmt_bytes(bytes) + ", " +
-                                                        std::to_string(tiles) + " tiles"};
+                                 info_ = {job.name, tr::format(_p("Reading the build's directories: %s, %d tiles", tiles),
+                                                               errant::fetch::fmt_bytes(bytes).c_str(), static_cast<int>(tiles))};
                                  return !cancel_.load();
                              },
                              err);
@@ -180,8 +179,8 @@ void MapDownloader::choose() {
         std::lock_guard<std::mutex> g(lock_);
         if (!ok) {
             state_ = cancel_ ? State::Browse : State::Error;
-            info_ = cancel_ ? std::vector<std::string>{} : std::vector<std::string>{job.name, "Could not plan it:"};
-            status_ = cancel_ ? "Cancelled." : err;
+            info_ = cancel_ ? std::vector<std::string>{} : std::vector<std::string>{job.name, _("Could not plan it:")};
+            status_ = cancel_ ? std::string(_("Cancelled.")) : err;
             return;
         }
         plan_ = info;
@@ -191,11 +190,12 @@ void MapDownloader::choose() {
         std::filesystem::create_directories(out_dir_, ec);
         const auto space = std::filesystem::space(out_dir_, ec);
         info_ = {job.name, info.file_name,
-                 std::to_string(info.tiles) + " tiles, about " + errant::fetch::fmt_bytes(info.bytes)};
+                 tr::format(_p("%d tiles, about %s", info.tiles), static_cast<int>(info.tiles),
+                            errant::fetch::fmt_bytes(info.bytes).c_str())};
         if (!ec && space.available < info.bytes) {
-            info_.push_back("Only " + errant::fetch::fmt_bytes(space.available) + " free there!");
+            info_.push_back(tr::format(_("Only %s free there!"), errant::fetch::fmt_bytes(space.available).c_str()));
         }
-        status_ = "ENTER downloads to " + out_dir_ + ". ESC back.";
+        status_ = tr::format(_("ENTER downloads to %s. ESC back."), out_dir_.c_str());
     });
 }
 
@@ -205,8 +205,8 @@ void MapDownloader::start_download() {
         if (!fetch_) return;
         state_ = State::Fetching;
         progress_ = 0;
-        info_ = {plan_.file_name, "Downloading..."};
-        status_ = "ESC cancels; nothing part-written is kept.";
+        info_ = {plan_.file_name, _("Downloading...")};
+        status_ = _("ESC cancels; nothing part-written is kept.");
     }
     run([this] {
         net::CurlHttp http(&cancel_);
@@ -216,8 +216,9 @@ void MapDownloader::start_download() {
                                          [this](uint64_t done, uint64_t total) {
                                              std::lock_guard<std::mutex> g(lock_);
                                              progress_ = total ? static_cast<int>(done * 1000 / total) : 0;
-                                             info_ = {plan_.file_name, errant::fetch::fmt_bytes(done) + " of " +
-                                                                           errant::fetch::fmt_bytes(total)};
+                                             info_ = {plan_.file_name, tr::format(_("%s of %s"),
+                                                                                  errant::fetch::fmt_bytes(done).c_str(),
+                                                                                  errant::fetch::fmt_bytes(total).c_str())};
                                              return !cancel_.load();
                                          },
                                          path, skipped, err);
@@ -226,15 +227,15 @@ void MapDownloader::start_download() {
         fetch_.reset();
         if (!ok) {
             state_ = cancel_ ? State::Browse : State::Error;
-            info_ = cancel_ ? std::vector<std::string>{} : std::vector<std::string>{plan_.file_name, "Download failed:"};
-            status_ = cancel_ ? "Cancelled; nothing was kept." : err;
+            info_ = cancel_ ? std::vector<std::string>{} : std::vector<std::string>{plan_.file_name, _("Download failed:")};
+            status_ = cancel_ ? std::string(_("Cancelled; nothing was kept.")) : err;
             return;
         }
         state_ = State::Done;
         saved_path_ = path;
         landed_ = true;
-        info_ = {plan_.file_name, skipped ? "It was already there; nothing was downloaded." : "Saved, and on the map now."};
-        status_ = "Any key: back to the list; then ESC for the map.";
+        info_ = {plan_.file_name, skipped ? _("It was already there; nothing was downloaded.") : _("Saved, and on the map now.")};
+        status_ = _("Any key: back to the list; then ESC for the map.");
     });
 }
 
@@ -243,8 +244,9 @@ void MapDownloader::back_to_browse() {
     state_ = State::Browse;
     info_.clear();
     progress_ = -1;
-    status_ = index_ready_ ? std::to_string(index_.size()) + " countries and states. Type to search."
-                           : "Around here, or type to search once the list loads.";
+    status_ = index_ready_ ? tr::format(_p("%d countries and states. Type to search.", index_.size()),
+                                        static_cast<int>(index_.size()))
+                           : std::string(_("Around here, or type to search once the list loads."));
 }
 
 bool MapDownloader::handle_key(uint32_t key) {
@@ -323,16 +325,14 @@ void MapDownloader::publish() {
             for (int i = top_; i < count && i < top_ + kRows; ++i) {
                 if (!rows.empty()) rows += '\n';
                 if (i == 0) {
-                    char b[64];
-                    std::snprintf(b, sizeof(b), "Around here: %.0f km square  < >", kSizesKm[size_ix_]);
-                    rows += b;
+                    rows += tr::format(_("Around here: %.0f km square  < >"), kSizesKm[size_ix_]);
                 } else {
                     const auto* r = hits_[static_cast<size_t>(i - 1)];
                     rows += r->label() + (r->code.empty() ? "" : "  (" + r->code + ")");
                 }
             }
             selected = selected_ - top_;
-            if (query_.empty() && index_ready_ && count < kRows) rows += "\n(type a country or state)";
+            if (query_.empty() && index_ready_ && count < kRows) rows += std::string("\n") + _("(type a country or state)");
         } else {
             for (const auto& line : info_) {
                 if (!rows.empty()) rows += '\n';

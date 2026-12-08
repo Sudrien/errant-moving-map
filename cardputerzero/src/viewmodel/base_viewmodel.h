@@ -38,6 +38,7 @@ public:
     lv_subject_t* status_subject();         /* the map's one-line status */
     lv_subject_t* fix_state_subject();      /* FixState */
     lv_subject_t* info_subject();           /* the info page's lines */
+    lv_subject_t* info_scroll_subject();    /* +1 down, -1 up, set per key press */
     /* The download page (app/map_downloader.cpp fills them). */
     lv_subject_t* dl_query_subject();       /* what has been typed */
     lv_subject_t* dl_rows_subject();        /* the visible rows, '\n' between */
@@ -70,6 +71,7 @@ public:
     /* From the map controller, which reads the receiver. */
     void set_status(const char* text, FixState state);
     void set_info(const char* text);
+    void scroll_info(int direction);
     void set_download(const char* query, const char* rows, int selected, const char* status, int progress);
 
     void request_quit();
@@ -84,13 +86,14 @@ private:
     reactive::BoolSubject labels_subject_;
     reactive::BoolSubject fullscreen_subject_;
     reactive::IntSubject pan_subject_;
-    reactive::StringSubject<96> status_subject_;
+    reactive::StringSubject<192> status_subject_;
     reactive::IntSubject fix_state_subject_;
-    reactive::StringSubject<512> info_subject_;
-    reactive::StringSubject<96> dl_query_subject_;
-    reactive::StringSubject<512> dl_rows_subject_;
+    reactive::StringSubject<1024> info_subject_;
+    reactive::IntSubject info_scroll_subject_;
+    reactive::StringSubject<128> dl_query_subject_;
+    reactive::StringSubject<1024> dl_rows_subject_;
     reactive::IntSubject dl_selected_subject_;
-    reactive::StringSubject<192> dl_status_subject_;
+    reactive::StringSubject<384> dl_status_subject_;
     reactive::IntSubject dl_progress_subject_;
     reactive::BoolSubject quit_requested_subject_;
 };

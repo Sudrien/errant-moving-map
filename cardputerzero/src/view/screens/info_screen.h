@@ -17,6 +17,9 @@ public:
 
 private:
     void build_content(lv_obj_t* content) override;
+    static void scroll_cb(lv_observer_t* observer, lv_subject_t* subject);
+
+    lv_obj_t* content_{nullptr};
 };
 
 } // namespace screen

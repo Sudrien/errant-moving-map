@@ -31,7 +31,10 @@
 /* Memory size */
 #define LV_MEM_SIZE                        (16U * 1024U * 1024U)
 
-#define LV_DRAW_THREAD_STACK_SIZE          (32U * 1024U)
+/* 64 KB, as the device's (lv_conf_cm0.h): the simulator draws the
+ * device's font, Noto Sans CJK, where it is installed, and FreeType's CFF
+ * glyph loading overflowed 32 KB (a crash in FT_Load_Glyph). */
+#define LV_DRAW_THREAD_STACK_SIZE          (64U * 1024U)
 
 #define LV_USE_FLOAT                       1
 

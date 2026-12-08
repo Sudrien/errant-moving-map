@@ -24,9 +24,10 @@ BaseViewModel::BaseViewModel()
       labels_subject_(model_.labels()),
       fullscreen_subject_(model_.fullscreen()),
       pan_subject_(0),
-      status_subject_("NO GNSS DATA"),
+      status_subject_(""),
       fix_state_subject_(static_cast<int>(FixState::NoData)),
       info_subject_(""),
+      info_scroll_subject_(0),
       dl_query_subject_(""),
       dl_rows_subject_(""),
       dl_selected_subject_(-1),
@@ -45,6 +46,7 @@ lv_subject_t* BaseViewModel::pan_subject() { return pan_subject_.native(); }
 lv_subject_t* BaseViewModel::status_subject() { return status_subject_.native(); }
 lv_subject_t* BaseViewModel::fix_state_subject() { return fix_state_subject_.native(); }
 lv_subject_t* BaseViewModel::info_subject() { return info_subject_.native(); }
+lv_subject_t* BaseViewModel::info_scroll_subject() { return info_scroll_subject_.native(); }
 lv_subject_t* BaseViewModel::dl_query_subject() { return dl_query_subject_.native(); }
 lv_subject_t* BaseViewModel::dl_rows_subject() { return dl_rows_subject_.native(); }
 lv_subject_t* BaseViewModel::dl_selected_subject() { return dl_selected_subject_.native(); }
@@ -152,6 +154,12 @@ void BaseViewModel::set_download(const char* query, const char* rows, int select
     if (dl_selected_subject_.value() != selected) dl_selected_subject_.set(selected);
     if (std::strcmp(dl_status_subject_.value(), status) != 0) dl_status_subject_.set(status);
     if (dl_progress_subject_.value() != progress) dl_progress_subject_.set(progress);
+}
+
+void BaseViewModel::scroll_info(int direction) {
+    /* A step, then back to 0, so the same direction twice is two steps. */
+    info_scroll_subject_.set(direction);
+    info_scroll_subject_.set(0);
 }
 
 void BaseViewModel::request_quit() {

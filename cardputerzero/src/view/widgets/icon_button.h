@@ -33,6 +33,9 @@ public:
     void build() override;
     void set_text(const char* text);
     void set_font(const lv_font_t* font);
+    /* A word rather than an icon: the label as wide as the button,
+     * centred, ended with "..." if it will not fit. */
+    void fit_label();
     void set_enabled(bool enabled);
 
 private:

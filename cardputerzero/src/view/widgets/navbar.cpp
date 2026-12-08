@@ -10,6 +10,7 @@
 #include "bindings.h"
 #include "linux_input.h"
 #include "theme.h"
+#include "tr.h"
 #include "ui_const.h"
 
 namespace view::widgets {
@@ -20,7 +21,12 @@ struct IconSpec {
     lv_event_cb_t click_cb;
 };
 
-constexpr std::array<int32_t, 5> kNavButtonXOffsets = {30, 17, 2, -15, -30};
+/* Each button over its key, 4 to 8. src: the template's offsets for its
+ * 32 px icons put their centres at 54, 109, 162, 213 and 266 px; these
+ * put a 58 px word's centre in the same places, the row being spaced
+ * between 8 px margins. */
+constexpr int32_t kNavButtonW = 58;
+constexpr std::array<int32_t, 5> kNavButtonXOffsets = {17, 11, 2, -9, -17};
 
 struct ShortcutSpec {
     const char* key;
@@ -29,14 +35,14 @@ struct ShortcutSpec {
 
 /* The pages without the icon row: the receiver, and downloads. */
 constexpr std::array<ShortcutSpec, 3> kInfoShortcuts = {{
-    {"ESC", "Map"},
-    {"M", "Get maps"},
+    {"ESC", N_("Map")},
+    {"M", N_("Get maps")},
     {"", ""},
 }};
 constexpr std::array<ShortcutSpec, 3> kDownloadShortcuts = {{
-    {"ESC", "Back"},
-    {"UP/DN", "Choose"},
-    {"ENTER", "Go"},
+    {"ESC", N_("Back")},
+    {N_("UP/DN"), N_("Choose")},
+    {"ENTER", N_("Go")},
 }};
 
 } // namespace
@@ -119,7 +125,7 @@ void NavBar::create_shortcut_hints() {
         shortcut_key_labels_[index] = key;
 
         auto* label = lv_label_create(item);
-        lv_label_set_text(label, shortcut.action);
+        lv_label_set_text(label, shortcut.action[0] ? _(shortcut.action) : "");
         shortcut_action_labels_[index] = label;
         lv_obj_set_style_text_font(label, text_font, 0);
         reactive::bind_theme(label, view_model_.dark_mode_subject(), reactive::ThemeRole::Text);
@@ -129,21 +135,23 @@ void NavBar::create_shortcut_hints() {
 void NavBar::create_icon_buttons() {
     const auto light_color = view::palette(false).text;
     const auto dark_color = view::palette(true).text;
-    icon_font_ = assets_.load_font("Phosphor-Fill.ttf", 22);
+    /* Short words, in the screen's language, not icons. */
+    icon_font_ = assets_.load_standard_font(12, app::StandardFontWeight::Regular);
 
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         icon_buttons_[i] = std::make_unique<IconButton>(core_obj_,
                                                         view_model_,
-                                                        32,
+                                                        kNavButtonW,
                                                         24,
                                                         "",
-                                                        icon_font_ ? icon_font_ : &lv_font_montserrat_14,
+                                                        icon_font_ ? icon_font_ : &lv_font_montserrat_12,
                                                         light_color,
                                                         dark_color,
                                                         nullptr,
                                                         &view_model_,
                                                         true);
         icon_buttons_[i]->build();
+        icon_buttons_[i]->fit_label();
         lv_obj_set_style_translate_x(icon_buttons_[i]->root(), kNavButtonXOffsets[i], 0);
         platform::register_nav_button(i, icon_buttons_[i]->root());
     }
@@ -154,8 +162,8 @@ void NavBar::update_icon_buttons() {
     const bool is_info_page = view_model_.current_page() == model::AppPage::Info || is_download_page;
     const auto& hints = is_download_page ? kDownloadShortcuts : kInfoShortcuts;
     for (size_t i = 0; i < hints.size(); ++i) {
-        if (shortcut_key_labels_[i]) lv_label_set_text(shortcut_key_labels_[i], hints[i].key);
-        if (shortcut_action_labels_[i]) lv_label_set_text(shortcut_action_labels_[i], hints[i].action);
+        if (shortcut_key_labels_[i]) lv_label_set_text(shortcut_key_labels_[i], hints[i].key[0] ? _(hints[i].key) : "");
+        if (shortcut_action_labels_[i]) lv_label_set_text(shortcut_action_labels_[i], hints[i].action[0] ? _(hints[i].action) : "");
         if (shortcut_items_[i]) {
             if (hints[i].key[0]) lv_obj_remove_flag(shortcut_items_[i], LV_OBJ_FLAG_HIDDEN);
             else lv_obj_add_flag(shortcut_items_[i], LV_OBJ_FLAG_HIDDEN);
@@ -163,14 +171,15 @@ void NavBar::update_icon_buttons() {
     }
     const bool is_dark_mode = view_model_.is_dark_mode();
     const auto colors = view::palette(is_dark_mode);
-    const char* theme_icon = is_dark_mode ? ICON_SUN : ICON_MOON;
+    /* 6 names what it switches to, as the sun and moon icons did. */
+    const char* theme_word = is_dark_mode ? _("day") : _("night");
     /* The map page's keys 4 to 8. */
     const std::array<IconSpec, 5> map_icons = {{
-        {ICON_SIGN_OUT, request_quit_cb},
-        {ICON_GPS_FIX, recentre_cb},
-        {theme_icon, toggle_theme_cb},
-        {ICON_CORNERS_OUT, toggle_fullscreen_cb},
-        {ICON_INFO, toggle_page_cb},
+        {_("exit"), request_quit_cb},
+        {_("recentre"), recentre_cb},
+        {theme_word, toggle_theme_cb},
+        {_("full screen"), toggle_fullscreen_cb},
+        {_("receiver"), toggle_page_cb},
     }};
     /* Hidden action targets for the receiver page's shortcut: ESC is
      * index 4 in shortcut mode (platform/linux_input.cpp). */
