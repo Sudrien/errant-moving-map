@@ -19,6 +19,7 @@ struct ApplicationConfig {
     std::vector<std::string> maps;      /* maps=, repeatable: files or directories */
     std::string gnss_device;            /* gnss_device=; empty for none */
     int gnss_baud = 115200;             /* gnss_baud= */
+    std::string gnss_power;             /* gnss_power=: the Cap's EXT5V switch; empty leaves it */
     bool auto_night = true;             /* auto_night=: the palette follows the sun */
 
     /* [download] -- read only, as [map]. Empty: map_fetch.h's defaults. */

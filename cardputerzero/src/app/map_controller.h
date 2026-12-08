@@ -47,6 +47,7 @@ public:
     void add_archive(const std::string& path, double lat, double lon);
 
 private:
+    void open_gnss();
     void tick();
     void apply_pan();
     void update_text(const gnss_fix_t& fix);
@@ -63,6 +64,11 @@ private:
     errant::MapEngine engine_;
     std::unique_ptr<platform::GnssReceiver> gnss_;
     std::string gnss_note_;
+    std::string gnss_device_, gnss_power_;
+    int gnss_baud_{115200};
+    platform::GnssOpenStatus gnss_status_{platform::GnssOpenStatus::UNSUPPORTED};
+    uint32_t gnss_opened_ms_{0};
+    platform::GnssCounts counts_{};
     std::string lastfix_path_;
     bool auto_night_;
 

@@ -1,0 +1,6 @@
+# Errant Map: the Cap LoRa-1262 is powered from the CardputerZero's
+# external 5 V output, the LED-class device ext_5v_out. Root alone may
+# write it; M5Stack's GPS app runs as root through sudo for that. This
+# lets the gpio group (the default user is in it) switch it instead, so
+# the map runs as the user.
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="ext_5v_out", RUN+="/bin/chgrp gpio /sys%p/brightness", RUN+="/bin/chmod g+w /sys%p/brightness"

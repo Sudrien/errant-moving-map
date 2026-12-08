@@ -235,7 +235,7 @@ the town in the status line, and zoom 6 the region and country. What
 the card lacks comes over the network, when there is one, and is kept.
 
 **The easy way:** the maps page,
-[sudrien.github.io/errant-moving-map-for-m5tab5](https://sudrien.github.io/errant-moving-map-for-m5tab5/)
+[sudrien.github.io/errant-moving-map](https://sudrien.github.io/errant-moving-map/)
 (`web/index.html`). Pick a country or state, and it cuts the files out
 of a Protomaps build in the browser and saves them -- in Chrome or Edge,
 desktop or Android, straight to the card; in Firefox and Safari as

@@ -1390,7 +1390,7 @@ static void draw_about(void)
 
     box(p.x, p.y, p.w, p.h, COL_PANEL_BG, COL_BTN_EDGE);
     const int hx = heading(&p, _("licences"));
-    gfx_draw_text(hx, p.y + 20, "github.com/Sudrien/errant-moving-map-for-m5tab5",
+    gfx_draw_text(hx, p.y + 20, "github.com/Sudrien/errant-moving-map",
                   TEXT_SCALE, p.x + p.w - 20 - hx, COL_DIM);
     for (int r = 0; r < rows; r++) {
         const int i = s_about_scroll + r;

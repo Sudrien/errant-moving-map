@@ -2155,6 +2155,52 @@ commands were run in a fresh clone with nothing cached, the BSP
 downloaded from CardputerZero's release, and actionlint passes; the
 workflow itself has not run on GitHub.
 
+### 0068 -- the receiver found as M5Stack's GPS app finds it
+
+0065 guessed the receiver's port from the Raspberry Pi's defaults
+(`/dev/serial0`) and never powered it. M5Stack's own GPS app for the
+Cap (CardputerZero/Cap-LoRa-1262-GPS, 0.1.x: linux_serial_backend.cpp,
+ext5v_power.cpp, gps_model.cpp) does it differently, and now so does
+this, step for step:
+
+- The Cap is powered from the board's external 5 V output, the
+  LED-class `/sys/class/leds/ext_5v_out`: read, set to 1 if 0, 150 ms to
+  settle, put back on close; one already on is the system's and left.
+  Without it the port is silent. `gnss_power=` names it; empty leaves it.
+- The port is `/dev/ttyS0` (the device configuration's default),
+  opened read-only, `flock` and `TIOCEXCL`, raw 115200 8N1.
+- A console on the port is looked for in `/proc/consoles` as well as
+  `/proc/cmdline`.
+- Presence is told by what arrives, as the app's model does, with its
+  3 s for stale (was 5): no receiver opened (console, power, port --
+  each its own status line); no bytes; bytes but no sentence nmea_parse()
+  takes; sentences stopped; then the fix. The receiver counts bytes,
+  sentences and rejected lines for the receiver page. A receiver that
+  failed to power or open is tried again every 10 s (the app retries on
+  Enter).
+
+One deliberate difference: the app runs as root through a sudo rule for
+the gpio group, only to write ext_5v_out. The map downloads from the
+network and keeps its files in `~`, so it stays the user's: the package
+installs `/usr/lib/udev/rules.d/60-errant-map-ext5v.rules`, giving the
+gpio group write on that one attribute, and a postinst that reloads and
+triggers it at once (CPack's CONTROL_EXTRA, beside conffiles).
+
+Checked in the simulator with a pty and a file for the switch: off
+turned on and put back, on left on, a missing switch, silence, garbage,
+NMEA, and a port another process holds (refused, retried 10 s later);
+`udevadm verify` passes the rule; the arm64 .deb has the rule, an
+executable postinst and the new defaults, and passes the template's
+validator. Not run on a CardputerZero: whether the rule's chgrp lands
+before the map starts on a cold boot is the thing to watch. Version
+0.2.1.
+
+With it, the repository's new name, errant-moving-map: the download
+page's default region list is the Pages site under it
+(sudrien.github.io/errant-moving-map/regions/), since project Pages do
+not follow a rename, and the links, the attestation commands and the
+Tab5's about text name it too.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

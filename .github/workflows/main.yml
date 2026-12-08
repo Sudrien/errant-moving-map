@@ -124,7 +124,7 @@ jobs:
       # built by this workflow from this commit. Stored with the
       # repository, not in the files, which flash as before. Every run
       # attests, so a downloaded artifact can be checked too:
-      #   gh attestation verify <file> --repo Sudrien/errant-moving-map-for-m5tab5
+      #   gh attestation verify <file> --repo Sudrien/errant-moving-map
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:

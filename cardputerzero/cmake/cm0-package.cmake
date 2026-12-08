@@ -36,10 +36,16 @@ install(TARGETS ${PROJECT_NAME} errant_map_fetch
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-# The device's defaults: the receiver on /dev/serial0 (config/errant-map.conf
-# is the desktop's, with none).
+# The device's defaults: the receiver on /dev/ttyS0, powered through
+# ext_5v_out (config/errant-map.conf is the desktop's, with none).
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/config/device/errant-map.conf"
     DESTINATION "/etc"
+)
+
+# The gpio group may switch the Cap's power (packaging/, and postinst
+# below applies it without a reboot).
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/60-errant-map-ext5v.rules"
+    DESTINATION "/usr/lib/udev/rules.d"
 )
 
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/assets/audio/"
@@ -111,6 +117,10 @@ configure_file(
     "${APP_GENERATED_DIR}/conffiles"
     @ONLY
 )
-set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${APP_GENERATED_DIR}/conffiles")
+file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/packaging/postinst"
+    DESTINATION "${APP_GENERATED_DIR}"
+    FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+)
+set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${APP_GENERATED_DIR}/conffiles;${APP_GENERATED_DIR}/postinst")
 
 include(CPack)

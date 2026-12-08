@@ -28,7 +28,8 @@ lastfix, sun and the NMEA parser.
   square around you, cut from a Protomaps build the way the maps page
   cuts them, and on the map as soon as they land. No browser needed.
 - The position from the Cap LoRa-1262's ATGM336H (AT6668), NMEA at
-  115200 on `/dev/serial0`. A marker, blue with a good 3D fix and grey
+  115200 on `/dev/ttyS0`, the Cap powered through the board's external
+  5 V as M5Stack's GPS app does it. A marker, blue with a good 3D fix and grey
   with a rough one, a course needle above 3 km/h, and a status line:
   position, satellites, HDOP, speed, UTC.
 - The soft overview while tiles are drawn, place and POI labels.
@@ -111,7 +112,8 @@ dark_mode=no
 
 [map]
 maps=~/maps                 # repeat for more; files or directories
-gnss_device=/dev/serial0    # empty: no receiver (the simulator's default)
+gnss_device=/dev/ttyS0      # empty: no receiver (the simulator's default)
+gnss_power=/sys/class/leds/ext_5v_out/brightness   # the Cap's 5 V; empty: leave it
 gnss_baud=115200
 auto_night=yes
 
@@ -125,7 +127,8 @@ The last fix is kept in `~/.local/state/errant-map/lastfix.dat`.
 
 In the simulator, `ERRANT_MAPS=<path>` adds an archive,
 `ERRANT_GNSS_DEVICE=<tty>` reads a receiver (a USB GPS on a PC, or a
-pty), `ERRANT_START_PAGE=info|download` starts on that page,
+pty) and `ERRANT_GNSS_POWER=<file>` stands in for the Cap's power
+switch, `ERRANT_START_PAGE=info|download` starts on that page,
 `ERRANT_KEYS` types keys (`\n` Enter, `\e` ESC, `\d` down, `\w` a
 pause, ...), and `ERRANT_SCREENSHOT_AFTER_MS=<ms>` takes a screenshot that
 long after start and quits -- how the screenshots above were made. The
@@ -137,19 +140,39 @@ the system's Noto Sans CJK, so place names in any script show there.
 Power off before fitting the Cap: M5Stack say it is not hot-swappable
 on the CardputerZero.
 
-The receiver is on the CM0's primary UART. It needs the UART on and the
-serial console off it:
+The map finds the receiver as M5Stack's own GPS app does
+([CardputerZero/Cap-LoRa-1262-GPS](https://github.com/CardputerZero/Cap-LoRa-1262-GPS)):
 
-- `/boot/firmware/config.txt`: `enable_uart=1`
-- `/boot/firmware/cmdline.txt`: remove `console=serial0,115200`
-- or `sudo raspi-config` → Interface Options → Serial Port: login shell
-  *no*, hardware *yes*
+1. **Power.** The Cap runs from the board's external 5 V output, which is
+   off until something switches it on: the LED-class device
+   `/sys/class/leds/ext_5v_out`. The map sets it to 1 while it runs and
+   puts it back after; one already on is left on. M5Stack's app runs as
+   root through sudo for this; the package instead installs a udev rule
+   letting the `gpio` group write that one file, so the map runs as you.
+2. **The port**, `/dev/ttyS0` at 115200 8N1, read-only and locked, so
+   two programs never split its bytes. Not if the kernel console is on
+   it: turn serial login off with `sudo raspi-config` → Interface
+   Options → Serial Port: login shell *no*, hardware *yes*.
+3. **What arrives** says what is wrong, on the status line and the
+   receiver page (8), which also counts bytes and sentences:
+   *NO GNSS: CAP NOT POWERED* (the switch would not take it; the receiver
+   page says why), *NO GNSS DATA: IS THE CAP ON?* (nothing in 3 s),
+   *GNSS: NO VALID NMEA YET* (bytes, but no sentence: a wrong speed or
+   port), *GNSS DATA STALE*, then *WAITING FOR FIX* and the position. A
+   cold fix takes about 30 s under open sky. A receiver that could not
+   be opened is tried again every 10 s.
 
-The map will not take a port the kernel console is on; the receiver page
-says so. Check the port with `cat /dev/serial0`: NMEA lines, `$GNRMC,...`.
-If they are garbled, `/dev/serial0` is the mini UART: add
-`dtoverlay=disable-bt` (or `miniuart-bt`) to `config.txt`. The user
-running the map needs to be in `dialout`.
+You need to be in `gpio` and `dialout`; Raspberry Pi OS's first user is.
+After installing, the rule is applied at once; if the map still says
+*CAP NOT POWERED*, log out and in (or reboot) once. To check by hand:
+
+```shell
+echo 1 | sudo tee /sys/class/leds/ext_5v_out/brightness
+cat /dev/ttyS0        # NMEA lines: $GNRMC,...
+```
+
+`gnss_device=` and `gnss_power=` in the configuration change either;
+an empty `gnss_power=` leaves the 5 V alone.
 
 ## Building
 
@@ -162,7 +185,7 @@ cmake --build --preset linux-x86-64-dbg
 ctest --test-dir build/linux-x86-64 -C Debug  # the map and the extract on the fixture
 ./build/linux-x86-64/Debug/errant_map
 
-cmake --workflow --preset cp0-cross-package   # dist/ErrantMap_0.2.0_rev1_arm64.deb
+cmake --workflow --preset cp0-cross-package   # dist/ErrantMap_0.2.1_rev1_arm64.deb
 REMOTE_USER=<user> REMOTE_HOST=<device-ip> ./deploy.sh
 ```
 
@@ -174,7 +197,7 @@ is the run's artifact, under Actions), and a `v*` tag adds it to that
 tag's release beside the Tab5 firmware. Actions → *Build the
 CardputerZero package* → *Run workflow* builds any ref, and adds to a
 tag's release if asked. Each package is attested:
-`gh attestation verify <file> --repo Sudrien/errant-moving-map-for-m5tab5`.
+`gh attestation verify <file> --repo Sudrien/errant-moving-map`.
 The package's version is `project()`'s in `CMakeLists.txt`, not the tag:
 raise it with each release.
 The map's sources come from `../m5tab5` (`ERRANT_TAB5_DIR`), so build it

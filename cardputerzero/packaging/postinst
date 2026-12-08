@@ -1,0 +1,9 @@
+#!/bin/sh
+# Errant Map: the udev rule for the Cap's power, applied now rather than
+# at the next boot.
+set -e
+if [ "$1" = configure ] && command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload-rules || true
+    udevadm trigger --subsystem-match=leds --sysname-match=ext_5v_out --action=add || true
+fi
+exit 0

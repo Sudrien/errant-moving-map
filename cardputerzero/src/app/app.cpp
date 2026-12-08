@@ -409,9 +409,13 @@ int Application::run() {
 #endif
 
     /* Desktop overrides, for trying it with a USB receiver or other maps:
-     * ERRANT_GNSS_DEVICE and ERRANT_MAPS (one path, added). */
+     * ERRANT_GNSS_DEVICE, ERRANT_GNSS_POWER (a file standing in for the
+     * Cap's power switch) and ERRANT_MAPS (one path, added). */
     if (const char* dev = std::getenv("ERRANT_GNSS_DEVICE")) {
         config.gnss_device = dev;
+    }
+    if (const char* power = std::getenv("ERRANT_GNSS_POWER")) {
+        config.gnss_power = power;
     }
     if (const char* maps = std::getenv("ERRANT_MAPS")) {
         config.maps.push_back(maps);

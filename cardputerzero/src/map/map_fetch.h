@@ -28,7 +28,7 @@ namespace errant::fetch {
  * newest Protomaps build, which allows range requests from anywhere. */
 constexpr const char* kDefaultSource = "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles";
 /* The maps page, whose regions/ this reads (README.md: the easy way). */
-constexpr const char* kDefaultRegions = "https://sudrien.github.io/errant-moving-map-for-m5tab5/regions/";
+constexpr const char* kDefaultRegions = "https://sudrien.github.io/errant-moving-map/regions/";
 
 /* src: web/index.html's recommended zoom choice, "6-14: the map, the soft
  * overview, town and region names" -- what the map reads (README, Maps). */

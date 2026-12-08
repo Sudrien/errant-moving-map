@@ -27,9 +27,16 @@ constexpr uint32_t kTickMs = 200;
 /* src: main/errant.c's half-hourly lastfix save, as the original's. */
 constexpr std::time_t kLastfixEverySec = 30 * 60;
 
-/* A receiver that has said nothing for this long is not there. src:
- * chosen, five of the AT6668's default one-second sentences. */
-constexpr uint32_t kStaleMs = 5000;
+/* src: CardputerZero/Cap-LoRa-1262-GPS gps_model.cpp kStaleAfterMs: data
+ * older than this is stale; and no bytes this long after opening is no
+ * receiver. */
+constexpr uint32_t kStaleMs = 3000;
+
+/* src: chosen. A receiver that could not be opened -- the Cap's power
+ * not yet writable, the port held by another program -- is tried again
+ * this often (the GPS app retries on Enter). Not for a console port,
+ * which needs a reboot to change. */
+constexpr uint32_t kReopenMs = 10000;
 
 std::string expand_home(const std::string& path) {
     if (path.size() >= 1 && path[0] == '~') {
@@ -69,16 +76,10 @@ MapController::MapController(viewmodel::BaseViewModel& view_model, const Applica
     engine_.set_labels(view_model_.labels());
     engine_.start();
 
-    platform::GnssOpenStatus status;
-    std::string error;
-    gnss_ = platform::GnssReceiver::open(config.gnss_device, config.gnss_baud, status, error);
-    if (gnss_) {
-        LOG_INFO("gnss: {} at {}", config.gnss_device, config.gnss_baud);
-        gnss_note_ = config.gnss_device;
-    } else {
-        LOG_WARN("gnss: {} ({})", platform::describe(status), error);
-        gnss_note_ = std::string(platform::describe(status)) + (error.empty() ? "" : ": " + error);
-    }
+    gnss_device_ = config.gnss_device;
+    gnss_baud_ = config.gnss_baud;
+    gnss_power_ = config.gnss_power;
+    open_gnss();
 
     observers_[0] = lv_subject_add_observer(view_model_.dark_mode_subject(), dark_cb, this);
     observers_[1] = lv_subject_add_observer(view_model_.labels_subject(), labels_cb, this);
@@ -136,9 +137,27 @@ bool MapController::take_dirty() {
     return engine_.take_dirty() || moved;
 }
 
+void MapController::open_gnss() {
+    std::string error;
+    gnss_opened_ms_ = platform::GnssReceiver::now_ms();
+    gnss_ = platform::GnssReceiver::open(gnss_device_, gnss_baud_, gnss_power_, gnss_status_, error);
+    if (gnss_) {
+        LOG_INFO("gnss: {} at {}, Cap power {}", gnss_device_, gnss_baud_, gnss_->power_note());
+        gnss_note_ = gnss_device_ + ", power " + gnss_->power_note();
+    } else {
+        LOG_WARN("gnss: {} ({})", platform::describe(gnss_status_), error);
+        gnss_note_ = error.empty() ? platform::describe(gnss_status_) : error;
+    }
+}
+
 void MapController::tick() {
     if (gnss_) {
         fix_ = gnss_->snapshot();
+        counts_ = gnss_->counts();
+    } else if ((gnss_status_ == platform::GnssOpenStatus::POWER_FAILED ||
+                gnss_status_ == platform::GnssOpenStatus::OPEN_FAILED) &&
+               platform::GnssReceiver::now_ms() - gnss_opened_ms_ >= kReopenMs) {
+        open_gnss();
     }
     const bool has = gnss_coarse(&fix_);
     errant::Marker m;
@@ -173,10 +192,27 @@ void MapController::tick() {
 void MapController::update_text(const gnss_fix_t& fix) {
     char line[96];
     viewmodel::FixState state;
-    const bool stale = !gnss_ || fix.last_sentence_ms == 0 ||
-                       platform::GnssReceiver::now_ms() - fix.last_sentence_ms > kStaleMs;
-    if (stale) {
-        std::snprintf(line, sizeof(line), "NO GNSS DATA%s", engine_.archive_count() ? "" : "  NO MAPS: M gets some");
+    // Told apart as the GPS app tells them: no receiver opened; nothing
+    // arriving ("No GPS data received"); bytes but no sentence it reads
+    // ("Waiting for valid NMEA data"); sentences that stopped (stale).
+    const uint32_t now = platform::GnssReceiver::now_ms();
+    const char* trouble = nullptr;
+    if (!gnss_) {
+        switch (gnss_status_) {
+            case platform::GnssOpenStatus::OCCUPIED_BY_CONSOLE: trouble = "NO GNSS: PORT IS THE CONSOLE"; break;
+            case platform::GnssOpenStatus::POWER_FAILED: trouble = "NO GNSS: CAP NOT POWERED"; break;
+            case platform::GnssOpenStatus::OPEN_FAILED: trouble = "NO GNSS: PORT NOT OPENED"; break;
+            default: trouble = "NO GNSS RECEIVER"; break;
+        }
+    } else if (counts_.bytes == 0) {
+        trouble = now - gnss_opened_ms_ > kStaleMs ? "NO GNSS DATA: IS THE CAP ON?" : "STARTING GNSS...";
+    } else if (counts_.sentences == 0) {
+        trouble = "GNSS: NO VALID NMEA YET";
+    } else if (fix.last_sentence_ms == 0 || now - fix.last_sentence_ms > kStaleMs) {
+        trouble = "GNSS DATA STALE";
+    }
+    if (trouble) {
+        std::snprintf(line, sizeof(line), "%s%s", trouble, engine_.archive_count() ? "" : "  NO MAPS: M");
         state = viewmodel::FixState::NoData;
     } else if (!gnss_coarse(&fix)) {
         std::snprintf(line, sizeof(line), "WAITING FOR FIX  %d sat", fix.sats);
@@ -197,11 +233,14 @@ void MapController::update_text(const gnss_fix_t& fix) {
     char info[512];
     int len = std::snprintf(info, sizeof(info),
         "Receiver  %s   Maps  %d\n"
+        "Data  %llu bytes, %llu sentences, %llu rejected\n"
         "Fix  %s, %s  HDOP %.2f\n"
         "Position  %.6f, %.6f  alt %.0f m\n"
         "Speed  %.1f km/h  course %.0f\n"
         "UTC  %s  %s\n",
         gnss_note_.c_str(), engine_.archive_count(),
+        static_cast<unsigned long long>(counts_.bytes), static_cast<unsigned long long>(counts_.sentences),
+        static_cast<unsigned long long>(counts_.rejected),
         fix.status == 'A' ? "valid" : "none",
         fix.mode == 3 ? "3D" : fix.mode == 2 ? "2D" : "no fix", fix.hdop,
         fix.lat, fix.lon, fix.altitude, fix.speed_kmh, fix.course,

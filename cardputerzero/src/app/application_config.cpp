@@ -103,6 +103,8 @@ bool load_application_config(const std::string& path,
             }
         } else if (section == "map" && key == "gnss_device") {
             config.gnss_device = value;
+        } else if (section == "map" && key == "gnss_power") {
+            config.gnss_power = value;
         } else if (section == "map" && key == "gnss_baud") {
             config.gnss_baud = std::atoi(value.c_str());
             if (config.gnss_baud <= 0) {
