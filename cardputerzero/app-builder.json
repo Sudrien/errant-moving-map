@@ -1,7 +1,7 @@
 {
   "app_name": "Errant Map",
   "package_name": "errant_map",
-  "version": "0.3.0",
+  "version": "0.2.1",
   "description": "Offline moving map for CardputerZero with the Cap LoRa-1262 GNSS receiver",
   "store": {
     "summary": "Offline moving map: Protomaps tiles on the card, your position from the Cap LoRa-1262.",

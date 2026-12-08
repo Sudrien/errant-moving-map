@@ -118,6 +118,48 @@ jobs:
           echo "ref=$REF_NAME" >> "$GITHUB_OUTPUT"
           echo "name=${REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
 
+      # The package's version is the tag's, as the firmware's is: v0.2.1
+      # makes 0.2.1, stamped into this checkout's project() and
+      # app-builder.json, which the template's validator holds to agree
+      # with the .deb. A suffix, v0.3.0-pre1, is the Debian revision
+      # (0.3.0-pre1, ErrantMap_0.3.0_pre1_arm64.deb) in place of rev1.
+      # Branches and pull requests build with the files' own version.
+      - name: Take the version from the tag
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.event.inputs.git_ref || github.ref_name }}
+        run: |
+          tag=""
+          if [ "$EVENT" = push ] && [ "$REF_TYPE" = tag ]; then
+            tag="$REF_NAME"
+          elif [ "$EVENT" = workflow_dispatch ] && git ls-remote --exit-code --tags origin "refs/tags/$REF_NAME" > /dev/null; then
+            tag="$REF_NAME"
+          fi
+          if [ -z "$tag" ]; then
+            echo "revision=rev1" >> "$GITHUB_OUTPUT"
+            echo "not a tag: building $(grep -oE 'project\(errant_map VERSION [0-9.]+' CMakeLists.txt)"
+            exit 0
+          fi
+          if ! [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-([A-Za-z0-9.]+))?$ ]]; then
+            echo "::error::tag '$tag' is not vX.Y.Z or vX.Y.Z-suffix, so it gives no package version"
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          revision="${BASH_REMATCH[3]:-rev1}"
+          sed -i -E "s/^project\(errant_map VERSION [0-9.]+ /project(errant_map VERSION $version /" CMakeLists.txt
+          python3 - "$version" <<'PY'
+          import json, sys
+          p = "app-builder.json"
+          j = json.load(open(p, encoding="utf-8"))
+          j["version"] = sys.argv[1]
+          open(p, "w", encoding="utf-8").write(json.dumps(j, indent=2, ensure_ascii=False) + "\n")
+          PY
+          grep -q "^project(errant_map VERSION $version " CMakeLists.txt
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "tag $tag: version $version, revision $revision"
+
       - name: Install the cross compiler
         run: |
           sudo apt-get update -qq
@@ -129,9 +171,14 @@ jobs:
       # and LVGL are fetched by the first configure; not cached, so every
       # package is built from what those releases hold now.
       - name: Build the package
+        env:
+          REVISION: ${{ steps.tag.outputs.revision }}
         run: |
           cmake --version | head -1
           aarch64-linux-gnu-g++ --version | head -1
+          # The revision is a cache variable: set by a first configure, and
+          # kept by the workflow preset's own.
+          cmake --preset cp0-cross -DAPP_DEBIAN_REVISION="$REVISION"
           cmake --workflow --preset cp0-cross-package
 
       # The template's own check of app-builder.json against the package

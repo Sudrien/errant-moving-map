@@ -2259,6 +2259,26 @@ receiver page, the download page, the help popup on both pages (the
 popup from a throwaway build that screenshots the top layer) -- and
 four too-long words shortened. Version 0.3.0. Not run on a CardputerZero.
 
+### 0070 -- the CardputerZero package versioned by the tag
+
+v0.2.1 was tagged on 0069 and its release got ErrantMap_0.3.0: 0067's
+workflow took the version from `project()`, which 0069 had raised, and
+said to raise it by hand. The repository's tags version everything,
+the Tab5's firmware included, so the package now follows them: on a tag
+(pushed, or named in a manual run), the package job stamps vX.Y.Z's
+X.Y.Z into its own checkout's `project()` and app-builder.json -- the
+template's validator holds those two and the .deb's name to agree --
+and a suffix, vX.Y.Z-pre1, becomes the Debian revision in place of rev1
+(APP_DEBIAN_REVISION, set by a first configure and kept by the workflow
+preset's): ErrantMap_X.Y.Z_pre1_arm64.deb, version X.Y.Z-pre1. A tag of
+any other shape fails the job. Branches and pull requests build with
+the files' version, now 0.2.1, the newest tag's.
+
+The step's script, taken out of the YAML, run for v0.2.1, v0.3.0-pre1,
+v0.2 and a branch; the whole package job for both good tags, each .deb
+named and versioned by its tag and passing the validator; actionlint.
+The workflow itself has still not run on GitHub.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
