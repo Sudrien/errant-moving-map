@@ -2016,6 +2016,61 @@ v0.13.5). Device: errant.c, fonts.c, i18n_tab.c and uifont_tab.c
 compiled for the P4 at -O2, -Og and -Os, -Wall -Werror, as 0063. *Not
 checked:* a Tab5; the translations want native readers.
 
+### 0065 -- a CardputerZero app, on CardputerZero/template
+
+`cardputerzero/`: the map on M5Stack's CardputerZero (Raspberry Pi CM0,
+aarch64 Linux, 320 x 170) with the Cap LoRa-1262's GNSS receiver, as an
+app derived from CardputerZero/template at 477fa6d: its CMake presets and
+BSP cross toolchain, LVGL 9.5 drawn by LVGL's fbdev driver into
+`/dev/fb0` (an SDL simulator on a PC), its MVVM layers, title bar, nav
+bar, help popup, evdev input and Debian/APPLaunch packaging. Nothing in
+`m5tab5/` changes.
+
+The map is m5tab5's, compiled again: `errant_map_engine` builds mapcore
+and main/'s maptile, maplabel, mapset, mapview, lastfix and sun -- the
+files `make -C m5tab5/test` builds on a PC -- with `SUBTILE_PX=512
+COARSE_PX=512`: at the Tab5's 1280 a 320 px window is 570 m of ground at
+z14 (mapconfig.h's own m/px table). `src/map/map_engine.cpp` is
+errant.c's render_task() for the card on a std::thread (overview first,
+then the nearest tile, take/draw/commit around one mutex) and its
+compose, labels and marker into an RGB565 buffer; `draw.c` and a 5 x 7
+font draw the overlay, since the place names go into the map buffer, not
+LVGL. Labels go through maplabel_layout() unchanged with glyph_h 4: its
+scales are 2 and 3, sized for Ark12. The marker is the Tab5's
+proportions of a 170 px screen (5 px).
+
+The template's parts, turned to the map: the model holds the page (map,
+receiver), labels, full screen and the pan in thirds of the map; the
+view model adds the status line, its fix state and the receiver page's
+text. `MapScreen` shows the buffer in an lv_image under a one-line
+status strip; `InfoScreen` the receiver. `app/map_controller.cpp` reads
+the receiver on a 200 ms lv_timer, follows the fix, keeps the last fix
+(the Tab5's lastfix format, in `~/.local/state/errant-map`) and turns
+the template's dark mode at sunrise and sunset (main/sun.c), so the UI
+theme and the map palette are one switch. The nav bar's 4-8 are exit,
+recentre, day/night, full screen, receiver; the evdev map gains the
+arrows, the Cardputer's `; , . /`, Enter, L and F.
+
+`platform/gnss_receiver.cpp` follows the template's UART pattern (a
+session that refuses a port the kernel console is on, reads off the LVGL
+thread) with termios rather than libserialport: one port, one speed, no
+library the BSP may lack. 115200 8N1 from the Cap's page; `/dev/serial0`
+since the Cap's GPS is on GPIO14/15. Sentences go through main/nmea.h.
+
+Identity per the template's customization skill: `errant_map`,
+ErrantMap, `errant-map.conf` (`config/device/` is what the package puts
+in /etc, with the receiver; `config/` the simulator's, without), the
+icon `errant*.png`, store screenshots from the simulator on the fixture.
+No systemd service: the map is opened from APPLaunch. `app-builder.json`
+keeps the template's TODO placeholders for categories, author and share
+code, and `APP_MAINTAINER` its placeholder: those are the publisher's.
+
+`ctest` runs `errant_map_check`, the engine on the fixture with no LVGL:
+a frame drawn, the marker at the centre, the night palette different.
+Built and run in the simulator (the receiver fed through a pty), cross
+built with the cp0-cross preset, and `cp0-cross-package` makes an arm64
+.deb that passes the template's validator. Not run on a CardputerZero.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

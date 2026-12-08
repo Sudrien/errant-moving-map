@@ -1,0 +1,73 @@
+/*
+ * map_controller.h -- the moving map's running part: the GNSS receiver
+ * read, the map engine fed the position and the view model's choices,
+ * and the view model fed the status line and the receiver page. The map
+ * screen draws through it (view::MapSource).
+ *
+ * Also what main/errant.c does around the map on the Tab5: the last good
+ * fix kept and shown before the first fix (main/lastfix.c's format), and
+ * the palette by the sun (main/sun.c).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#pragma once
+
+#include "application_config.h"
+#include "base_viewmodel.h"
+#include "gnss_receiver.h"
+#include "map_engine.h"
+#include "map_source.h"
+
+#include <ctime>
+#include <memory>
+#include <string>
+
+namespace app {
+
+class MapController : public view::MapSource {
+public:
+    /* `state_dir` holds lastfix.dat. */
+    MapController(viewmodel::BaseViewModel& view_model, const ApplicationConfig& config,
+                  const std::string& state_dir);
+    ~MapController() override;
+
+    MapController(const MapController&) = delete;
+    MapController& operator=(const MapController&) = delete;
+
+    void compose(uint16_t* px, int w, int h, int top) override;
+    bool take_dirty() override;
+
+private:
+    void tick();
+    void apply_pan();
+    void update_text(const gnss_fix_t& fix);
+    void check_sun(const gnss_fix_t& fix);
+    void save_lastfix(double lat, double lon);
+    bool load_lastfix(double& lat, double& lon);
+
+    static void tick_cb(lv_timer_t* timer);
+    static void dark_cb(lv_observer_t* observer, lv_subject_t* subject);
+    static void labels_cb(lv_observer_t* observer, lv_subject_t* subject);
+    static void pan_cb(lv_observer_t* observer, lv_subject_t* subject);
+
+    viewmodel::BaseViewModel& view_model_;
+    errant::MapEngine engine_;
+    std::unique_ptr<platform::GnssReceiver> gnss_;
+    std::string gnss_note_;
+    std::string lastfix_path_;
+    bool auto_night_;
+
+    gnss_fix_t fix_{};
+    errant::Marker marker_{};
+    bool marker_moved_{false};
+    lv_timer_t* timer_{nullptr};
+    lv_observer_t* observers_[3]{};
+
+    std::time_t last_save_{0};
+    bool saved_once_{false};
+    std::time_t last_sun_{0};
+    int sun_up_{-1};                /* -1 unknown; the palette changes on a crossing */
+};
+
+} // namespace app

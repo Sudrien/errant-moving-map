@@ -31,6 +31,11 @@ the small one in this firmware's own `.bin`. The board's four libraries:
 | [feckless_storage_handler](https://github.com/Sudrien/feckless-libs-for-m5tab5/tree/main/components/feckless_storage_handler) | the microSD card and USB drives |
 | [feckless_network_handler](https://github.com/Sudrien/feckless-libs-for-m5tab5/tree/main/components/feckless_network_handler) | Wi-Fi, saved networks, USB Ethernet |
 
+**Also on the M5Stack CardputerZero** with the Cap LoRa-1262: the same
+map code in an app built on
+[CardputerZero/template](https://github.com/CardputerZero/template),
+drawn to `/dev/fb0`. See [`cardputerzero/README.md`](cardputerzero/README.md).
+
 ## Status: milestone 2, and the start of 3
 
 What works:
