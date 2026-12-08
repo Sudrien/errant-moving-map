@@ -1,4 +1,4 @@
-# Errant Moving Map *for M5Tab5*
+# Errant Moving Map *for M5Tab5 and CardputerZero*
 
 An offline moving map for the M5Stack Tab5 with the M135 GNSS module:
 vector tiles from Protomaps PMTiles archives on the card, drawn on the
