@@ -2305,6 +2305,14 @@ the flex row's offsets moved so each centre stays over its key.
 - The simulator's ERRANT_KEYS now pass what the shortcut controller
   leaves to the nav bar, as real keys go, so 4 to 8 can be scripted.
 
+### 0073 -- the CardputerZero's configuration: /etc, then the user's over it
+
+Day/night is saved to ~/.config/errant-map/errant-map.conf, a file
+holding only `dark_mode`. Once it existed it was read instead of
+/etc/errant-map.conf, so gnss_device= and gnss_power= were empty and the
+map said NO GNSS RECEIVER with the Cap on. Now /etc is read and the
+user's file laid over it, and the log says what came of both.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

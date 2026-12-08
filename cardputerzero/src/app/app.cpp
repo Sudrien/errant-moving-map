@@ -389,25 +389,32 @@ int Application::run() {
     }
 
     viewmodel::BaseViewModel view_model;
+    /* The installed file first, then the user's over it: the user's holds
+     * only what was changed on the device (dark_mode), and read instead
+     * of /etc it left the receiver unset -- "NO GNSS RECEIVER". */
     const std::string user_config_path = writable_config_path();
-    std::string loaded_config_path = APP_CONFIG_FILE;
+    ApplicationConfig config;
+    std::string config_error;
+    if (load_application_config(APP_CONFIG_FILE, config, config_error)) {
+        LOG_INFO("loaded config: {}", APP_CONFIG_FILE);
+    } else {
+        LOG_WARN("failed to load config {}: {}; using defaults", APP_CONFIG_FILE, config_error);
+    }
     if (user_config_path != APP_CONFIG_FILE) {
         std::error_code filesystem_error;
         if (std::filesystem::is_regular_file(user_config_path, filesystem_error)) {
-            loaded_config_path = user_config_path;
+            if (load_application_config(user_config_path, config, config_error)) {
+                LOG_INFO("loaded config: {} over it", user_config_path);
+            } else {
+                LOG_WARN("failed to load config {}: {}", user_config_path, config_error);
+            }
         }
     }
-
-    ApplicationConfig config;
-    std::string config_error;
-    if (load_application_config(loaded_config_path, config, config_error)) {
-        view_model.set_dark_mode(config.dark_mode);
-        LOG_INFO("loaded config: {} (dark_mode={})",
-                 loaded_config_path,
-                 config.dark_mode ? "yes" : "no");
-    } else {
-        LOG_WARN("failed to load config {}: {}; using defaults", loaded_config_path, config_error);
-    }
+    view_model.set_dark_mode(config.dark_mode);
+    LOG_INFO("config: dark_mode={} gnss_device={} gnss_power={}",
+             config.dark_mode ? "yes" : "no",
+             config.gnss_device.empty() ? "(none)" : config.gnss_device,
+             config.gnss_power.empty() ? "(none)" : config.gnss_power);
 
 #if USE_DESKTOP
     DesktopSimulatorFrame simulator_frame(assets);
