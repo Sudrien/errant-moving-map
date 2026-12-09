@@ -1,13 +1,13 @@
 {
   "app_name": "Errant Map",
   "package_name": "errant_map",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Offline moving map for CardputerZero with the Cap LoRa-1262 GNSS receiver",
   "store": {
     "summary": "Offline moving map: Protomaps tiles on the card, your position from the Cap LoRa-1262.",
     "description": "Vector maps from Protomaps PMTiles archives in ~/maps, drawn on the device -- downloaded on the device itself: a country or state, or a square around you -- with your position from the Cap LoRa-1262's GNSS receiver. Labels, a day and night palette that follows the sun, panning, full screen, and the receiver's detail. The last good fix is kept and shown before the next one. In seven languages, by LANG: English, Chinese, Japanese, Spanish, Portuguese, French and Italian. The map code is Errant Moving Map for M5Tab5's, built unchanged.",
     "categories": [
-      "TODO: pick 1-2 real categories from docs/APP_BUILDER_JSON.md"
+      "Hardware & IoT", "Lifestyle"
     ],
     "screenshots": [
       "screenshot/errant-map-light.png",
@@ -18,10 +18,10 @@
     "license": "MIT",
     "source_repo": "https://github.com/Sudrien/errant-moving-map",
     "author": {
-      "github": "TODO-your-github-login",
-      "display_name": "TODO: Your Name"
+      "github": "Sudrien",
+      "display_name": "Sudrien"
     },
-    "share_code": "TODO",
+    "share_code": "ERRA",
     "permissions": {
       "camera": false,
       "microphone": false,
