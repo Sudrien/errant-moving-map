@@ -1202,7 +1202,7 @@ static void draw_footer(void)
                 snprintf(cl, sizeof(cl), "%s", _("map download"));
             }
             label = cl;
-            bg = st.phase == DLRUN_RUNNING ? COL_BTN : s_online ? COL_CHIP_NET : COL_BTN;
+            bg = st.phase == DLRUN_RUNNING ? COL_BTN : net_online() ? COL_CHIP_NET : COL_BTN;
             break;
         }
         case UI_BTN_RX:    label = _("receiver");   break;   /* u-errant-0021 */
@@ -2259,13 +2259,16 @@ static void draw_maps(const gnss_fix_t *fix)
         MP(COL_NOTE, "%s", _("Cancelled. Pieces finished are kept; download again to carry on."));
         break;
     default:
-        if (!s_online) MP(COL_WAIT, "%s", _("Needs a network: settings, wifi network."));
-        else if (!ns.build[0]) MP(COL_WAIT, "%s", _("Finding the newest map data..."));
+        /* u-errant-0022: the network itself, not whether the build is
+         * open -- s_online is the latter, and said "needs a network" on
+         * Wi-Fi while the build waited for a date */
+        if (!net_online()) MP(COL_WAIT, "%s", _("Needs a network: settings, wifi network."));
+        else if (!ns.build[0] || !ns.open) MP(COL_WAIT, "%s", _("Finding the newest map data..."));
         else if (!place) MP(COL_WAIT, "%s", _("No fix and no place on the map yet."));
         break;
     }
 #undef MP
-    const bool can = s_online && ns.build[0] && place && st.phase != DLRUN_RUNNING;
+    const bool can = net_online() && ns.open && ns.build[0] && place && st.phase != DLRUN_RUNNING;
     if (st.phase == DLRUN_RUNNING) rx_bar(&L, _("Back"), COL_BTN, _("Cancel"), COL_WF_BAD);
     else rx_bar(&L, _("Back"), COL_BTN, _("Download"), can ? COL_WF_GO : COL_WF_RULE);
 }
@@ -2287,7 +2290,7 @@ static void maps_tap(int x, int y, const gnss_fix_t *fix)
     netremote_stats_t ns;
     netremote_stats(&ns);
     double lat, lon;
-    if (!s_online || !ns.build[0] || !maps_place(fix, &lat, &lon)) return;
+    if (!net_online() || !ns.open || !ns.build[0] || !maps_place(fix, &lat, &lon)) return;
     if (!storage_present(STORAGE_SD)) {
         ESP_LOGW(TAG, "maps: no card");
         return;
@@ -3610,6 +3613,20 @@ void app_main(void)
             file_adopt(old, dir);
         }
         netremote_init(dir[0] ? dir : "/nowhere", &MEM);
+        /* u-errant-0022: the RTC's date for the network's build, so it is
+         * not left waiting for a fix or SNTP indoors -- both of which it
+         * otherwise needs before it opens any build, tiles and the maps
+         * page's download alike. A later fix or SNTP date replaces it. */
+        if (s_rtc_epoch > 0) {
+            const time_t t = (time_t)(s_rtc_epoch + (esp_timer_get_time() - s_rtc_at_us) / 1000000);
+            struct tm tm;
+            gmtime_r(&t, &tm);
+            if (bd_year_plausible(tm.tm_year + 1900)) {
+                netremote_set_today(bd_days(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday));
+                ESP_LOGI(TAG, "net: today %04d-%02d-%02d from the RTC", tm.tm_year + 1900,
+                         tm.tm_mon + 1, tm.tm_mday);
+            }
+        }
         /* netremote_init() made it if it was not there. */
         if (dir[0]) storage_mark_hidden(dir);
     }
