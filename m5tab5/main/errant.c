@@ -335,6 +335,25 @@ static void *grid_open(void *ctx, uint8_t vol, const char *path)
     return drv < 0 ? NULL : ffread_open(drv, path);
 }
 
+static void grid_close(void *ctx, void *file)
+{
+    (void)ctx;
+    ffread_close(file);
+}
+
+/* The grid's table, in PSRAM: some tens of KB (0075). */
+static mapgrid_t *grid(void)
+{
+    if (!s_set.grid) {
+        mapgrid_t *g = heap_caps_calloc(1, sizeof(*g), MALLOC_CAP_SPIRAM);
+        if (!g) return NULL;
+        const mapgrid_io_t io = { grid_open, grid_close, ffread_read, MEM, NULL };
+        mapgrid_init(g, &io);
+        s_set.grid = g;
+    }
+    return s_set.grid;
+}
+
 /* The pieces in <root>8/<x>/ (mapgrid.h: a folder per column). */
 static void scan_grid(storage_id_t id, const char *root)
 {
@@ -355,25 +374,6 @@ static void scan_grid(storage_id_t id, const char *root)
         f_closedir(&c);
     }
     f_closedir(&d);
-}
-
-static void grid_close(void *ctx, void *file)
-{
-    (void)ctx;
-    ffread_close(file);
-}
-
-/* The grid's table, in PSRAM: some tens of KB (0075). */
-static mapgrid_t *grid(void)
-{
-    if (!s_set.grid) {
-        mapgrid_t *g = heap_caps_calloc(1, sizeof(*g), MALLOC_CAP_SPIRAM);
-        if (!g) return NULL;
-        const mapgrid_io_t io = { grid_open, grid_close, ffread_read, MEM, NULL };
-        mapgrid_init(g, &io);
-        s_set.grid = g;
-    }
-    return s_set.grid;
 }
 
 /* A volume's grid pieces by name, in their folders or flat in the root,
