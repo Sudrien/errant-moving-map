@@ -176,9 +176,9 @@ zh-CN:
     "backlight at %d%%, set by the sun": "背光 %d%%，随日照调节"
     # errant.c
     "brightness": "亮度"
-    # errant.c
+    # not in the source any more
     "cache %d km": "缓存 %d 公里"
-    # errant.c
+    # not in the source any more
     "cache %d%%": "缓存 %d%%"
     # errant.c
     "centred": "已居中"
@@ -186,7 +186,7 @@ zh-CN:
     "clock": "时钟"
     # errant.c
     "close": "关闭"
-    # errant.c
+    # not in the source any more
     "confirm?": "确认？"
     # errant.c
     "day": "白天"
@@ -224,6 +224,10 @@ zh-CN:
     "low": "低"
     # errant.c
     "map data of %s, from build.protomaps.com": ~
+    # errant.c
+    "map download": ~
+    # errant.c
+    "maps %d%%": ~
     # errant.c
     "medium": "中"
     # errant.c
@@ -324,7 +328,7 @@ zh-CN:
     "wifi network": "Wi-Fi 网络"
     # errant.c
     "wifi positioning": "Wi-Fi 定位"
-    # errant.c
+    # not in the source any more
     "wifi set": "设置 Wi-Fi"
   plural:
     "%d already there":

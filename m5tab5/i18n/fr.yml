@@ -176,9 +176,9 @@ fr:
     "backlight at %d%%, set by the sun": "rétroéclairage à %d %%, selon le soleil"
     # errant.c
     "brightness": "luminosité"
-    # errant.c
+    # not in the source any more
     "cache %d km": "cache %d km"
-    # errant.c
+    # not in the source any more
     "cache %d%%": "cache %d %%"
     # errant.c
     "centred": "centrée"
@@ -186,7 +186,7 @@ fr:
     "clock": "horloge"
     # errant.c
     "close": "fermer"
-    # errant.c
+    # not in the source any more
     "confirm?": "confirmer ?"
     # errant.c
     "day": "jour"
@@ -224,6 +224,10 @@ fr:
     "low": "basse"
     # errant.c
     "map data of %s, from build.protomaps.com": ~
+    # errant.c
+    "map download": ~
+    # errant.c
+    "maps %d%%": ~
     # errant.c
     "medium": "moyenne"
     # errant.c
@@ -324,7 +328,7 @@ fr:
     "wifi network": "réseau Wi-Fi"
     # errant.c
     "wifi positioning": "position par Wi-Fi"
-    # errant.c
+    # not in the source any more
     "wifi set": "régler Wi-Fi"
   plural:
     "%d already there":

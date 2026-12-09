@@ -1092,7 +1092,9 @@ static bool area_centre(int32_t *cx, int32_t *cy, double *lat)
 /* For the button: busy and how far, held offline already, and how wide
  * the square is. "Held" asks every archive's header about 250 tiles, so
  * it is memoised for 2 s, as the original's held_memo. */
-static void area_state(bool *busy, int *pct, bool *held, double *km)
+/* u-errant-0020: the footer button is the map download now; the area
+ * fill stays, without a button of its own. */
+__attribute__((unused)) static void area_state(bool *busy, int *pct, bool *held, double *km)
 {
     static int64_t memo_at;
     static bool memo_held;
@@ -1122,7 +1124,7 @@ static void area_state(bool *busy, int *pct, bool *held, double *km)
 static void setup_want(bool apply);    /* below, with the rest of setup */
 
 /* The cache button, as the original's handleTouch(). */
-static void area_tap(void)
+__attribute__((unused)) static void area_tap(void)
 {
     bool busy, held;
     int pct;
@@ -1187,24 +1189,20 @@ static void draw_footer(void)
             break;
         }
         case UI_BTN_CACHE: {
-            /* src: original drawFooter()'s cache button: its progress while
-             * busy, "offline" once the cards hold the whole square, a
-             * confirm armed by the first tap, "wifi set" with no network,
-             * and otherwise how wide the square is. */
+            /* u-errant-0020: the maps page -- "around here" onto the card
+             * -- in the old cache button's place; its progress while a
+             * download runs, the four pieces as one. */
             static char cl[64];
-            int pct;
-            bool busy, held;
-            double km;
-            area_state(&busy, &pct, &held, &km);
-            const bool armed = esp_timer_get_time() < s_area_armed_until;
-            if (busy)        snprintf(cl, sizeof(cl), _("cache %d%%"), pct);
-            else if (held)   snprintf(cl, sizeof(cl), "%s", _("offline"));
-            else if (armed)  snprintf(cl, sizeof(cl), "%s", _("confirm?"));
-            else if (!s_online) snprintf(cl, sizeof(cl), "%s", _("wifi set"));
-            else             snprintf(cl, sizeof(cl), _("cache %d km"), (int)lround(km));
+            dlrun_state_t st;
+            dlrun_state(&st);
+            if (st.phase == DLRUN_RUNNING) {
+                const int pct = (int)((st.piece * 100 + (st.total ? st.done * 100 / st.total : 0)) / DLRUN_PIECES);
+                snprintf(cl, sizeof(cl), _("maps %d%%"), pct);
+            } else {
+                snprintf(cl, sizeof(cl), "%s", _("map download"));
+            }
             label = cl;
-            bg = busy ? COL_BTN : held ? COL_CACHE_HELD : armed ? COL_CACHE_ARMED
-               : s_online ? COL_CHIP_NET : COL_BTN;
+            bg = st.phase == DLRUN_RUNNING ? COL_BTN : s_online ? COL_CHIP_NET : COL_BTN;
             break;
         }
         case UI_BTN_SET:   label = _("settings");   break;
@@ -3174,7 +3172,8 @@ static void ui_touch(const gnss_fix_t *fix)
     }
     switch (ui_button_at(x, y, W, H)) {
     case UI_BTN_CACHE:
-        area_tap();
+        s_maps = true;          /* u-errant-0020: offline maps, the download page */
+        touch_swallow();
         break;
     case UI_BTN_HOME:
         /* Harmless when already following, and deliberately still live:

@@ -176,9 +176,9 @@ ja:
     "backlight at %d%%, set by the sun": "バックライト %d%%（日の出入り連動）"
     # errant.c
     "brightness": "明るさ"
-    # errant.c
+    # not in the source any more
     "cache %d km": "キャッシュ %d km"
-    # errant.c
+    # not in the source any more
     "cache %d%%": "キャッシュ %d%%"
     # errant.c
     "centred": "中央"
@@ -186,7 +186,7 @@ ja:
     "clock": "時計"
     # errant.c
     "close": "閉じる"
-    # errant.c
+    # not in the source any more
     "confirm?": "確定？"
     # errant.c
     "day": "昼"
@@ -224,6 +224,10 @@ ja:
     "low": "低"
     # errant.c
     "map data of %s, from build.protomaps.com": ~
+    # errant.c
+    "map download": ~
+    # errant.c
+    "maps %d%%": ~
     # errant.c
     "medium": "中"
     # errant.c
@@ -324,7 +328,7 @@ ja:
     "wifi network": "Wi-Fi ネットワーク"
     # errant.c
     "wifi positioning": "Wi-Fi 測位"
-    # errant.c
+    # not in the source any more
     "wifi set": "Wi-Fi 設定"
   plural:
     "%d already there":
