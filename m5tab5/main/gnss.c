@@ -86,7 +86,7 @@ static void gnss_task(void *arg)
                 line[pos] = 0;
                 const uint32_t t = now_ms();
                 static char kept[GNSS_RAW_LEN];
-                snprintf(kept, sizeof(kept), "%s", line);   /* before nmea_split() cuts it */
+                snprintf(kept, sizeof(kept), "%.*s", (int)sizeof(kept) - 1, line);   /* before nmea_split() cuts it; NMEA is 82 at most */
                 const bool took = nmea_parse(line, &local, t);
                 if (took) s_sentences++;
                 pos = 0;
