@@ -18,6 +18,7 @@
 
 #include "pmtiles_extract.h"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -30,10 +31,14 @@ constexpr const char* kDefaultSource = "https://data.source.coop/protomaps/opens
 /* The maps page, whose regions/ this reads (README.md: the easy way). */
 constexpr const char* kDefaultRegions = "https://sudrien.github.io/errant-moving-map/regions/";
 
-/* src: web/index.html's recommended zoom choice, "6-14: the map, the soft
- * overview, town and region names" -- what the map reads (README, Maps). */
-constexpr int kMinZoom = 6;
+/* What the map reads (README, Maps), and no more: 14 the map, 12 the soft
+ * overview and town names, 6 region and country names. 12 and 14 go
+ * into grid pieces, one per zoom-8 tile (m5tab5/main/mapgrid.h); 6 into
+ * one small file named for the area. */
+constexpr int kNameZoom = 6;
+constexpr int kOverviewZoom = 12;
 constexpr int kMaxZoom = 14;
+constexpr int kGridZoom = 8;
 
 class Http {
 public:
@@ -94,7 +99,8 @@ struct Job {
 
 /* What a plan found, for the screen before anything big is fetched. */
 struct PlanInfo {
-    std::string file_name;      /* <stem>_z6-14_<date>.pmtiles */
+    std::string file_name;      /* the first piece's, 8-x-y_12-14_<date>.pmtiles */
+    size_t pieces{0};           /* grid pieces, and the names file besides */
     size_t tiles{0};
     uint64_t bytes{0};
     std::string data_date;      /* YYYYMMDD, or "" */
@@ -111,17 +117,35 @@ class Fetch {
 public:
     bool plan(Http& http, const std::string& source_url, const Job& job, PlanInfo& info,
               const extract::Progress& progress, std::string& err);
-    bool download(const std::string& out_dir, const extract::Progress& progress, std::string& path,
-                  bool& skipped, std::string& err);
+    /* Each file finished goes to on_file as it lands, so the map has it
+     * at once; skipped counts those already there. */
+    bool download(const std::string& out_dir, const extract::Progress& progress,
+                  const std::function<void(const std::string&)>& on_file, size_t& skipped, std::string& err);
+
+    /* One file to write. */
+    struct Piece {
+        std::string name;
+        int min_zoom{0}, max_zoom{0};
+        extract::Tiles tiles;
+        extract::Plan plan;
+    };
+    const std::vector<Piece>& pieces() const { return pieces_; }
 
 private:
     std::unique_ptr<extract::Source> src_;
     extract::Archive arch_;
-    extract::Tiles tiles_;
-    extract::Plan plan_;
+    std::vector<Piece> pieces_;
     Job job_;
     PlanInfo info_;
 };
+
+/* Every zoom-12 and zoom-14 tile id under the zoom-8 tiles an area
+ * touches, sorted: whole pieces, so a piece is the same file whichever
+ * area brought it, and the next area's download does not cut it down. */
+std::vector<uint64_t> grid_ids(const extract::Polygons& p, std::string& err);
+
+/* A grid piece's name: "8-41-89_12-14_20261203.pmtiles". */
+std::string grid_name(uint32_t x, uint32_t y, const std::string& date);
 
 /* "1.2 GB", as the page's fmtBytes(). */
 std::string fmt_bytes(uint64_t v);

@@ -31,8 +31,6 @@ fr:
     "Back to map": "Retour à la carte"
     # app/map_downloader.cpp
     "Cancelled.": "Annulé."
-    # app/map_downloader.cpp
-    "Cancelled; nothing was kept.": "Annulé ; rien n'a été gardé."
     # view/widgets/help_popup.cpp
     "Choose": "Choisir"
     # view/widgets/help_popup.cpp
@@ -50,7 +48,7 @@ fr:
     # app/map_downloader.cpp
     "ESC cancels.": "ESC annule."
     # app/map_downloader.cpp
-    "ESC cancels; nothing part-written is kept.": "ESC annule ; rien d'incomplet n'est gardé."
+    "ESC cancels; finished pieces are kept.": "ESC annule ; les morceaux finis restent."
     # view/widgets/help_popup.cpp
     "Exit": "Quitter"
     # app/map_downloader.cpp
@@ -179,12 +177,21 @@ fr:
     "%d countries and states. Type to search.":
       one: "%d pays ou état. Tapez pour chercher."
       other: "%d pays et états. Tapez pour chercher."
+    "%d file saved":
+      one: "%d fichier enregistré"
+      other: "%d fichiers enregistrés"
+    "%d map pieces, from %s":
+      one: "%d morceau de carte, dès %s"
+      other: "%d morceaux de carte, dès %s"
     "%d sat":
       one: "%d sat."
       other: "%d sat."
     "%d tiles, about %s":
       one: "%d tuile, environ %s"
       other: "%d tuiles, environ %s"
+    "Cancelled; %d finished piece kept.":
+      one: "Annulé ; %d morceau terminé gardé."
+      other: "Annulé ; %d morceaux terminés gardés."
     "Reading the build's directories: %s, %d tiles":
       one: "Lecture des répertoires : %s, %d tuile"
       other: "Lecture des répertoires : %s, %d tuiles"

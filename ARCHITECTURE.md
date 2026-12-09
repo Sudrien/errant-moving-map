@@ -2323,6 +2323,42 @@ user's file laid over it, and the log says what came of both.
 - Words short enough for one line at that width in every language:
   *centre, full, GPS, maps*.
 
+### 0075 -- maps as a grid of pieces, one per zoom-8 tile
+
+A download was one file of zooms 6 to 14 for its area: held whole in a
+plan (the CM0's cap was four million tiles), part-written lost on a
+dropout, and on the Tab5 one of 16 archive slots, each found by opening
+it and reading its header box. Only 14 (the map), 12 (overview, towns)
+and 6 (region names) are read.
+
+Now a download is pieces: one file per zoom-8 tile the area touches,
+holding every zoom-12 and zoom-14 tile under it -- 4,352 at most -- and
+one small zoom-6 file for the area's names.
+
+- **Names** (`m5tab5/main/mapgrid.h`): `8-41-89_12-14_20261203.pmtiles`,
+  the zoom-8 tile, the zooms held ('-' between), the data's date. In
+  `8/<x>/`: FAT32 allows 65,534 entries a folder and such a name takes
+  four, so 16,000 or so in one folder against the world's 65,536; by
+  column, 256 folders of at most 256 pieces (512 with two dates).
+- **Lookup**: a tile at z >= 8 is in piece (x >> (z-8), y >> (z-8)); the
+  table of pieces is listed once from the folders, sorted, binary
+  searched; newer date wins. Six are open at once, least recently used
+  closed, each with a 32 KB directory buffer that grows if needed
+  (`maparchive_open_cap`; the archives' 256 KB start would be 2 MB each).
+  `mapset.c` asks the grid first, the archives after; `mapset_count`
+  counts both. The io (open by path, close) is the caller's: FatFs on
+  the Tab5, ifstream on the CM0.
+- **Whole pieces**: a piece holds all its tile, not the area's part, so
+  it is the same file whichever download brought it, and a neighbouring
+  state's download does not cut it down. A 10 km square is therefore a
+  whole piece or a few.
+- **Resume**: pieces are written one at a time through `.part`, kept as
+  they finish and handed to the map as they land; a piece already there
+  at its size is skipped, so repeating a download carries on.
+- Pieces at a folder's root, or anywhere but `8/<x>/`, open as ordinary
+  archives. The maps page and `plan_extracts.py` still write banded
+  files, which still work.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

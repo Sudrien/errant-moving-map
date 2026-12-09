@@ -23,7 +23,8 @@ lastfix, sun and the NMEA parser.
 ## What it does
 
 - Every `.pmtiles` in `~/maps` (or wherever `maps=` says) opened, newest
-  first by the date in its name, as on the Tab5.
+  first by the date in its name, as on the Tab5; grid pieces in
+  `~/maps/8/<x>/` found by name (below).
 - Maps downloaded on the device itself (8 on the receiver page): a country or state, or a
   square around you, cut from a Protomaps build the way the maps page
   cuts them, and on the map as soon as they land. No browser needed.
@@ -85,18 +86,31 @@ goes round 10, 25, 50 and 100 km --
 and, as you type, the countries and states that match: the maps page's
 own list, from Natural Earth. `georgia, us` narrows to a country; codes
 work too (`US-OR`). 5 and 6 choose, 8 reads the build's
-directories and says how big the file will be, 8 again downloads it
-into `~/maps`. ESC or 4 cancels at any point, and a cancelled or failed
-download leaves nothing behind; a file already there whole is kept, not
-fetched again.
+directories and says how big the download will be, 8 again downloads
+it into `~/maps`. ESC or 4 cancels at any point; pieces already finished
+are kept, the one in progress is not, and a piece already there whole is
+not fetched again -- so the same download again carries on where it
+stopped.
+
+Maps come as **grid pieces**, one per zoom-8 tile (about 110 km across
+in Michigan, 156 km at the equator), holding zoom 12 and zoom 14 -- all
+the map reads -- for the whole tile, whatever area asked for it:
+
+    ~/maps/8/41/8-41-89_12-14_20261203.pmtiles
+
+the zoom-8 tile's z-x-y, the zooms inside, the date of the map data.
+Each piece is in its column's folder, `8/<x>/`, because FAT32 holds
+some 16,000 names this long in one folder and the world is 65,536
+pieces. A newer date of the same piece wins. Region and country names
+(zoom 6) come in one small file named for the area,
+`us-mi_6_20261203.pmtiles`. A square around you is the pieces it
+touches, so even 10 km is one piece or a few: Michigan is about 56.
 
 What it does is web/index.html's extract, ported line for line
 (`src/map/pmtiles_extract.cpp`, checked against the page's own tests and
-against the page's JavaScript itself): zoom 6-14, the area's tiles and a
-ring round them, from the
+against the page's JavaScript itself), from the
 [Source Cooperative mirror](https://data.source.coop/protomaps/openstreetmap/v4.pmtiles)
-of the newest Protomaps build. One file, named as the page names them
-(`us-or_z6-14_20261203.pmtiles`). The region list is the maps page's
+of the newest Protomaps build. The region list is the maps page's
 `regions/`, fetched once and kept in `~/.cache/errant-map/regions` so it
 can be searched offline afterwards.
 

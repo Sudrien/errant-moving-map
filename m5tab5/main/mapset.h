@@ -19,6 +19,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "mapgrid.h"
 #include "maptile.h"
 
 #ifdef __cplusplus
@@ -32,6 +33,7 @@ typedef struct {
     maparchive_t *arc[MAPSET_MAX];
     uint32_t      date[MAPSET_MAX];   /* arc[i]'s, YYYYMMDD; 0 for none */
     int           n;
+    mapgrid_t    *grid;     /* pieces by zoom-8 tile, asked first; NULL for none */
 } mapset_t;
 
 /* Add an opened archive, undated: after every dated one. False when the
@@ -67,6 +69,9 @@ tile_state_t mapset_render(mapset_t *s, maprender_t *r, tile_id_t id,
  */
 tile_state_t mapset_fetch(mapset_t *s, maprender_t *r, tile_id_t id,
                           int split, uint32_t *len);
+
+/* Archives and grid pieces, together: 0 means no maps at all. */
+int mapset_count(const mapset_t *s);
 
 /* Whether any archive's header covers z/x/y. */
 bool mapset_covers_any(const mapset_t *s, uint8_t z, uint32_t x, uint32_t y);

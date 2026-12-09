@@ -56,6 +56,20 @@ int archive_read(void* ctx, uint64_t off, uint32_t len, uint8_t* dst) {
 void* big(size_t n) { return std::malloc(n); }
 const maptile_alloc_t kMem = { big, nullptr, std::free };
 
+/* mapgrid.h's io: ctx is the folders pieces were found in, vol an index. */
+void* grid_open(void* ctx, uint8_t vol, const char* path) {
+    auto* dirs = static_cast<std::vector<std::string>*>(ctx);
+    if (vol >= dirs->size()) return nullptr;
+    auto* f = new std::ifstream((std::filesystem::path((*dirs)[vol]) / path).string(), std::ios::binary);
+    if (!*f) {
+        delete f;
+        return nullptr;
+    }
+    return f;
+}
+
+void grid_close(void*, void* file) { delete static_cast<std::ifstream*>(file); }
+
 int label_width(const char* s, int scale) {
     (void)scale;
     return text_w(s, 1);
@@ -65,6 +79,8 @@ int label_width(const char* s, int scale) {
 
 struct MapEngine::Impl {
     std::vector<std::unique_ptr<Archive>> archives;
+    std::vector<std::string> grid_dirs;     /* mapgrid's volumes */
+    std::unique_ptr<mapgrid_t> grid;
     mapset_t        set{};
     maprender_t     render{};
     mapview_t       view{};
@@ -115,6 +131,10 @@ MapEngine::MapEngine() : impl_(std::make_unique<Impl>()) {
         c = static_cast<uint16_t*>(std::malloc(sizeof(uint16_t) * COARSE_PX * COARSE_PX));
         if (!c) return;
     }
+    m.grid = std::make_unique<mapgrid_t>();
+    const mapgrid_io_t io = { grid_open, grid_close, archive_read, kMem, &m.grid_dirs };
+    mapgrid_init(m.grid.get(), &io);
+    m.set.grid = m.grid.get();
     mapview_init(&m.view, engine_draw, &m, m.bufs, kViewZoom, style_background());
     mapview_set_labels(&m.view, m.labels);
     mapview_set_coarse(&m.view, m.coarse[0], m.coarse[1]);
@@ -125,6 +145,7 @@ MapEngine::~MapEngine() {
     stop();
     auto& m = *impl_;
     for (auto& a : m.archives) maparchive_close(&a->arc);
+    if (m.grid) mapgrid_reset(m.grid.get());
     maprender_free(&m.render);
     for (int i = 0; i < GRID_COUNT; ++i) {
         std::free(m.bufs[i]);
@@ -138,6 +159,14 @@ int MapEngine::add_path(const std::string& path) {
     std::error_code ec;
     if (fs::is_directory(path, ec)) {
         std::vector<fs::path> files;
+        /* Grid pieces, in 8/<x>/ (mapgrid.h). */
+        for (const auto& col : fs::directory_iterator(fs::path(path) / std::to_string(MAPGRID_Z), ec)) {
+            std::error_code e2;
+            if (!col.is_directory(e2)) continue;
+            for (const auto& e : fs::directory_iterator(col.path(), e2))
+                if (e.path().extension() == ".pmtiles") files.push_back(e.path());
+        }
+        ec.clear();
         for (const auto& e : fs::directory_iterator(path, ec)) {
             const auto name = e.path().filename().string();
             if (e.path().extension() == ".pmtiles" && !name.empty() && name[0] != '.')
@@ -150,6 +179,30 @@ int MapEngine::add_path(const std::string& path) {
 
     auto& m = *impl_;
     if (!m.ready) return 0;
+    {
+        /* A grid piece (0075): listed by its name, opened when drawn. */
+        const auto name = fs::path(path).filename().string();
+        uint32_t x, y, zooms, date;
+        const auto col = fs::absolute(fs::path(path), ec).parent_path();
+        /* Only in its folder, <maps>/8/<x>/; anywhere else it is opened as
+         * any archive. */
+        if (m.grid && mapgrid_parse_name(name.c_str(), &x, &y, &zooms, &date) &&
+            col.filename() == std::to_string(x) && col.parent_path().filename() == std::to_string(MAPGRID_Z)) {
+            const auto dir = col.parent_path().parent_path().string();
+            std::lock_guard<std::mutex> r(m.render_lock);
+            std::lock_guard<std::mutex> g(m.lock);
+            size_t vol = 0;
+            while (vol < m.grid_dirs.size() && m.grid_dirs[vol] != dir) ++vol;
+            if (vol == m.grid_dirs.size()) {
+                if (vol > 255) return 0;
+                m.grid_dirs.push_back(dir);
+            }
+            mapgrid_add_name(m.grid.get(), static_cast<uint8_t>(vol), name.c_str());
+            if (m.view.placed) mapview_redo(&m.view, true);
+            m.dirty = true;
+            return 1;
+        }
+    }
     if (m.set.n >= MAPSET_MAX) {
         std::fprintf(stderr, "map: %s left out, %d already open\n", path.c_str(), MAPSET_MAX);
         return 0;
@@ -174,7 +227,7 @@ int MapEngine::add_path(const std::string& path) {
 }
 
 int MapEngine::archive_count() const {
-    return impl_->set.n;
+    return mapset_count(&impl_->set);
 }
 
 bool MapEngine::archives_centre(double& lat, double& lon) const {

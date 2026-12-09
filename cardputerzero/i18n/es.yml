@@ -31,8 +31,6 @@ es:
     "Back to map": "Volver al mapa"
     # app/map_downloader.cpp
     "Cancelled.": "Cancelado."
-    # app/map_downloader.cpp
-    "Cancelled; nothing was kept.": "Cancelado; no se guardó nada."
     # view/widgets/help_popup.cpp
     "Choose": "Elegir"
     # view/widgets/help_popup.cpp
@@ -50,7 +48,7 @@ es:
     # app/map_downloader.cpp
     "ESC cancels.": "ESC cancela."
     # app/map_downloader.cpp
-    "ESC cancels; nothing part-written is kept.": "ESC cancela; no se guarda nada a medias."
+    "ESC cancels; finished pieces are kept.": "ESC cancela; las piezas terminadas se guardan."
     # view/widgets/help_popup.cpp
     "Exit": "Salir"
     # app/map_downloader.cpp
@@ -179,12 +177,21 @@ es:
     "%d countries and states. Type to search.":
       one: "%d país o estado. Escribe para buscar."
       other: "%d países y estados. Escribe para buscar."
+    "%d file saved":
+      one: "%d archivo guardado"
+      other: "%d archivos guardados"
+    "%d map pieces, from %s":
+      one: "%d pieza de mapa, desde %s"
+      other: "%d piezas de mapa, desde %s"
     "%d sat":
       one: "%d sat."
       other: "%d sat."
     "%d tiles, about %s":
       one: "%d tesela, unos %s"
       other: "%d teselas, unos %s"
+    "Cancelled; %d finished piece kept.":
+      one: "Cancelado; se guarda %d pieza terminada."
+      other: "Cancelado; se guardan %d piezas terminadas."
     "Reading the build's directories: %s, %d tiles":
       one: "Leyendo directorios: %s, %d tesela"
       other: "Leyendo directorios: %s, %d teselas"

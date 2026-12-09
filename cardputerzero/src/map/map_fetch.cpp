@@ -13,6 +13,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <sstream>
 
 namespace errant::fetch {
@@ -258,27 +259,69 @@ extract::Polygons around(double lat, double lon, double km) {
                                 std::min(180.0, lon + dlon), std::min(85.0, lat + dlat));
 }
 
+std::vector<uint64_t> grid_ids(const extract::Polygons& p, std::string& err) {
+    // the zoom-8 tiles the area's zoom-14 cover touches
+    std::vector<uint32_t> cells;
+    for (const auto& row : extract::cover(p, kMaxZoom)) {
+        for (const auto& sp : row.spans) {
+            for (uint32_t x = sp.first >> (kMaxZoom - kGridZoom); x <= sp.second >> (kMaxZoom - kGridZoom); ++x)
+                cells.push_back(x << 8 | row.y >> (kMaxZoom - kGridZoom));
+        }
+    }
+    std::sort(cells.begin(), cells.end());
+    cells.erase(std::unique(cells.begin(), cells.end()), cells.end());
+    const size_t per = (1u << 2 * (kOverviewZoom - kGridZoom)) + (1u << 2 * (kMaxZoom - kGridZoom));
+    if (cells.size() * per > extract::kMaxTiles) {
+        err = "too big for here: " + std::to_string(cells.size()) + " pieces; a country is for plan_extracts.py";
+        return {};
+    }
+    std::vector<uint64_t> ids;
+    ids.reserve(cells.size() * per);
+    for (const uint32_t c : cells) {
+        const uint32_t cx = c >> 8, cy = c & 0xff;
+        for (const int z : {kOverviewZoom, kMaxZoom}) {
+            const uint32_t k = 1u << (z - kGridZoom);
+            for (uint32_t y = cy * k; y < cy * k + k; ++y)
+                for (uint32_t x = cx * k; x < cx * k + k; ++x) ids.push_back(extract::zxy_to_id(z, x, y));
+        }
+    }
+    std::sort(ids.begin(), ids.end());
+    return ids;
+}
+
+std::string grid_name(uint32_t x, uint32_t y, const std::string& date) {
+    return std::to_string(kGridZoom) + "-" + std::to_string(x) + "-" + std::to_string(y) + "_" +
+           std::to_string(kOverviewZoom) + "-" + std::to_string(kMaxZoom) + "_" + date + ".pmtiles";
+}
+
 bool Fetch::plan(Http& http, const std::string& source_url, const Job& job, PlanInfo& info,
                  const extract::Progress& progress, std::string& err) {
     job_ = job;
+    pieces_.clear();
     src_ = http.open(source_url);
     if (!src_ || !extract::open_archive(*src_, arch_, err)) return false;
     if (arch_.h.max_zoom < kMaxZoom) {
         err = "the source stops at zoom " + std::to_string(arch_.h.max_zoom) + "; the map needs 14";
         return false;
     }
-    const int min_zoom = std::max(kMinZoom, static_cast<int>(arch_.h.min_zoom));
-    const auto want = extract::wanted_ids(job.polys, min_zoom, kMaxZoom, err);
+    auto want = grid_ids(job.polys, err);
     if (want.empty()) {
         if (err.empty()) err = "the area covers no tiles";
         return false;
     }
-    if (!extract::collect_tiles(*src_, arch_, want, tiles_, progress, err)) return false;
-    if (tiles_.ids.empty()) {
+    const bool names = arch_.h.min_zoom <= kNameZoom;
+    if (names) {
+        auto z6 = extract::wanted_ids(job.polys, kNameZoom, kNameZoom, err);
+        want.insert(want.end(), z6.begin(), z6.end());
+        std::sort(want.begin(), want.end());
+    }
+    extract::Tiles all;
+    if (!extract::collect_tiles(*src_, arch_, want, all, progress, err)) return false;
+    if (all.ids.empty()) {
         err = "the build has no tiles there";
         return false;
     }
-    plan_ = extract::plan_file(tiles_, kMaxZoom);
+
     info_.data_date = extract::data_date(arch_.meta, source_url);
     std::string date = info_.data_date;
     if (date.empty()) {
@@ -288,23 +331,60 @@ bool Fetch::plan(Http& http, const std::string& source_url, const Job& job, Plan
         std::strftime(b, sizeof(b), "%Y%m%d", std::gmtime(&now));
         date = b;
     }
-    const std::string zl = min_zoom == kMaxZoom ? "z14" : "z" + std::to_string(min_zoom) + "-14";
-    info_.file_name = job.stem + "_" + zl + "_" + date + ".pmtiles";
-    info_.tiles = plan_.tiles;
-    info_.bytes = plan_.bytes;
+
+    // into pieces: the names file, then each zoom-8 tile's, in order
+    std::map<uint32_t, size_t> at;
+    Piece z6;
+    z6.name = job.stem + "_" + std::to_string(kNameZoom) + "_" + date + ".pmtiles";
+    z6.min_zoom = z6.max_zoom = kNameZoom;
+    for (size_t i = 0; i < all.ids.size(); ++i) {
+        int z;
+        uint32_t x, y;
+        extract::id_to_zxy(all.ids[i], z, x, y);
+        Piece* p = &z6;
+        if (z >= kGridZoom) {
+            const uint32_t cx = x >> (z - kGridZoom), cy = y >> (z - kGridZoom);
+            auto it = at.find(cx << 8 | cy);
+            if (it == at.end()) {
+                it = at.emplace(cx << 8 | cy, pieces_.size()).first;
+                pieces_.emplace_back();
+                pieces_.back().name = grid_name(cx, cy, date);
+                pieces_.back().min_zoom = kOverviewZoom;
+                pieces_.back().max_zoom = kMaxZoom;
+            }
+            p = &pieces_[it->second];
+        }
+        p->tiles.ids.push_back(all.ids[i]);
+        p->tiles.offs.push_back(all.offs[i]);
+        p->tiles.lens.push_back(all.lens[i]);
+    }
+    std::sort(pieces_.begin(), pieces_.end(), [](const Piece& a, const Piece& b) { return a.name < b.name; });
+    if (!z6.tiles.ids.empty()) pieces_.insert(pieces_.begin(), std::move(z6));
+
+    info_.tiles = 0;
+    info_.bytes = 0;
+    info_.pieces = 0;
+    for (auto& p : pieces_) {
+        p.plan = extract::plan_file(p.tiles, p.max_zoom);
+        info_.tiles += p.plan.tiles;
+        info_.bytes += p.plan.bytes;
+        if (p.min_zoom >= kGridZoom) {
+            if (!info_.pieces) info_.file_name = p.name;
+            info_.pieces++;
+        }
+    }
     info = info_;
     return true;
 }
 
-bool Fetch::download(const std::string& out_dir, const extract::Progress& progress, std::string& path,
-                     bool& skipped, std::string& err) {
+bool Fetch::download(const std::string& out_dir, const extract::Progress& progress,
+                     const std::function<void(const std::string&)>& on_file, size_t& skipped, std::string& err) {
     if (!src_) {
         err = "nothing planned";
         return false;
     }
     std::error_code ec;
     fs::create_directories(out_dir, ec);
-    path = (fs::path(out_dir) / info_.file_name).string();
     char made[32];
     const std::time_t now = std::time(nullptr);
     std::strftime(made, sizeof(made), "%Y-%m-%dT%H:%M:%SZ", std::gmtime(&now));
@@ -313,11 +393,28 @@ bool Fetch::download(const std::string& out_dir, const extract::Progress& progre
     if (!job_.code.empty()) meta += ",\"code\":\"" + json_escape(job_.code) + "\"";
     meta += ",\"source\":\"" + json_escape(src_->url()) + "\",\"made\":\"" + made +
             "\",\"by\":\"errant-moving-map cardputerzero\"}";
-    const int min_zoom = std::max(kMinZoom, static_cast<int>(arch_.h.min_zoom));
-    extract::WriteResult r;
-    if (!extract::write_archive(*src_, arch_, tiles_, plan_, min_zoom, kMaxZoom, meta, path, progress, r, err))
-        return false;
-    skipped = r.skipped;
+    skipped = 0;
+    uint64_t base = 0;
+    for (const auto& p : pieces_) {
+        // one at a time: a piece written is kept, and a second try skips
+        // it (write_archive: already there at exactly this size)
+        // a grid piece in its column's folder, 8/<x>/ (mapgrid.h: FAT32's
+        // 65,534 entries a folder would not hold the world's pieces)
+        fs::path dir = out_dir;
+        if (p.min_zoom >= kGridZoom) {
+            dir /= std::to_string(kGridZoom);
+            dir /= p.name.substr(p.name.find('-') + 1, p.name.find('-', p.name.find('-') + 1) - p.name.find('-') - 1);
+            fs::create_directories(dir, ec);
+        }
+        const std::string path = (dir / p.name).string();
+        extract::WriteResult r;
+        const auto step = [&](uint64_t done, uint64_t) { return progress(base + std::min(done, p.plan.bytes), info_.bytes); };
+        if (!extract::write_archive(*src_, arch_, p.tiles, p.plan, p.min_zoom, p.max_zoom, meta, path, step, r, err))
+            return false;
+        if (r.skipped) skipped++;
+        if (on_file) on_file(path);
+        base += p.plan.bytes;
+    }
     return true;
 }
 

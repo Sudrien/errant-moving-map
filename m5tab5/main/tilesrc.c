@@ -36,7 +36,7 @@ tile_state_t tilesrc_draw(tilesrc_t *s, maprender_t *r, tile_id_t id,
 
     /* 2. The card. */
     bool local_failed = false;
-    if (s->local && s->local->n) {
+    if (s->local && mapset_count(s->local)) {
         uint32_t n = 0;
         const tile_state_t f = mapset_fetch(s->local, r, id, split, &n);
         if (f == TILE_READY) {
@@ -94,7 +94,7 @@ tile_state_t tilesrc_store(tilesrc_t *s, maprender_t *r, tile_id_t id,
     /* Already offline: not read, so not copied into the cache either --
      * the original found this was the whole of a walk over a planet
      * archive, real bytes and real minutes for nothing. */
-    if (s->local && s->local->n && mapset_covers_any(s->local, dz, dx, dy)) {
+    if (s->local && mapset_count(s->local) && mapset_covers_any(s->local, dz, dx, dy)) {
         s->st.local_hits++;
         if (from) *from = TILESRC_LOCAL;
         return TILE_READY;
@@ -149,7 +149,7 @@ tile_state_t tilesrc_fetch(tilesrc_t *s, maprender_t *r, tile_id_t id,
     }
 
     bool local_failed = false;
-    if (s->local && s->local->n) {
+    if (s->local && mapset_count(s->local)) {
         uint32_t n = 0;
         const tile_state_t f = mapset_fetch(s->local, r, id, 0, &n);
         if (f == TILE_READY) {

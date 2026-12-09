@@ -31,8 +31,6 @@ pt:
     "Back to map": "Voltar ao mapa"
     # app/map_downloader.cpp
     "Cancelled.": "Cancelado."
-    # app/map_downloader.cpp
-    "Cancelled; nothing was kept.": "Cancelado; nada foi mantido."
     # view/widgets/help_popup.cpp
     "Choose": "Escolher"
     # view/widgets/help_popup.cpp
@@ -50,7 +48,7 @@ pt:
     # app/map_downloader.cpp
     "ESC cancels.": "ESC cancela."
     # app/map_downloader.cpp
-    "ESC cancels; nothing part-written is kept.": "ESC cancela; nada incompleto é mantido."
+    "ESC cancels; finished pieces are kept.": "ESC cancela; as peças concluídas ficam."
     # view/widgets/help_popup.cpp
     "Exit": "Sair"
     # app/map_downloader.cpp
@@ -179,12 +177,21 @@ pt:
     "%d countries and states. Type to search.":
       one: "%d país ou estado. Digite para buscar."
       other: "%d países e estados. Digite para buscar."
+    "%d file saved":
+      one: "%d arquivo salvo"
+      other: "%d arquivos salvos"
+    "%d map pieces, from %s":
+      one: "%d peça de mapa, a partir de %s"
+      other: "%d peças de mapa, a partir de %s"
     "%d sat":
       one: "%d sat."
       other: "%d sat."
     "%d tiles, about %s":
       one: "%d bloco, cerca de %s"
       other: "%d blocos, cerca de %s"
+    "Cancelled; %d finished piece kept.":
+      one: "Cancelado; %d peça concluída mantida."
+      other: "Cancelado; %d peças concluídas mantidas."
     "Reading the build's directories: %s, %d tiles":
       one: "Lendo diretórios: %s, %d bloco"
       other: "Lendo diretórios: %s, %d blocos"

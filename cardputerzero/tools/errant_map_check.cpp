@@ -242,47 +242,49 @@ void extracting(const char* fixture, const std::string& workdir) {
     ft::Fetch f;
     ft::PlanInfo info;
     CHECK(f.plan(http, fixture, job, info, nullptr, err), "plan: %s", err.c_str());
-    CHECK(info.tiles > 0 && info.file_name.rfind("test-box_z", 0) == 0, "planned %zu tiles as %s", info.tiles,
-          info.file_name.c_str());
-    std::string path;
-    bool skipped = true;
+    // whole grid pieces: the box is inside one zoom-8 tile, 8/75/96
+    CHECK(info.pieces == 1 && info.file_name.rfind("8-75-96_12-14_", 0) == 0, "planned %zu pieces from %s",
+          info.pieces, info.file_name.c_str());
+    CHECK(ft::grid_name(75, 96, "20261203") == "8-75-96_12-14_20261203.pmtiles", "a piece's name");
+    std::vector<std::string> landed;
+    size_t skipped = 9;
     uint64_t last = 0;
-    CHECK(f.download(workdir, [&](uint64_t d, uint64_t) { last = d; return true; }, path, skipped, err),
+    CHECK(f.download(workdir, [&](uint64_t d, uint64_t) { last = d; return true; },
+                     [&](const std::string& p) { landed.push_back(p); }, skipped, err),
           "download: %s", err.c_str());
-    CHECK(!skipped && fs::exists(path) && !fs::exists(path + ".part"), "written whole, no .part left");
-    CHECK(last == fs::file_size(path, ec), "progress ends at the file's size");
+    CHECK(landed.size() == 1 && skipped == 0, "one file landed (%zu), none skipped", landed.size());
+    const std::string path = landed.empty() ? std::string() : landed[0];
+    CHECK(path.find("/8/75/8-75-96_12-14_") != std::string::npos, "in its column's folder: %s", path.c_str());
+    CHECK(fs::exists(path) && !fs::exists(path + ".part"), "written whole, no .part left");
+    CHECK(last <= info.bytes && last > 0, "progress within the plan's bytes");
 
-    // every tile the box wants, from both: identical, and some there
-    const int min_zoom = std::max(ft::kMinZoom, static_cast<int>(arch.h.min_zoom));
-    const auto want = ex::wanted_ids(job.polys, min_zoom, ft::kMaxZoom, err);
+    // every zoom-14 tile of the piece, from both: identical -- the whole
+    // piece, not only the box: its far tile, outside the box, is in it
+    std::vector<uint64_t> want;
+    for (uint32_t y = 96 * 64; y < 97 * 64; ++y)
+        for (uint32_t x = 75 * 64; x < 76 * 64; ++x) want.push_back(ex::zxy_to_id(14, x, y));
     int in_b = 0;
     const int diff = compare_tiles(fixture, path, want, in_b);
-    CHECK(diff == 0 && in_b > 0, "%d of %zu wanted tiles differ (%d in the cut)", diff, want.size(), in_b);
-    // and nothing outside it: the fixture's far tile is not in the cut
+    CHECK(diff == 0 && in_b >= 9, "%d of the piece's tiles differ (%d in it)", diff, in_b);
     ex::Archive cut;
     ex::FileSource cut_src(path);
-    CHECK(ex::open_archive(cut_src, cut, err), "the cut opens: %s", err.c_str());
-    CHECK(cut.h.max_zoom == 14 && cut.meta.find("\"errant:extract\"") != std::string::npos &&
-              cut.meta.find("Test box") != std::string::npos, "the cut's header and metadata");
-    CHECK(cut.h.min_lon < ex::x_to_lon(4823.3, n) && cut.h.max_lon > ex::x_to_lon(4824.7, n), "the cut's box holds the area");
-    std::vector<uint64_t> far{ex::zxy_to_id(14, 4823 + 5, 6160)};
-    int far_in = 0;
-    compare_tiles(fixture, path, far, far_in);
-    CHECK(far_in == 0, "a tile far outside the box is not in the cut");
+    CHECK(ex::open_archive(cut_src, cut, err), "the piece opens: %s", err.c_str());
+    CHECK(cut.h.min_zoom == 12 && cut.h.max_zoom == 14 && cut.meta.find("Test box") != std::string::npos,
+          "the piece's header and metadata");
 
     // again: the same file, kept, nothing fetched
     ft::Fetch g;
     CHECK(g.plan(http, fixture, job, info, nullptr, err), "plan again: %s", err.c_str());
-    bool again = false;
-    std::string path2;
-    CHECK(g.download(workdir, nullptr, path2, again, err) && again && path2 == path, "a finished file is kept");
+    size_t again = 0;
+    CHECK(g.download(workdir, nullptr, nullptr, again, err) && again == 1, "a finished piece is kept");
 
     // a cancel leaves no .pmtiles and no .part
     fs::remove(path, ec);
     ft::Fetch h;
     CHECK(h.plan(http, fixture, job, info, nullptr, err), "plan a third time");
-    bool cancel_skipped = false;
-    CHECK(!h.download(workdir, [](uint64_t, uint64_t) { return false; }, path2, cancel_skipped, err) && err == "cancelled",
+    size_t cancel_skipped = 0;
+    CHECK(!h.download(workdir, [](uint64_t, uint64_t) { return false; }, nullptr, cancel_skipped, err) &&
+              err == "cancelled",
           "cancelled: %s", err.c_str());
     CHECK(!fs::exists(path) && !fs::exists(path + ".part"), "a cancel leaves nothing behind");
 }
@@ -322,6 +324,28 @@ int main(int argc, char** argv) {
     engine.render_all();
     engine.compose(night.data(), kW, kH, 14, m);
     CHECK(night != day, "the night palette changed nothing");
+
+    {
+        // the same archive as a grid piece in its folder (0075): listed by
+        // name, opened when drawn, the same frame
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        const fs::path root = fs::path(argv[3]) / "grid";
+        fs::remove_all(root, ec);
+        fs::create_directories(root / "8" / "75", ec);
+        fs::copy_file(argv[2], root / "8" / "75" / "8-75-96_14_20261203.pmtiles", ec);
+        fs::copy_file(argv[2], root / "8" / "75" / "8-75-96_14_20261101.pmtiles", ec);   // older: ignored
+        errant::MapEngine grid;
+        CHECK(grid.add_path(root.string()) == 2 && grid.archive_count() == 1, "one grid piece listed (%d)",
+              grid.archive_count());
+        double glat = 0, glon = 0;
+        CHECK(grid.archives_centre(glat, glon), "a piece's centre");
+        grid.follow(lat, lon);
+        grid.render_all();
+        std::vector<uint16_t> from_grid(kW * kH);
+        grid.compose(from_grid.data(), kW, kH, 14, m);
+        CHECK(from_grid == day, "the grid piece draws the same frame");
+    }
 
     CHECK(write_ppm(argv[1], day), "could not write %s", argv[1]);
     std::printf("%s: %s\n", argv[1], failures ? "FAILED" : "ok");

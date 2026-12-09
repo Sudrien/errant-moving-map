@@ -130,7 +130,7 @@ elseif(NOT EXISTS "${ERRANT_BMI270}.tried")
 endif()
 
 idf_component_register(
-    SRCS "errant.c" "gnss.c" "ffread.c" "maptile.c" "maplabel.c" "places.c" "motion.c" "handling.c" "imu.c" "trust.c" "wifiloc.c" "mapset.c" "mapview.c" "tilecache.c" "tilesrc.c" "netremote.c"
+    SRCS "errant.c" "gnss.c" "ffread.c" "maptile.c" "maplabel.c" "places.c" "motion.c" "handling.c" "imu.c" "trust.c" "wifiloc.c" "mapset.c" "mapgrid.c" "mapview.c" "tilecache.c" "tilesrc.c" "netremote.c"
          "portal.c" "portalweb.c" "dnsreply.c" "wifijoin.c" "launcher_import.c" "launcherkey.c"
          "sun.c" "uirow.c" "waypoints.c" "worldtile.c" "lastfix.c" "area.c" "ubx.c" "aop.c"
          "absent.c"                  # u-errant-0005: what a box does not answer

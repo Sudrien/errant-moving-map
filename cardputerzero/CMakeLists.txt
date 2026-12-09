@@ -419,6 +419,7 @@ add_library(errant_map_engine STATIC
     "${ERRANT_TAB5_MAIN}/maptile.c"
     "${ERRANT_TAB5_MAIN}/maplabel.c"
     "${ERRANT_TAB5_MAIN}/mapset.c"
+    "${ERRANT_TAB5_MAIN}/mapgrid.c"
     "${ERRANT_TAB5_MAIN}/mapview.c"
     "${ERRANT_TAB5_MAIN}/lastfix.c"
     "${ERRANT_TAB5_MAIN}/sun.c"

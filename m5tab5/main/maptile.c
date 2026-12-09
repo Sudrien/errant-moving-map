@@ -61,7 +61,7 @@ static int dir_inflate(void *ctx, uint8_t codec, const uint8_t *src, uint32_t sr
 /* Buffers for directories of `want` compressed bytes. As fit_buffers(). */
 static int fit(maparchive_t *a, uint32_t want)
 {
-    if (want < DIR_CAP_MIN) want = DIR_CAP_MIN;
+    if (want < a->cap_min) want = a->cap_min;
     if (want > DIR_CAP_MAX) want = DIR_CAP_MAX;
     if (want <= a->cap) return 0;
     const uint32_t dcap = want * DIR_EXPAND;
@@ -81,12 +81,19 @@ static int fit(maparchive_t *a, uint32_t want)
 pmt_err_t maparchive_open(maparchive_t *a, pmt_read_fn read, void *ctx,
                           const maptile_alloc_t *mem)
 {
+    return maparchive_open_cap(a, read, ctx, mem, DIR_CAP_MIN);
+}
+
+pmt_err_t maparchive_open_cap(maparchive_t *a, pmt_read_fn read, void *ctx,
+                              const maptile_alloc_t *mem, uint32_t cap)
+{
     memset(a, 0, sizeof(*a));
     a->mem = *mem;
+    a->cap_min = cap ? cap : DIR_CAP_MIN;
     a->pmt.read = read;
     a->pmt.inflate = dir_inflate;
     a->pmt.io_ctx = ctx;
-    if (fit(a, DIR_CAP_MIN) != 0) return PMT_ENOMEM;
+    if (fit(a, a->cap_min) != 0) return PMT_ENOMEM;
 
     pmt_err_t e = pmt_open(&a->pmt);
     if (e != PMT_OK) return e;

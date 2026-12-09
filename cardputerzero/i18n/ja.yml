@@ -31,8 +31,6 @@ ja:
     "Back to map": "地図へ戻る"
     # app/map_downloader.cpp
     "Cancelled.": "キャンセルしました。"
-    # app/map_downloader.cpp
-    "Cancelled; nothing was kept.": "キャンセルしました。何も残していません。"
     # view/widgets/help_popup.cpp
     "Choose": "選択"
     # view/widgets/help_popup.cpp
@@ -50,7 +48,7 @@ ja:
     # app/map_downloader.cpp
     "ESC cancels.": "ESC でキャンセル。"
     # app/map_downloader.cpp
-    "ESC cancels; nothing part-written is kept.": "ESC でキャンセル。書きかけは残しません。"
+    "ESC cancels; finished pieces are kept.": "ESC でキャンセル。完了したピースは残ります。"
     # view/widgets/help_popup.cpp
     "Exit": "終了"
     # app/map_downloader.cpp
@@ -178,10 +176,16 @@ ja:
   plural:
     "%d countries and states. Type to search.":
       other: "国と州 %d 件。入力して検索。"
+    "%d file saved":
+      other: "%d 個のファイルを保存"
+    "%d map pieces, from %s":
+      other: "地図ピース %d 個、%s から"
     "%d sat":
       other: "衛星%d"
     "%d tiles, about %s":
       other: "タイル %d 枚、約 %s"
+    "Cancelled; %d finished piece kept.":
+      other: "キャンセル。完了した %d 個は残しました。"
     "Reading the build's directories: %s, %d tiles":
       other: "目録を読み込み中：%s、タイル %d 枚"
     "WAITING FOR FIX  %d sats":

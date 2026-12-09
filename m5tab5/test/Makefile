@@ -53,6 +53,9 @@
 # accelerometer's configuration image, taken out and checked (0032).
 # Needs python3.
 #
+# mapgridtest: main/mapgrid.c's pieces by zoom-8 tile, found by name in
+# their column folders, newest kept, a few open at once (0075).
+#
 # mapsettest: main/mapset.c's order, newest first by the date in a file's
 # name, undated last (0053).
 #
@@ -113,7 +116,7 @@ CORE_SRCS := $(CORE)/src/inflate.c $(CORE)/src/mvt.c $(CORE)/src/pmtiles.c \
 TILE_SRCS := ../main/maptile.c ../main/maplabel.c
 TILE_DEPS := $(TILE_SRCS) ../main/maptile.h ../main/maplabel.h
 
-all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont
+all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-mapgrid run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont
 
 maptiletest: maptiletest.c $(TILE_DEPS) $(CORE_SRCS) fixture.pmtiles
 	$(CC) $(CFLAGS) -o $@ maptiletest.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
@@ -128,13 +131,13 @@ run-nmea: nmeatest
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./nmeatest
 
 mapviewtest: mapviewtest.c ../main/mapview.c ../main/mapview.h ../main/mapset.c ../main/mapset.h $(TILE_SRCS) $(CORE_SRCS) fixture.pmtiles
-	$(CC) $(CFLAGS) -o $@ mapviewtest.c ../main/mapview.c ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+	$(CC) $(CFLAGS) -o $@ mapviewtest.c ../main/mapview.c ../main/mapset.c ../main/mapgrid.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
 
 run-mapview: mapviewtest
 	cd $(CURDIR) && ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./mapviewtest
 
 tilesrctest: tilesrctest.c ../main/tilesrc.c ../main/tilesrc.h ../main/tilecache.c ../main/tilecache.h ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) fixture.pmtiles
-	$(CC) $(CFLAGS) -o $@ tilesrctest.c ../main/tilesrc.c ../main/tilecache.c ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+	$(CC) $(CFLAGS) -o $@ tilesrctest.c ../main/tilesrc.c ../main/tilecache.c ../main/mapset.c ../main/mapgrid.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
 
 run-tilesrc: tilesrctest
 	cd $(CURDIR) && ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./tilesrctest
@@ -189,7 +192,7 @@ run-lastfix: lastfixtest
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./lastfixtest
 
 areatest: areatest.c ../main/area.c ../main/area.h ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) fixture.pmtiles
-	$(CC) $(CFLAGS) -o $@ areatest.c ../main/area.c ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+	$(CC) $(CFLAGS) -o $@ areatest.c ../main/area.c ../main/mapset.c ../main/mapgrid.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
 
 run-area: areatest
 	cd $(CURDIR) && ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./areatest
@@ -201,13 +204,13 @@ run-aop: aoptest
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./aoptest
 
 maplabeltest: maplabeltest.c ../main/mapview.c ../main/mapview.h ../main/mapset.c $(TILE_DEPS) $(CORE_SRCS) fixture.pmtiles
-	$(CC) $(CFLAGS) -o $@ maplabeltest.c ../main/mapview.c ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+	$(CC) $(CFLAGS) -o $@ maplabeltest.c ../main/mapview.c ../main/mapset.c ../main/mapgrid.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
 
 run-maplabel: maplabeltest
 	cd $(CURDIR) && ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./maplabeltest
 
 placestest: placestest.c ../main/places.c ../main/places.h ../main/tilesrc.c ../main/tilesrc.h ../main/tilecache.c ../main/mapset.c $(TILE_DEPS) $(CORE_SRCS) fixture.pmtiles
-	$(CC) $(CFLAGS) -o $@ placestest.c ../main/places.c ../main/tilesrc.c ../main/tilecache.c ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+	$(CC) $(CFLAGS) -o $@ placestest.c ../main/places.c ../main/tilesrc.c ../main/tilecache.c ../main/mapset.c ../main/mapgrid.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
 
 run-places: placestest
 	cd $(CURDIR) && ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./placestest
@@ -228,7 +231,13 @@ run-batttext: batttexttest
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./batttexttest
 
 mapsettest: mapsettest.c ../main/mapset.c ../main/mapset.h $(TILE_SRCS) $(CORE_SRCS) fixture.pmtiles
-	$(CC) $(CFLAGS) -o $@ mapsettest.c ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+	$(CC) $(CFLAGS) -o $@ mapsettest.c ../main/mapset.c ../main/mapgrid.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+
+mapgridtest: mapgridtest.c ../main/mapgrid.c ../main/mapgrid.h ../main/mapset.c ../main/mapset.h $(TILE_SRCS) $(CORE_SRCS) fixture.pmtiles
+	$(CC) $(CFLAGS) -o $@ mapgridtest.c ../main/mapgrid.c ../main/mapset.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+
+run-mapgrid: mapgridtest
+	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./mapgridtest
 
 run-mapset: mapsettest
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./mapsettest
@@ -269,4 +278,4 @@ run-wifiloc: wifiloctest
 clean:
 	rm -f i18ntest wifiloctest trusttest motiontest placestest maplabeltest areatest lastfixtest maptiletest nmeatest mapviewtest tilesrctest builddatetest portalwebtest launcherkeytest suntest uirowtest waypointstest worldtiletest worldtile.bin aoptest
 
-.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont clean
+.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-mapgrid run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont clean

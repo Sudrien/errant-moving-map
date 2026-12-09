@@ -46,6 +46,7 @@ typedef struct {
     maptile_alloc_t mem;
     uint8_t  *raw, *dir, *root;
     uint32_t  cap;              /* raw's size; dir and root are 4x */
+    uint32_t  cap_min;          /* the size cap starts at */
 } maparchive_t;
 
 /*
@@ -56,6 +57,10 @@ typedef struct {
  */
 pmt_err_t maparchive_open(maparchive_t *a, pmt_read_fn read, void *ctx,
                           const maptile_alloc_t *mem);
+/* maparchive_open() with directory buffers starting at `cap` bytes, for
+ * a small archive (mapgrid.h's pieces): they grow as the other's do. */
+pmt_err_t maparchive_open_cap(maparchive_t *a, pmt_read_fn read, void *ctx,
+                              const maptile_alloc_t *mem, uint32_t cap);
 void      maparchive_close(maparchive_t *a);
 
 /* ---- rendering ---- */

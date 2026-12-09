@@ -31,8 +31,6 @@ en:
     "Back to map": ~
     # app/map_downloader.cpp
     "Cancelled.": ~
-    # app/map_downloader.cpp
-    "Cancelled; nothing was kept.": ~
     # view/widgets/help_popup.cpp
     "Choose": ~
     # view/widgets/help_popup.cpp
@@ -50,7 +48,7 @@ en:
     # app/map_downloader.cpp
     "ESC cancels.": ~
     # app/map_downloader.cpp
-    "ESC cancels; nothing part-written is kept.": ~
+    "ESC cancels; finished pieces are kept.": ~
     # view/widgets/help_popup.cpp
     "Exit": ~
     # app/map_downloader.cpp
@@ -179,12 +177,21 @@ en:
     "%d countries and states. Type to search.":
       one: "%d country or state. Type to search."
       other: "%d countries and states. Type to search."
+    "%d file saved":
+      one: "%d file saved"
+      other: "%d files saved"
+    "%d map pieces, from %s":
+      one: "%d map piece, from %s"
+      other: "%d map pieces, from %s"
     "%d sat":
       one: "%d sat"
       other: "%d sat"
     "%d tiles, about %s":
       one: "%d tile, about %s"
       other: "%d tiles, about %s"
+    "Cancelled; %d finished piece kept.":
+      one: "Cancelled; %d finished piece kept."
+      other: "Cancelled; %d finished pieces kept."
     "Reading the build's directories: %s, %d tiles":
       one: "Reading the build's directories: %s, %d tile"
       other: "Reading the build's directories: %s, %d tiles"

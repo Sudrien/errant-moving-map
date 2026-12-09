@@ -24,6 +24,7 @@ m5tab5/test/motiontest
 m5tab5/test/trusttest
 m5tab5/test/wifiloctest
 m5tab5/test/mapsettest
+m5tab5/test/mapgridtest
 m5tab5/test/batttexttest
 m5tab5/test/i18ntest
 web/regions/

@@ -31,8 +31,6 @@ zh-CN:
     "Back to map": "返回地图"
     # app/map_downloader.cpp
     "Cancelled.": "已取消。"
-    # app/map_downloader.cpp
-    "Cancelled; nothing was kept.": "已取消；未保留任何文件。"
     # view/widgets/help_popup.cpp
     "Choose": "选择"
     # view/widgets/help_popup.cpp
@@ -50,7 +48,7 @@ zh-CN:
     # app/map_downloader.cpp
     "ESC cancels.": "ESC 取消。"
     # app/map_downloader.cpp
-    "ESC cancels; nothing part-written is kept.": "ESC 取消；不保留未完成的文件。"
+    "ESC cancels; finished pieces are kept.": "ESC 取消；已完成的块会保留。"
     # view/widgets/help_popup.cpp
     "Exit": "退出"
     # app/map_downloader.cpp
@@ -178,10 +176,16 @@ zh-CN:
   plural:
     "%d countries and states. Type to search.":
       other: "%d 个国家和省/州。输入以搜索。"
+    "%d file saved":
+      other: "已保存 %d 个文件"
+    "%d map pieces, from %s":
+      other: "%d 个地图块，从 %s 起"
     "%d sat":
       other: "%d 星"
     "%d tiles, about %s":
       other: "%d 个瓦片，约 %s"
+    "Cancelled; %d finished piece kept.":
+      other: "已取消；保留 %d 个完成的块。"
     "Reading the build's directories: %s, %d tiles":
       other: "正在读取目录：%s，%d 个瓦片"
     "WAITING FOR FIX  %d sats":

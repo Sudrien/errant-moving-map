@@ -196,7 +196,8 @@ void MapDownloader::choose() {
         std::error_code ec;
         std::filesystem::create_directories(out_dir_, ec);
         const auto space = std::filesystem::space(out_dir_, ec);
-        info_ = {job.name, info.file_name,
+        info_ = {job.name, tr::format(_p("%d map pieces, from %s", info.pieces), static_cast<int>(info.pieces),
+                                      info.file_name.c_str()),
                  tr::format(_p("%d tiles, about %s", info.tiles), static_cast<int>(info.tiles),
                             errant::fetch::fmt_bytes(info.bytes).c_str())};
         if (!ec && space.available < info.bytes) {
@@ -213,35 +214,43 @@ void MapDownloader::start_download() {
         state_ = State::Fetching;
         progress_ = 0;
         info_ = {plan_.file_name, _("Downloading...")};
-        status_ = _("ESC cancels; nothing part-written is kept.");
+        status_ = _("ESC cancels; finished pieces are kept.");
     }
     run([this] {
         net::CurlHttp http(&cancel_);
-        std::string path, err;
-        bool skipped = false;
-        const bool ok = fetch_->download(out_dir_,
-                                         [this](uint64_t done, uint64_t total) {
-                                             std::lock_guard<std::mutex> g(lock_);
-                                             progress_ = total ? static_cast<int>(done * 1000 / total) : 0;
-                                             info_ = {plan_.file_name, tr::format(_("%s of %s"),
-                                                                                  errant::fetch::fmt_bytes(done).c_str(),
-                                                                                  errant::fetch::fmt_bytes(total).c_str())};
-                                             return !cancel_.load();
-                                         },
-                                         path, skipped, err);
+        std::string err;
+        size_t skipped = 0, landed = 0;
+        const bool ok = fetch_->download(
+            out_dir_,
+            [this](uint64_t done, uint64_t total) {
+                std::lock_guard<std::mutex> g(lock_);
+                progress_ = total ? static_cast<int>(done * 1000 / total) : 0;
+                info_ = {plan_.file_name, tr::format(_("%s of %s"), errant::fetch::fmt_bytes(done).c_str(),
+                                                     errant::fetch::fmt_bytes(total).c_str())};
+                return !cancel_.load();
+            },
+            [this, &landed](const std::string& path) {
+                /* each piece on the map as it lands */
+                std::lock_guard<std::mutex> g(lock_);
+                landed_paths_.push_back(path);
+                plan_.file_name = std::filesystem::path(path).filename().string();
+                ++landed;
+            },
+            skipped, err);
         std::lock_guard<std::mutex> g(lock_);
         progress_ = -1;
         fetch_.reset();
         if (!ok) {
             state_ = cancel_ ? State::Browse : State::Error;
             info_ = cancel_ ? std::vector<std::string>{} : std::vector<std::string>{plan_.file_name, _("Download failed:")};
-            status_ = cancel_ ? std::string(_("Cancelled; nothing was kept.")) : err;
+            status_ = cancel_ ? tr::format(_p("Cancelled; %d finished piece kept.", landed), static_cast<int>(landed))
+                              : err;
             return;
         }
         state_ = State::Done;
-        saved_path_ = path;
-        landed_ = true;
-        info_ = {plan_.file_name, skipped ? _("It was already there; nothing was downloaded.") : _("Saved, and on the map now.")};
+        info_ = {tr::format(_p("%d file saved", landed), static_cast<int>(landed)),
+                 skipped == landed ? _("It was already there; nothing was downloaded.")
+                                   : _("Saved, and on the map now.")};
         status_ = _("Any key: back to the list; then ESC for the map.");
     });
 }
@@ -327,8 +336,7 @@ void MapDownloader::refresh() {
 void MapDownloader::publish() {
     std::string rows, status;
     int selected = -1, progress;
-    bool landed;
-    std::string landed_path;
+    std::vector<std::string> landed;
     double lat, lon;
     {
         std::lock_guard<std::mutex> g(lock_);
@@ -353,13 +361,12 @@ void MapDownloader::publish() {
         }
         status = status_;
         progress = progress_;
-        landed = landed_;
-        landed_ = false;
-        landed_path = saved_path_;
+        landed.swap(landed_paths_);
         lat = centre_lat_;
         lon = centre_lon_;
     }
-    if (landed) map_.add_archive(landed_path, lat, lon);
+    for (size_t i = 0; i < landed.size(); ++i)
+        map_.add_archive(landed[i], lat, lon);
     view_model_.set_download(query_.c_str(), rows.c_str(), selected, status.c_str(), progress);
 }
 

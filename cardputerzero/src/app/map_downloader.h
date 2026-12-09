@@ -84,9 +84,8 @@ private:
     bool index_ready_{false};
     errant::fetch::RegionIndex index_;
     errant::fetch::PlanInfo plan_;
-    std::string saved_path_;
+    std::vector<std::string> landed_paths_;  /* finished files to open on the map */
     double centre_lat_{0}, centre_lon_{0};
-    bool landed_{false};                /* a finished file to open on the map */
 
     std::thread worker_;
     std::atomic<bool> cancel_{false};

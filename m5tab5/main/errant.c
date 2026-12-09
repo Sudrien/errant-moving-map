@@ -327,7 +327,57 @@ static const maptile_alloc_t MEM = { mem_big, mem_fast, heap_caps_free };
 
 /* ---- archives ---- */
 
-/* Every *.pmtiles in one volume's root. */
+/* mapgrid.h's io: a piece opened by name, on the volume it was found on. */
+static void *grid_open(void *ctx, uint8_t vol, const char *path)
+{
+    (void)ctx;
+    const int drv = storage_ff_drive((storage_id_t)vol);
+    return drv < 0 ? NULL : ffread_open(drv, path);
+}
+
+/* The pieces in <root>8/<x>/ (mapgrid.h: a folder per column). */
+static void scan_grid(storage_id_t id, const char *root)
+{
+    mapgrid_t *g = grid();
+    if (!g) return;
+    char dir[24];
+    snprintf(dir, sizeof(dir), "%s%d", root, MAPGRID_Z);
+    FF_DIR d, c;
+    FILINFO fi, ci;
+    if (f_opendir(&d, dir) != FR_OK) return;
+    while (f_readdir(&d, &fi) == FR_OK && fi.fname[0]) {
+        if (!(fi.fattrib & AM_DIR)) continue;
+        char col[40];
+        snprintf(col, sizeof(col), "%s/%.8s", dir, fi.fname);
+        if (f_opendir(&c, col) != FR_OK) continue;
+        while (f_readdir(&c, &ci) == FR_OK && ci.fname[0])
+            if (!(ci.fattrib & AM_DIR)) mapgrid_add_name(g, (uint8_t)id, ci.fname);
+        f_closedir(&c);
+    }
+    f_closedir(&d);
+}
+
+static void grid_close(void *ctx, void *file)
+{
+    (void)ctx;
+    ffread_close(file);
+}
+
+/* The grid's table, in PSRAM: some tens of KB (0075). */
+static mapgrid_t *grid(void)
+{
+    if (!s_set.grid) {
+        mapgrid_t *g = heap_caps_calloc(1, sizeof(*g), MALLOC_CAP_SPIRAM);
+        if (!g) return NULL;
+        const mapgrid_io_t io = { grid_open, grid_close, ffread_read, MEM, NULL };
+        mapgrid_init(g, &io);
+        s_set.grid = g;
+    }
+    return s_set.grid;
+}
+
+/* A volume's grid pieces by name, in their folders, and every *.pmtiles
+ * in its root opened (a piece in the root too, as any archive). */
 static void scan_volume(storage_id_t id)
 {
     const int drv = storage_ff_drive(id);
@@ -336,11 +386,16 @@ static void scan_volume(storage_id_t id)
     snprintf(root, sizeof(root), "%d:/", drv);
     FF_DIR d;
     FILINFO fi;
+    scan_grid(id, root);
     if (f_opendir(&d, root) != FR_OK) return;
-    while (s_set.n < MAPSET_MAX && f_readdir(&d, &fi) == FR_OK && fi.fname[0]) {
+    while (f_readdir(&d, &fi) == FR_OK && fi.fname[0]) {
         if (fi.fattrib & AM_DIR) continue;
         const size_t n = strlen(fi.fname);
         if (n < 9 || strcasecmp(fi.fname + n - 8, ".pmtiles") != 0) continue;
+        if (s_set.n >= MAPSET_MAX) {
+            ESP_LOGW(TAG, "%s: left out, %d archives already open", fi.fname, MAPSET_MAX);
+            continue;
+        }
         const int i = s_set.n;
         s_file[i] = ffread_open(drv, fi.fname);
         if (!s_file[i]) { ESP_LOGW(TAG, "%s: will not open", fi.fname); continue; }
@@ -2906,13 +2961,14 @@ void app_main(void)
     /* Archives: the card is mounted by storage_init(); a USB drive takes
      * a few seconds to enumerate, so it is looked for a few times. None
      * is no longer the end: the network may have the tiles. */
-    for (int tries = 0; tries < 4 && s_set.n == 0; tries++) {
+    for (int tries = 0; tries < 4 && mapset_count(&s_set) == 0; tries++) {
         if (tries) vTaskDelay(pdMS_TO_TICKS(2000));
         scan_volume(STORAGE_SD);
         scan_volume(STORAGE_USB);
     }
-    ESP_LOGI(TAG, "%d archive%s", s_set.n, s_set.n == 1 ? "" : "s");
-    if (s_set.n == 0)
+    ESP_LOGI(TAG, "%d archive%s, %d grid piece%s", s_set.n, s_set.n == 1 ? "" : "s",
+             s_set.grid ? s_set.grid->n : 0, s_set.grid && s_set.grid->n == 1 ? "" : "s");
+    if (mapset_count(&s_set) == 0)
         draw_message(_("No maps on the card"),
                      _("Tiles will come from the network once there is one, and a fix."));
 

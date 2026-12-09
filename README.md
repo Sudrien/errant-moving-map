@@ -250,6 +250,15 @@ world file only fills in where they have nothing. An older cut of the
 same area is never asked for anything the newer one has: delete it to
 free a slot.
 
+**Grid pieces** (0075): the CardputerZero downloads maps as one file per
+zoom-8 tile, holding zooms 12 and 14, in a folder per column:
+`8/41/8-41-89_12-14_20261203.pmtiles` (z-x-y, the zooms inside, the
+data's date). The Tab5 finds them by name -- `8/` on the card or USB
+drive, every column folder in it -- with no limit of 16, opens the few
+on screen, and asks them before the other files; of two dates for one
+piece, the newer. Copied in their folders, they work as they are. The
+maps page and `plan_extracts.py` still cut banded files, as above.
+
 **Over the USB-C cable**, with the map running: its own `.bin` (not
 the ELF in Avoidant) answers on the USB-C port with feckless-libs'
 console, so the maps page itself ("Send to the Tab5", in browsers with

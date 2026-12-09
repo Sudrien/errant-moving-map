@@ -133,19 +133,22 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "\n%s\n", err.c_str());
         return 1;
     }
-    std::fprintf(stderr, "\n%s: %zu tiles, about %s\n", info.file_name.c_str(), info.tiles,
-                 errant::fetch::fmt_bytes(info.bytes).c_str());
-    std::string path;
-    bool skipped = false;
+    std::fprintf(stderr, "\n%zu pieces from %s: %zu tiles, about %s\n", info.pieces, info.file_name.c_str(),
+                 info.tiles, errant::fetch::fmt_bytes(info.bytes).c_str());
+    size_t skipped = 0, saved = 0;
     auto bytes = [](uint64_t done, uint64_t total) {
         std::fprintf(stderr, "\r  %s of %s   ", errant::fetch::fmt_bytes(done).c_str(),
                      errant::fetch::fmt_bytes(total).c_str());
         return !g_cancel.load();
     };
-    if (!fetch.download(out, bytes, path, skipped, err)) {
+    auto landed = [&saved](const std::string& path) {
+        std::fprintf(stderr, "\n%s\n", path.c_str());
+        ++saved;
+    };
+    if (!fetch.download(out, bytes, landed, skipped, err)) {
         std::fprintf(stderr, "\n%s\n", err.c_str());
         return 1;
     }
-    std::fprintf(stderr, "\n%s %s\n", path.c_str(), skipped ? "was already there; nothing downloaded" : "saved");
+    std::fprintf(stderr, "%zu files, %zu of them already there\n", saved, skipped);
     return 0;
 }

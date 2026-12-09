@@ -71,6 +71,15 @@ tile_state_t mapset_render(mapset_t *s, maprender_t *r, tile_id_t id,
     const uint32_t dx = (uint32_t)id.x >> split;
     const uint32_t dy = (uint32_t)id.y >> split;
     int asked = 0, failed = 0;
+    /* The grid's piece first (0075); the archives after, for what it
+     * lacks. */
+    maparchive_t *g = s->grid ? mapgrid_archive(s->grid, dz, dx, dy) : NULL;
+    if (g) {
+        asked++;
+        const tile_state_t t = maprender_tile(r, g, id, px, split);
+        if (t == TILE_READY) return t;
+        if (t == TILE_ERROR) failed++;
+    }
     for (int i = 0; i < s->n; i++) {
         if (!mapset_covers(s->arc[i], dz, dx, dy)) continue;
         asked++;
@@ -89,6 +98,13 @@ tile_state_t mapset_fetch(mapset_t *s, maprender_t *r, tile_id_t id,
     const uint32_t dx = (uint32_t)id.x >> split;
     const uint32_t dy = (uint32_t)id.y >> split;
     int asked = 0, failed = 0;
+    maparchive_t *g = s->grid ? mapgrid_archive(s->grid, dz, dx, dy) : NULL;
+    if (g) {
+        asked++;
+        const tile_state_t t = maprender_fetch(r, g, id, split, len);
+        if (t == TILE_READY) return t;
+        if (t == TILE_ERROR) failed++;
+    }
     for (int i = 0; i < s->n; i++) {
         if (!mapset_covers(s->arc[i], dz, dx, dy)) continue;
         asked++;
@@ -99,8 +115,14 @@ tile_state_t mapset_fetch(mapset_t *s, maprender_t *r, tile_id_t id,
     return (asked && failed == asked) ? TILE_ERROR : TILE_NODATA;
 }
 
+int mapset_count(const mapset_t *s)
+{
+    return s->n + (s->grid ? s->grid->n : 0);
+}
+
 bool mapset_covers_any(const mapset_t *s, uint8_t z, uint32_t x, uint32_t y)
 {
+    if (s->grid && mapgrid_covers(s->grid, z, x, y)) return true;
     for (int i = 0; i < s->n; i++)
         if (mapset_covers(s->arc[i], z, x, y)) return true;
     return false;
@@ -108,6 +130,12 @@ bool mapset_covers_any(const mapset_t *s, uint8_t z, uint32_t x, uint32_t y)
 
 bool mapset_centre(const mapset_t *s, double *lat, double *lon)
 {
+    if (s->n == 0 && s->grid && s->grid->n) {
+        /* Only pieces: the middle of the first one. */
+        const uint16_t k = s->grid->cell[0].key;
+        merc_to_ll((merc_pt_t){ (k >> 8) + 0.5, (k & 0xff) + 0.5, MAPGRID_Z }, lat, lon);
+        return true;
+    }
     if (s->n == 0) return false;
     const pmt_header_t *h = &s->arc[0]->pmt.hdr;
     *lat = h->center_lat_e7 / 1e7;
