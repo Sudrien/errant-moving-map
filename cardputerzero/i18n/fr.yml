@@ -7,8 +7,6 @@
 
 fr:
   singular:
-    # app/map_downloader.cpp
-    "%.0f km around %.4f, %.4f": "%.0f km autour de %.4f, %.4f"
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": "%s %d visibles, SNR %d-%d"
     # app/map_downloader.cpp
@@ -24,9 +22,11 @@ fr:
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": "Une touche : retour à la liste ; puis ESC pour la carte."
     # app/map_downloader.cpp
+    "Around %.4f, %.4f": "Autour de %.4f, %.4f"
+    # app/map_downloader.cpp
     "Around here, or type to search once the list loads.": "Autour d'ici, ou tapez pour chercher une fois la liste chargée."
     # app/map_downloader.cpp
-    "Around here: %.0f km square (7)": "Autour d'ici : carré de %.0f km (7)"
+    "Around here: the 4 nearest pieces": "Autour d'ici : les 4 morceaux les plus proches"
     # view/widgets/help_popup.cpp
     "Back to map": "Retour à la carte"
     # app/map_downloader.cpp
@@ -131,8 +131,6 @@ fr:
     "Screenshot failed: %s": "Échec de la capture : %s"
     # view/widgets/help_popup.cpp
     "Scroll": "Défiler"
-    # view/widgets/help_popup.cpp
-    "Size, around here": "Taille, autour d'ici"
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": "Vitesse  %.1f km/h  cap %.0f"
     # view/widgets/help_popup.cpp
@@ -165,8 +163,6 @@ fr:
     "none": "aucune"
     # platform/gnss_receiver.cpp
     "not managed": "non gérée"
-    # view/widgets/navbar.cpp
-    "size": "taille"
     # platform/gnss_receiver.cpp
     "switched on": "allumée"
     # view/widgets/navbar.cpp

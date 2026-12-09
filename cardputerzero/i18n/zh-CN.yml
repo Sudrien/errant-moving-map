@@ -7,8 +7,6 @@
 
 zh-CN:
   singular:
-    # app/map_downloader.cpp
-    "%.0f km around %.4f, %.4f": "%.0f 公里范围，中心 %.4f, %.4f"
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": "%s 可见 %d，信噪比 %d-%d"
     # app/map_downloader.cpp
@@ -24,9 +22,11 @@ zh-CN:
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": "任意键：返回列表；再按 ESC 回到地图。"
     # app/map_downloader.cpp
+    "Around %.4f, %.4f": "%.4f, %.4f 附近"
+    # app/map_downloader.cpp
     "Around here, or type to search once the list loads.": "附近区域，或在列表加载后输入搜索。"
     # app/map_downloader.cpp
-    "Around here: %.0f km square (7)": "附近：%.0f 公里见方 (7)"
+    "Around here: the 4 nearest pieces": "附近：最近的 4 个地图块"
     # view/widgets/help_popup.cpp
     "Back to map": "返回地图"
     # app/map_downloader.cpp
@@ -131,8 +131,6 @@ zh-CN:
     "Screenshot failed: %s": "截图失败：%s"
     # view/widgets/help_popup.cpp
     "Scroll": "滚动"
-    # view/widgets/help_popup.cpp
-    "Size, around here": "大小（附近）"
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": "速度  %.1f km/h  航向 %.0f"
     # view/widgets/help_popup.cpp
@@ -165,8 +163,6 @@ zh-CN:
     "none": "无"
     # platform/gnss_receiver.cpp
     "not managed": "不由本程序控制"
-    # view/widgets/navbar.cpp
-    "size": "大小"
     # platform/gnss_receiver.cpp
     "switched on": "已打开"
     # view/widgets/navbar.cpp

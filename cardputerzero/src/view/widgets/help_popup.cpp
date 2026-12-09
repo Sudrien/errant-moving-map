@@ -38,10 +38,9 @@ constexpr std::array<HelpRow, 4> kInfoRows = {{
     {N_("ARROWS ; , . /  L"), N_("Pan, labels (map)")},
 }};
 
-constexpr std::array<HelpRow, 5> kDownloadRows = {{
+constexpr std::array<HelpRow, 4> kDownloadRows = {{
     {N_("TYPE"), N_("Find a country or state")},
     {"5 / 6", N_("Choose")},
-    {"7", N_("Size, around here")},
     {"8", N_("Plan, then download")},
     {"ESC / 4", N_("Clear / cancel / back")},
 }};

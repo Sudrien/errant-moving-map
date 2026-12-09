@@ -7,8 +7,6 @@
 
 en:
   singular:
-    # app/map_downloader.cpp
-    "%.0f km around %.4f, %.4f": ~
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": ~
     # app/map_downloader.cpp
@@ -24,9 +22,11 @@ en:
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": ~
     # app/map_downloader.cpp
+    "Around %.4f, %.4f": ~
+    # app/map_downloader.cpp
     "Around here, or type to search once the list loads.": ~
     # app/map_downloader.cpp
-    "Around here: %.0f km square (7)": ~
+    "Around here: the 4 nearest pieces": ~
     # view/widgets/help_popup.cpp
     "Back to map": ~
     # app/map_downloader.cpp
@@ -131,8 +131,6 @@ en:
     "Screenshot failed: %s": ~
     # view/widgets/help_popup.cpp
     "Scroll": ~
-    # view/widgets/help_popup.cpp
-    "Size, around here": ~
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": ~
     # view/widgets/help_popup.cpp
@@ -165,8 +163,6 @@ en:
     "none": ~
     # platform/gnss_receiver.cpp
     "not managed": ~
-    # view/widgets/navbar.cpp
-    "size": ~
     # platform/gnss_receiver.cpp
     "switched on": ~
     # view/widgets/navbar.cpp

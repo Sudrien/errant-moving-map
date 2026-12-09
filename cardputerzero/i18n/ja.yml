@@ -7,8 +7,6 @@
 
 ja:
   singular:
-    # app/map_downloader.cpp
-    "%.0f km around %.4f, %.4f": "%.0f km 四方、中心 %.4f, %.4f"
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": "%s 見える %d、SNR %d-%d"
     # app/map_downloader.cpp
@@ -24,9 +22,11 @@ ja:
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": "任意のキーで一覧へ。ESC で地図へ。"
     # app/map_downloader.cpp
+    "Around %.4f, %.4f": "%.4f, %.4f 周辺"
+    # app/map_downloader.cpp
     "Around here, or type to search once the list loads.": "この周辺、または一覧の読み込み後に入力して検索。"
     # app/map_downloader.cpp
-    "Around here: %.0f km square (7)": "周辺：%.0f km 四方 (7)"
+    "Around here: the 4 nearest pieces": "周辺：最寄りの 4 ピース"
     # view/widgets/help_popup.cpp
     "Back to map": "地図へ戻る"
     # app/map_downloader.cpp
@@ -131,8 +131,6 @@ ja:
     "Screenshot failed: %s": "スクリーンショット失敗：%s"
     # view/widgets/help_popup.cpp
     "Scroll": "スクロール"
-    # view/widgets/help_popup.cpp
-    "Size, around here": "大きさ（この周辺）"
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": "速度  %.1f km/h  進路 %.0f"
     # view/widgets/help_popup.cpp
@@ -165,8 +163,6 @@ ja:
     "none": "なし"
     # platform/gnss_receiver.cpp
     "not managed": "管理外"
-    # view/widgets/navbar.cpp
-    "size": "サイズ"
     # platform/gnss_receiver.cpp
     "switched on": "オンにした"
     # view/widgets/navbar.cpp

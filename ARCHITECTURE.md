@@ -2392,6 +2392,27 @@ names file `<stem>_6_<date>.pmtiles` at the top.
   build, checks every tile's place and a sample byte for byte through
   fetch_worldtile.py, and a second run keeps every file.
 
+### 0077 -- around here is the four nearest pieces
+
+Three ways to ask for maps now: the world (plan_extracts.py with no
+region), a named region (its pieces), and around a place. That last was
+a square 10 to 100 km across, which became whatever pieces it touched:
+often one, with the place near its edge or corner, so the screen showed
+the end of the map right after the download.
+
+Now it is the 2 x 2 zoom-8 tiles whose middle is nearest: the corner
+nearest the place, floor(x - 0.5) and floor(y - 0.5) at zoom 8, and the
+tiles round it -- so the place is at least a quarter tile (some 27 km)
+from every edge. x wraps at the antimeridian; y is held off the poles.
+The same in all three: map_fetch.cpp around_cells(), the page's
+aroundCells() ("Where I am" asks the browser's geolocation, or type a
+place), plan_extracts.py --around. A Job carries the cells; its outline
+is their box, for the names file.
+
+The CardputerZero's key 7 (the square's size) and its word are gone;
+the download page's row says "the 4 nearest pieces". errant_map_fetch
+--around takes LAT,LON.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

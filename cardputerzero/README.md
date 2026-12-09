@@ -25,8 +25,8 @@ lastfix, sun and the NMEA parser.
 - Every `.pmtiles` in `~/maps` (or wherever `maps=` says) opened, newest
   first by the date in its name, as on the Tab5; grid pieces in
   `~/maps/8/<x>/` found by name (below).
-- Maps downloaded on the device itself (8 on the receiver page): a country or state, or a
-  square around you, cut from a Protomaps build the way the maps page
+- Maps downloaded on the device itself (8 on the receiver page): a country or state, or the
+  four map pieces round you, cut from a Protomaps build the way the maps page
   cuts them, and on the map as soon as they land. No browser needed.
 - The position from the Cap LoRa-1262's ATGM336H (AT6668), NMEA at
   115200 on `/dev/ttyS0`, the Cap powered through the board's external
@@ -73,7 +73,6 @@ names. On the map 4 has none.
 | --- | --- | --- |
 | ESC / 4 | Back to the map | Clear, cancel, back |
 | 5 / 6 | Scroll | Choose |
-| 7 | | Size of the square round here |
 | 8 | Maps | Plan, then download |
 | HELP | The keys, on screen |
 | PrtSc | Screenshot to `~/Pictures/Screenshots` |
@@ -81,9 +80,9 @@ names. On the map 4 has none.
 ## Getting maps
 
 Press **8** on the map, then **8** on the receiver page. The page offers
-a square around where you are (the fix, or the middle of the map) -- 7
-goes round 10, 25, 50 and 100 km --
-and, as you type, the countries and states that match: the maps page's
+**around here** -- the four pieces nearest where you are (the fix, or
+the middle of the map), the 2 x 2 block whose middle is closest, so you
+are never at an edge or corner of it -- and, as you type, the countries and states that match: the maps page's
 own list, from Natural Earth. `georgia, us` narrows to a country; codes
 work too (`US-OR`). 5 and 6 choose, 8 reads the build's
 directories and says how big the download will be, 8 again downloads
@@ -103,8 +102,8 @@ Each piece is in its column's folder, `8/<x>/`, because FAT32 holds
 some 16,000 names this long in one folder and the world is 65,536
 pieces. A newer date of the same piece wins. Region and country names
 (zoom 6) come in one small file named for the area,
-`us-mi_6_20261203.pmtiles`. A square around you is the pieces it
-touches, so even 10 km is one piece or a few: Michigan is about 56.
+`us-mi_6_20261203.pmtiles`. Around here is four pieces, some 220 km
+square; Michigan is about 56.
 
 What it does is web/index.html's extract, ported line for line
 (`src/map/pmtiles_extract.cpp`, checked against the page's own tests and
@@ -116,7 +115,7 @@ can be searched offline afterwards.
 
 It needs a network: Wi-Fi or Ethernet, as Raspberry Pi OS has it set up
 (`nmtui`). A state at z6-14 is hundreds of MB to a few GB and an hour or
-more on Wi-Fi; a 25 km square is tens of MB. The page holds up to four
+more on Wi-Fi; around here is tens to a few hundred MB, more in a city. The page holds up to four
 million tiles -- a large state -- and says so past that; a whole
 country is still `m5tab5/tools/plan_extracts.py` on a PC.
 
@@ -125,7 +124,7 @@ The same from a shell, on the device over ssh or on a PC:
 ```shell
 errant_map_fetch --list oregon
 errant_map_fetch --region us-or            # the first match
-errant_map_fetch --around 45.52,-122.68,25 # lat,lon,km
+errant_map_fetch --around 45.52,-122.68    # the four pieces nearest
 ```
 
 `--out`, `--source`, `--regions` and `--mainland` (a country's main part

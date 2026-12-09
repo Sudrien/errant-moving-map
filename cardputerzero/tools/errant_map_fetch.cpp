@@ -5,7 +5,7 @@
  *
  *   errant_map_fetch --list QUERY
  *   errant_map_fetch --region QUERY        the first match, as --list shows
- *   errant_map_fetch --around LAT,LON[,KM]   a square, KM across (25)
+ *   errant_map_fetch --around LAT,LON        the four nearest pieces
  *
  *   --out DIR       where the .pmtiles goes (~/maps)
  *   --source URL    the Protomaps build (the Source Cooperative mirror)
@@ -40,7 +40,7 @@ std::string home_path(const char* rest) {
 
 int usage() {
     std::fprintf(stderr,
-                 "usage: errant_map_fetch (--list QUERY | --region QUERY | --around LAT,LON[,KM])\n"
+                 "usage: errant_map_fetch (--list QUERY | --region QUERY | --around LAT,LON)\n"
                  "                        [--out DIR] [--source URL] [--regions URL] [--cache DIR] [--mainland]\n");
     return 2;
 }
@@ -110,14 +110,15 @@ int main(int argc, char** argv) {
         job.stem = errant::extract::slug(r->code.empty() ? r->name : r->code);
         if (keep_mainland && job.polys.size() > 1) job.polys = errant::extract::mainland(job.polys);
     } else {
-        double lat, lon, km = 25;
-        const int n = std::sscanf(around_arg.c_str(), "%lf,%lf,%lf", &lat, &lon, &km);
-        if (n < 2 || km <= 0 || km > 500 || lat < -85 || lat > 85 || lon < -180 || lon > 180) return usage();
-        job.polys = errant::fetch::around(lat, lon, km);
+        double lat, lon;
+        const int n = std::sscanf(around_arg.c_str(), "%lf,%lf", &lat, &lon);
+        if (n < 2 || lat < -85 || lat > 85 || lon < -180 || lon > 180) return usage();
+        job.cells = errant::fetch::around_cells(lat, lon);
+        job.polys = errant::fetch::cells_box(job.cells);
         char name[96];
-        std::snprintf(name, sizeof(name), "%.0f km around %.4f, %.4f", km, lat, lon);
+        std::snprintf(name, sizeof(name), "Around %.4f, %.4f", lat, lon);
         job.name = name;
-        std::snprintf(name, sizeof(name), "around_%.3f_%.3f_%.0fkm", lat, lon, km);
+        std::snprintf(name, sizeof(name), "around_%.3f_%.3f", lat, lon);
         job.stem = errant::extract::slug(name);
     }
 

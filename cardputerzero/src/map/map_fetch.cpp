@@ -249,14 +249,33 @@ bool load_outline(Http& http, const std::string& base_url, const std::string& ca
     return false;
 }
 
-extract::Polygons around(double lat, double lon, double km) {
-    // src: the WGS84 lengths of a degree of latitude (110.574 km) and of
-    // longitude at the equator (111.320 km), the usual approximation.
-    const double dlat = km / 2 / 110.574;
-    const double c = std::cos(lat * 3.14159265358979323846 / 180);
-    const double dlon = km / 2 / (111.320 * std::max(c, 0.01));
-    return extract::box_polygon(std::max(-180.0, lon - dlon), std::max(-85.0, lat - dlat),
-                                std::min(180.0, lon + dlon), std::min(85.0, lat + dlat));
+extract::Polygons cells_box(const std::vector<uint32_t>& cells) {
+    const double n = 1 << kGridZoom;
+    double x0 = n, x1 = 0, y0 = n, y1 = 0;
+    for (const uint32_t c : cells) {
+        x0 = std::min<double>(x0, c >> 8);
+        x1 = std::max<double>(x1, (c >> 8) + 1);
+        y0 = std::min<double>(y0, c & 0xff);
+        y1 = std::max<double>(y1, (c & 0xff) + 1);
+    }
+    return extract::box_polygon(extract::x_to_lon(x0, n), extract::y_to_lat(y1, n), extract::x_to_lon(x1, n),
+                                extract::y_to_lat(y0, n));
+}
+
+std::vector<uint32_t> around_cells(double lat, double lon) {
+    const double n = 1 << kGridZoom;
+    // the cell corner nearest the position: the block of four round it
+    const int x0 = static_cast<int>(std::floor(extract::lon_to_x(lon, n) - 0.5));
+    int y0 = static_cast<int>(std::floor(extract::lat_to_y(lat, n) - 0.5));
+    y0 = std::max(0, std::min(static_cast<int>(n) - 2, y0));
+    std::vector<uint32_t> cells;
+    for (int dx = 0; dx < 2; ++dx)
+        for (int dy = 0; dy < 2; ++dy) {
+            const uint32_t x = static_cast<uint32_t>((x0 + dx + static_cast<int>(n)) % static_cast<int>(n));
+            cells.push_back(x << 8 | static_cast<uint32_t>(y0 + dy));
+        }
+    std::sort(cells.begin(), cells.end());
+    return cells;
 }
 
 std::vector<uint64_t> grid_ids(const extract::Polygons& p, std::string& err) {
@@ -268,6 +287,10 @@ std::vector<uint64_t> grid_ids(const extract::Polygons& p, std::string& err) {
                 cells.push_back(x << 8 | row.y >> (kMaxZoom - kGridZoom));
         }
     }
+    return grid_ids(std::move(cells), err);
+}
+
+std::vector<uint64_t> grid_ids(std::vector<uint32_t> cells, std::string& err) {
     std::sort(cells.begin(), cells.end());
     cells.erase(std::unique(cells.begin(), cells.end()), cells.end());
     const size_t per = (1u << 2 * (kOverviewZoom - kGridZoom)) + (1u << 2 * (kMaxZoom - kGridZoom));
@@ -304,7 +327,7 @@ bool Fetch::plan(Http& http, const std::string& source_url, const Job& job, Plan
         err = "the source stops at zoom " + std::to_string(arch_.h.max_zoom) + "; the map needs 14";
         return false;
     }
-    auto want = grid_ids(job.polys, err);
+    auto want = job.cells.empty() ? grid_ids(job.polys, err) : grid_ids(job.cells, err);
     if (want.empty()) {
         if (err.empty()) err = "the area covers no tiles";
         return false;

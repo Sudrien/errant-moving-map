@@ -160,11 +160,11 @@ void regions() {
     CHECK(ft::polygons_of(R"({"type":"Feature","geometry":{"type":"MultiPolygon","coordinates":[[[[0,0],[1,0],[1,1],[0,0]]],[[[5,5],[6,5],[6,6],[5,5]]]]}})", p, err) && p.size() == 2,
           "a Feature's MultiPolygon: %s", err.c_str());
     CHECK(!ft::polygons_of(R"({"type":"Point","coordinates":[0,0]})", p, err), "a point is no area");
-    const auto sq = ft::around(45.0, -122.0, 20);
+    const auto box = ft::cells_box({74u << 8 | 95, 75u << 8 | 96});
     double b[4];
-    ex::bounds_of(sq, b);
-    CHECK(std::fabs((b[3] - b[1]) * 110.574 - 20) < 0.01 && std::fabs((b[2] - b[0]) * 111.32 * std::cos(45 * M_PI / 180) - 20) < 0.01,
-          "around() is 20 km square");
+    ex::bounds_of(box, b);
+    CHECK(std::fabs(b[0] - ex::x_to_lon(74, 256)) < 1e-9 && std::fabs(b[2] - ex::x_to_lon(76, 256)) < 1e-9 &&
+              std::fabs(b[3] - ex::y_to_lat(95, 256)) < 1e-9, "cells_box: the cells' corners");
 }
 
 /* Files for URLs: the fixture as "the network". */
@@ -271,6 +271,16 @@ void extracting(const char* fixture, const std::string& workdir) {
     CHECK(ex::open_archive(cut_src, cut, err), "the piece opens: %s", err.c_str());
     CHECK(cut.h.min_zoom == 12 && cut.h.max_zoom == 14 && cut.meta.find("Test box") != std::string::npos,
           "the piece's header and metadata");
+
+    // around here: the 2 x 2 block whose middle is nearest. The fixture's
+    // tile is 14/4823/6160, in 8/75/96 at (0.36, 0.25) of it: the block
+    // is 74-75 by 95-96
+    {
+        const auto c = ft::around_cells(ex::y_to_lat(6160.5, n), ex::x_to_lon(4823.5, n));
+        CHECK(c.size() == 4 && c[0] == (74u << 8 | 95) && c[3] == (75u << 8 | 96), "around: 74-75 x 95-96");
+        const auto e = ft::around_cells(0, 179.99);
+        CHECK(e.size() == 4 && (e[0] >> 8) == 0 && (e[3] >> 8) == 255, "around, at the antimeridian: 255 and 0");
+    }
 
     // again: the same file, kept, nothing fetched
     ft::Fetch g;

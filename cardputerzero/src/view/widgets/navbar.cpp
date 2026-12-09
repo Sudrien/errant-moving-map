@@ -123,7 +123,7 @@ void NavBar::update_icon_buttons() {
         {_("back"), download_back_cb},
         {_("up"), download_up_cb},
         {_("down"), download_down_cb},
-        {_("size"), download_size_cb},
+        {"", nullptr},
         {_("go"), download_go_cb},
     }};
     const auto& keys = page == model::AppPage::Info       ? info_keys
@@ -135,7 +135,7 @@ void NavBar::update_icon_buttons() {
     static const lv_event_cb_t kAll[] = {toggle_theme_cb,   toggle_page_cb,   recentre_cb,       toggle_fullscreen_cb,
                                          request_quit_cb,   show_map_cb,      scroll_up_cb,      scroll_down_cb,
                                          show_download_cb,  download_back_cb, download_up_cb,    download_down_cb,
-                                         download_size_cb,  download_go_cb};
+                                         download_go_cb};
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         auto& button = icon_buttons_[i];
         if (!button || !button->root()) {
@@ -223,10 +223,6 @@ void NavBar::download_up_cb(lv_event_t* event) {
 
 void NavBar::download_down_cb(lv_event_t* event) {
     if (auto* vm = vm_of(event)) vm->download_key(viewmodel::DownloadKey::Down);
-}
-
-void NavBar::download_size_cb(lv_event_t* event) {
-    if (auto* vm = vm_of(event)) vm->download_key(viewmodel::DownloadKey::Size);
 }
 
 void NavBar::download_go_cb(lv_event_t* event) {

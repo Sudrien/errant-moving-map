@@ -21,16 +21,7 @@ namespace {
  * under the search line, in the device's font (view/screens/download_screen). */
 constexpr int kRows = 3;
 
-/* The square "around here", in km across, chosen with left and right.
- * src: chosen: a town (10), a city and its edges (25), a county (50), a
- * day's drive (100); 25 at z6-14 is some tens of MB. */
-constexpr double kSizesKm[] = {10, 25, 50, 100};
-constexpr size_t kSizeCount = sizeof(kSizesKm) / sizeof(kSizesKm[0]);
-
 constexpr uint32_t kTimerMs = 100;
-
-/* Key 7's intent, below LVGL's key codes' range for printable text. */
-constexpr uint32_t kKeySize = 0x7f000001;
 
 std::string expand_home(const std::string& path) {
     if (!path.empty() && path[0] == '~') {
@@ -128,11 +119,12 @@ void MapDownloader::choose() {
             status_ = _("No position yet, and no map to centre on: search for a region instead.");
             return;
         }
-        const double km = kSizesKm[size_ix_];
-        job.polys = errant::fetch::around(lat, lon, km);
+        /* the four pieces nearest, so here is in the middle of them */
+        job.cells = errant::fetch::around_cells(lat, lon);
+        job.polys = errant::fetch::cells_box(job.cells);
         char b[96];
-        job.name = tr::format(_("%.0f km around %.4f, %.4f"), km, lat, lon);
-        std::snprintf(b, sizeof(b), "around_%.3f_%.3f_%.0fkm", lat, lon, km);
+        job.name = tr::format(_("Around %.4f, %.4f"), lat, lon);
+        std::snprintf(b, sizeof(b), "around_%.3f_%.3f", lat, lon);
         job.stem = errant::extract::slug(b);
     } else if (selected_ - 1 < static_cast<int>(hits_.size())) {
         region = hits_[static_cast<size_t>(selected_ - 1)];
@@ -300,13 +292,6 @@ bool MapDownloader::handle_key(uint32_t key) {
         selected_ = selected_ > 0 ? selected_ - 1 : 0;
     } else if (key == LV_KEY_DOWN) {
         selected_ = selected_ + 1 < count ? selected_ + 1 : selected_;
-    } else if (selected_ == 0 && key == LV_KEY_LEFT) {
-        size_ix_ = size_ix_ > 0 ? size_ix_ - 1 : 0;
-    } else if (selected_ == 0 && key == LV_KEY_RIGHT) {
-        size_ix_ = size_ix_ + 1 < kSizeCount ? size_ix_ + 1 : size_ix_;
-    } else if (key == kKeySize) {
-        size_ix_ = (size_ix_ + 1) % kSizeCount;     /* 7: round the sizes, on the square's row */
-        selected_ = 0;
     } else if (key == LV_KEY_ENTER) {
         choose();
         refresh();
@@ -345,7 +330,7 @@ void MapDownloader::publish() {
             for (int i = top_; i < count && i < top_ + kRows; ++i) {
                 if (!rows.empty()) rows += '\n';
                 if (i == 0) {
-                    rows += tr::format(_("Around here: %.0f km square (7)"), kSizesKm[size_ix_]);
+                    rows += _("Around here: the 4 nearest pieces");
                 } else {
                     const auto* r = hits_[static_cast<size_t>(i - 1)];
                     rows += r->label() + (r->code.empty() ? "" : "  (" + r->code + ")");
@@ -391,7 +376,6 @@ void MapDownloader::key_cb(lv_observer_t* observer, lv_subject_t* subject) {
         case viewmodel::DownloadKey::Back: key = LV_KEY_ESC; break;
         case viewmodel::DownloadKey::Up: key = LV_KEY_UP; break;
         case viewmodel::DownloadKey::Down: key = LV_KEY_DOWN; break;
-        case viewmodel::DownloadKey::Size: key = kKeySize; break;
         case viewmodel::DownloadKey::Go: key = LV_KEY_ENTER; break;
         default: return;
     }

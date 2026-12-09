@@ -27,7 +27,7 @@ const HERE = __dirname;
 const html = fs.readFileSync(process.argv[2] || path.join(HERE, '..', '..', 'web', 'index.html'), 'utf8');
 const core = html.slice(html.indexOf('/* ---------- core */'), html.indexOf('/* ---------- ui */'));
 const X = new Function(`${core}; return { zxyToId, idToZxy, parseDir, serializeDir, buildDirs, parseHeader,
-  writeHeader, gzip, gunzip, decompress, cover, countCover, wantedIds, openArchive, collectTiles, gridIds, gridCells, planPieces, pieceName,
+  writeHeader, gzip, gunzip, decompress, cover, countCover, wantedIds, openArchive, collectTiles, gridIds, gridCells, planPieces, pieceName, aroundCells, cellsBox,
   writeArchive, dataDate, retryAfterMs, RETRY_MAX_MS, HttpSource, boxPolygon, mainland, boundsOf, polygonsOf, lonToX, latToY, xToLon, yToLat, HEADER_LEN };`)();
 
 let checks = 0, failures = 0;
@@ -285,6 +285,13 @@ async function splitting() {
   check(misplaced === 0, `${misplaced} tiles in the wrong file or missing from theirs`);
   for (const o of outs.slice(1)) check(o.arch.h.contents < o.arch.h.addressed, 'shared tiles stored once');
   check(X.pieceName(41, 89, '20261203') === '8-41-89_12-14_20261203.pmtiles', 'a piece\'s name');
+  // around a place: the fixture's tile 14/4823/6160 is at (0.36, 0.25) of
+  // 8/75/96, so the block is 74-75 by 95-96, as the CardputerZero's
+  const n14 = 16384, around = X.aroundCells(X.yToLat(6160.5, n14), X.xToLon(4823.5, n14));
+  check(around.join() === [74 << 8 | 95, 74 << 8 | 96, 75 << 8 | 95, 75 << 8 | 96].join(), 'around: 74-75 x 95-96');
+  const edge = X.aroundCells(0, 179.99);
+  check(edge.length === 4 && edge[0] >> 8 === 0 && edge[3] >> 8 === 255, 'around, at the antimeridian');
+  check(X.gridIds(X.cellsBox(around), false, around).length === 4 * 4352, 'four pieces\' ids, the cells given');
 }
 
 (async () => {

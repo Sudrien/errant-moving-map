@@ -27,7 +27,6 @@ enum class DownloadKey {
     Back = 1,       /* 4, as ESC: clear, cancel, or leave */
     Up = 2,         /* 5 */
     Down = 3,       /* 6 */
-    Size = 4,       /* 7: the next size of the square around here */
     Go = 5,         /* 8, as Enter: plan, then download */
 };
 

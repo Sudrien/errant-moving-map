@@ -116,6 +116,12 @@ progress { width: 100%; height: 10px; margin-top: 10px; }
           Mainland only (leave out overseas parts)</label>
       </div>
     </div>
+    <label for="here">Or around a place: the four pieces nearest it, so it sits in their middle</label>
+    <div class="row">
+      <input type="text" id="here" placeholder="latitude, longitude: 45.52, -122.68" spellcheck="false">
+      <button id="usehere" type="button">Use this place</button>
+      <button id="locate" type="button">Where I am</button>
+    </div>
     <details>
       <summary>Or your own area</summary>
       <label for="gj">A GeoJSON file (Polygon or MultiPolygon)</label>
@@ -519,8 +525,8 @@ function gridCells(polys) {
 
 // Every zoom-12 and zoom-14 tile id under those cells, and the names
 // zoom's cover of the area if withNames, sorted.
-function gridIds(polys, withNames) {
-  const cells = gridCells(polys), per = 4 ** (OVERVIEW_ZOOM - GRID_ZOOM) + 4 ** (MAP_ZOOM - GRID_ZOOM);
+function gridIds(polys, withNames, given) {
+  const cells = given || gridCells(polys), per = 4 ** (OVERVIEW_ZOOM - GRID_ZOOM) + 4 ** (MAP_ZOOM - GRID_ZOOM);
   if (cells.length * per > MAX_TILES)
     throw new Error(`${cells.length} pieces is more than this page can hold; choose a smaller area, or use plan_extracts.py`);
   const names = withNames ? wantedIds(polys, NAME_ZOOM, NAME_ZOOM) : new Float64Array(0);
@@ -536,6 +542,24 @@ function gridIds(polys, withNames) {
   ids.set(names, k);
   ids.sort();
   return ids;
+}
+
+// Around a place: the 2 x 2 zoom-8 tiles whose middle is nearest it, so
+// it is never near an edge of what was downloaded. As x << 8 | y.
+function aroundCells(lat, lon) {
+  const n = 2 ** GRID_ZOOM;
+  const x0 = Math.floor(lonToX(lon, n) - 0.5);
+  const y0 = Math.max(0, Math.min(n - 2, Math.floor(latToY(lat, n) - 0.5)));
+  const cells = [];
+  for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) cells.push(((x0 + dx + n) % n) << 8 | (y0 + dy));
+  return cells.sort((a, b) => a - b);
+}
+
+// Those cells' box, as an outline: for the names file and the drawing.
+function cellsBox(cells) {
+  const n = 2 ** GRID_ZOOM, xs = cells.map(c => c >> 8), ys = cells.map(c => c & 255);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1;
+  return boxPolygon(xToLon(x0, n), yToLat(y1, n), xToLon(x1, n), yToLat(y0, n));
 }
 
 // A piece's name, and its folder: 8/41/8-41-89_12-14_20261203.pmtiles.
@@ -1134,8 +1158,8 @@ async function pickRegion(e) {
     setRegion(e.n + (e.a ? ', ' + e.a : ''), e.c || e.k, polygonsOf(await r.json()));
   } catch (err) { setStatus('Could not load that outline: ' + err.message, 'bad'); }
 }
-function setRegion(name, code, polys, stem) {
-  ui.region = { name, code, polys, stem: stem || code || name };
+function setRegion(name, code, polys, stem, cells) {
+  ui.region = { name, code, polys, stem: stem || code || name, cells };
   if (!code) $('q').value = ''; ui.plan = null; $('out').hidden = true;
   $('chosen').hidden = false; $('chosenname').textContent = name + (code ? ' (' + code + ')' : '');
   drawRegion(); $('plan').disabled = false; setStatus('');
@@ -1170,6 +1194,26 @@ $('gj').addEventListener('change', async () => {
     setRegion(f.name.replace(/\.(geo)?json$/i, ''), '', polys);
   } catch (e) { setStatus(f.name + ': ' + e.message, 'bad'); }
 });
+function useHere(lat, lon) {
+  if (!(lat >= -85 && lat <= 85 && lon >= -180 && lon <= 180)) {
+    setStatus('A place is two numbers: latitude, longitude, in degrees.', 'bad'); return;
+  }
+  const cells = aroundCells(lat, lon);
+  setRegion(`Around ${lat.toFixed(4)}, ${lon.toFixed(4)}`, '', cellsBox(cells),
+    `around_${lat.toFixed(3)}_${lon.toFixed(3)}`, cells);
+}
+$('usehere').addEventListener('click', () => {
+  const v = $('here').value.split(/[\s,]+/).filter(Boolean).map(Number);
+  useHere(v[0], v[1]);
+});
+$('locate').addEventListener('click', () => {
+  if (!navigator.geolocation) { setStatus('This browser does not say where it is; type the place instead.', 'bad'); return; }
+  setStatus('Asking the browser where it is…');
+  navigator.geolocation.getCurrentPosition(p => {
+    $('here').value = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5);
+    useHere(p.coords.latitude, p.coords.longitude);
+  }, e => setStatus('No position: ' + e.message, 'bad'), { enableHighAccuracy: false, timeout: 20000 });
+});
 $('usebbox').addEventListener('click', () => {
   const v = $('bbox').value.split(/[\s,]+/).filter(Boolean).map(Number);
   if (v.length !== 4 || v.some(isNaN) || v[0] >= v[2] || v[1] >= v[3] || v[0] < -180 || v[2] > 180 || v[1] < -90 || v[3] > 90) {
@@ -1193,7 +1237,7 @@ $('plan').addEventListener('click', async () => {
     if (arch.h.maxZoom < MAP_ZOOM) throw new Error('the source stops at zoom ' + arch.h.maxZoom + '; the map needs 14');
     setStatus('Working out which pieces the area touches…');
     await new Promise(r => setTimeout(r, 0));
-    const polys = regionPolys(), want = gridIds(polys, arch.h.minZoom <= NAME_ZOOM);
+    const polys = regionPolys(), want = gridIds(polys, arch.h.minZoom <= NAME_ZOOM, ui.region.cells);
     setStatus(`Reading the build's directories for ${want.length.toLocaleString()} tiles…`);
     const t = await collectTiles(src, arch, want, (b, n) => setStatus(`Reading directories: ${fmtBytes(b)}, ${n.toLocaleString()} tiles found…`), signal);
     if (!t.ids.length) throw new Error('the build has no tiles there');

@@ -7,6 +7,7 @@ here from a Protomaps build read in byte ranges.
     plan_extracts.py --region "Oregon"            # what it would make
     plan_extracts.py --region US-OR --run         # make it
     plan_extracts.py --region my-area.geojson --run --out /media/card
+    plan_extracts.py --around 45.52,-122.68 --run # the 4 pieces nearest
     plan_extracts.py --run                        # the world, a column at a time
     plan_extracts.py --list "United States"
 
@@ -25,6 +26,10 @@ and so cannot leave 13 out. The build's header and root are read once,
 then only the leaf directories a wanted tile can be in, neighbours in
 one request, then the tiles, neighbours in one request. The world goes
 a column of pieces at a time, so memory stays some tens of MB.
+
+**--around LAT,LON** makes the 2 x 2 pieces whose middle is nearest the
+place, so it sits in the middle of them, never near an edge: what the
+CardputerZero and the maps page call around here.
 
 **Resume**: each file is written through <name>.part and renamed when
 whole; a file already there at exactly its size is kept and nothing
@@ -516,6 +521,17 @@ def grid_cells(polys, south=-MAX_LAT, north=MAX_LAT):
     return {x: sorted(ys) for x, ys in sorted(cells.items())}
 
 
+def around_cells(lat, lon):
+    """The 2 x 2 zoom-8 tiles whose middle is nearest lat, lon, {x: [y]}."""
+    n = 1 << GRID_ZOOM
+    x0 = int(math.floor(lon_to_x(lon, n) - 0.5))
+    y0 = max(0, min(n - 2, int(math.floor(lat_to_y(lat, n) - 0.5))))
+    cells = {}
+    for dx in (0, 1):
+        cells.setdefault((x0 + dx) % n, []).extend((y0, y0 + 1))
+    return dict(sorted(cells.items()))
+
+
 def piece_name(x, y, date):
     return "%d-%d-%d_%d-%d_%s.pmtiles" % (GRID_ZOOM, x, y, OVERVIEW_ZOOM,
                                           MAP_ZOOM, date)
@@ -728,6 +744,8 @@ def main(argv=None):
     ap.add_argument("--region", default=None,
                     help="ISO code (PT, US-OR), country or state name, or a "
                          "GeoJSON file. Default: the whole world")
+    ap.add_argument("--around", metavar="LAT,LON",
+                    help="the four pieces nearest a place, instead of a region")
     ap.add_argument("--mainland", action="store_true",
                     help="the largest part of the region and the islands "
                          "within %g degrees of it, not overseas parts"
@@ -749,8 +767,27 @@ def main(argv=None):
         list_states(a.list, a.ne_base)
         return 0
 
-    polys, label, stem = None, "world", "world"
-    if a.region:
+    polys, label, stem, cells = None, "world", "world", None
+    if a.around:
+        try:
+            lat, lon = (float(v) for v in a.around.split(","))
+        except ValueError:
+            raise SystemExit("--around takes LAT,LON")
+        if not (-85 <= lat <= 85 and -180 <= lon <= 180):
+            raise SystemExit("--around: %r is not a place" % a.around)
+        cells = around_cells(lat, lon)
+        n = 1 << GRID_ZOOM
+        xs = list(cells)
+        ys = cells[xs[0]]
+        # the names file's area: the cells' box (the west one first,
+        # even across the antimeridian)
+        w, e = x_to_lon(min(xs), n), x_to_lon(max(xs) + 1, n)
+        polys = [[[[w, y_to_lat(ys[1] + 1, n)], [e, y_to_lat(ys[1] + 1, n)],
+                   [e, y_to_lat(ys[0], n)], [w, y_to_lat(ys[0], n)],
+                   [w, y_to_lat(ys[1] + 1, n)]]]]
+        label = "Around %.4f, %.4f" % (lat, lon)
+        stem = slug("around_%.3f_%.3f" % (lat, lon))    # as the page's and the CardputerZero's
+    elif a.region:
         label, polys = find_region(a.region, a.ne_base)
         if a.mainland:
             kept = mainland(polys, MAINLAND_NEAR)
@@ -769,7 +806,8 @@ def main(argv=None):
         raise SystemExit("%s stops at zoom %d; the map needs %d"
                          % (a.src, index.max_zoom, MAP_ZOOM))
     date = data_date(index.meta, a.src)
-    cells = grid_cells(polys, a.south, a.north)
+    if cells is None:
+        cells = grid_cells(polys, a.south, a.north)
     count = sum(len(ys) for ys in cells.values())
     print("# %d pieces in %d column folders, dated %s" % (count, len(cells), date))
     extra = {"errant:extract": {

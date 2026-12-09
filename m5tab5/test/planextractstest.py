@@ -320,6 +320,22 @@ def plan(d):
             pe.main(args + ["--run"])
         check("0 written, %d already there" % len(made) in o.getvalue(),
               "again: every file kept, nothing written:\n" + o.getvalue()[-200:])
+        # around a place: the four pieces round it, and nothing else
+        out2 = os.path.join(tmp, "here")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            rc = pe.main(["--src", src, "--around", "44.0,-119.9", "--out", out2, "--run"])
+        got = sorted(os.path.relpath(os.path.join(r, f), out2) for r, _, fs in os.walk(out2) for f in fs)
+        cells = pe.around_cells(44.0, -119.9)
+        check(rc == 0 and sum(len(v) for v in cells.values()) == 4, "around: four cells %r" % cells)
+        check(len([g for g in got if g.startswith("8")]) <= 4 and
+              any(g.startswith("around-44-000-119-900_6_") for g in got),
+              "around: at most the four pieces, and a names file: %r" % got)
+        n = 1 << 8
+        fx, fy = pe.lon_to_x(-119.9, n), pe.lat_to_y(44.0, n)
+        xs = sorted(cells)
+        ys = cells[xs[0]]
+        check(xs[0] + 0.5 <= fx <= xs[1] + 0.5 and ys[0] + 0.5 <= fy <= ys[1] + 0.5,
+              "the place is within the middle of the block")
         short = os.path.join(tmp, "short.pmtiles")
         synthetic(short, zooms=(6, 12))
         msg = quiet_exit(pe.main, ["--src", short, "--region", "Oregon", "--ne-base", d])

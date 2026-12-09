@@ -252,9 +252,16 @@ USB drive by name -- no limit of 16, no header read -- opens the few on
 screen and asks them first. A piece lying in the card's top folder, as
 a browser's downloads come, is found too. Michigan is some 56 pieces.
 
+There are three ways to ask: the **whole world**
+(`plan_extracts.py` with no region), a **named country or state** (its
+pieces), or **around a place** -- the 2 x 2 pieces whose middle is
+nearest it, so the map just downloaded never has its edge or corner on
+screen.
+
 **The easy way:** the maps page,
 [sudrien.github.io/errant-moving-map](https://sudrien.github.io/errant-moving-map/)
-(`web/index.html`). Pick a country or state, and it cuts the pieces out
+(`web/index.html`). Pick a country or state, or a place ("Where I am"
+asks the browser), and it cuts the pieces out
 of a Protomaps build in the browser -- in Chrome or Edge, desktop or
 Android, straight into the card's folders, pieces already there kept; in
 Firefox and Safari as downloads, one file at a time, for the card's top
@@ -287,6 +294,8 @@ outline or the whole world:
 
     m5tab5/tools/plan_extracts.py --region US-OR                 # what it would make
     m5tab5/tools/plan_extracts.py --region US-OR --run --out /media/card
+    m5tab5/tools/plan_extracts.py --around 45.52,-122.68 --run    # the 4 nearest
+    m5tab5/tools/plan_extracts.py --run --out /media/card            # the world
     m5tab5/tools/plan_extracts.py --list Canada
 
 `--mainland` leaves out overseas parts. It reads the build's index once,

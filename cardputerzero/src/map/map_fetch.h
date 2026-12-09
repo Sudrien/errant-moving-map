@@ -86,15 +86,21 @@ bool load_outline(Http& http, const std::string& base_url, const std::string& ca
 /* GeoJSON's areas as polygons (the page's polygonsOf()). */
 bool polygons_of(const std::string& geojson, extract::Polygons& out, std::string& err);
 
-/* A square `km` across centred on lat, lon. */
-extract::Polygons around(double lat, double lon, double km);
+/* The 2 x 2 zoom-8 tiles nearest lat, lon, as x << 8 | y: the block
+ * whose middle is closest, so the position is never near an edge of
+ * the map just downloaded. */
+std::vector<uint32_t> around_cells(double lat, double lon);
+
+/* Those cells' box, as an outline: for the names file and the centre. */
+extract::Polygons cells_box(const std::vector<uint32_t>& cells);
 
 /* What one download is: the area, and how its file is named. */
 struct Job {
     std::string name;           /* for the screen and the metadata */
     std::string code;
     std::string stem;           /* the file name's start: a slug */
-    extract::Polygons polys;
+    extract::Polygons polys;    /* the area, for its names (zoom 6) and its pieces */
+    std::vector<uint32_t> cells; /* the pieces instead, x << 8 | y, when set */
 };
 
 /* What a plan found, for the screen before anything big is fetched. */
@@ -143,6 +149,7 @@ private:
  * touches, sorted: whole pieces, so a piece is the same file whichever
  * area brought it, and the next area's download does not cut it down. */
 std::vector<uint64_t> grid_ids(const extract::Polygons& p, std::string& err);
+std::vector<uint64_t> grid_ids(std::vector<uint32_t> cells, std::string& err);
 
 /* A grid piece's name: "8-41-89_12-14_20261203.pmtiles". */
 std::string grid_name(uint32_t x, uint32_t y, const std::string& date);
