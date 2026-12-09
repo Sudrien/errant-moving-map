@@ -103,6 +103,13 @@ jobs:
         env:
           NAME: ${{ steps.ver.outputs.name }}
         run: |
+          # install-esp-idf-action points the component manager at its own
+          # mirror of the registry in /tmp/esp, synced as it installs. The
+          # v0.3.0 run found espressif/cjson listed there but not its zip
+          # (HTTP 404, file:///tmp/esp/...): the mirror is not always whole,
+          # and the build stopped instead of asking the registry. Ask the
+          # registry itself, as the runs before the mirror did.
+          unset IDF_COMPONENT_LOCAL_STORAGE_URL
           idf.py set-target esp32p4
           # the release string into esp_app_desc_t.version
           echo "$NAME" > version.txt
