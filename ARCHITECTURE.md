@@ -2394,8 +2394,9 @@ names file `<stem>_6_<date>.pmtiles` at the top.
 
 ### 0077 -- around here is the four nearest pieces
 
-Three ways to ask for maps now: the world (plan_extracts.py with no
-region), a named region (its pieces), and around a place. That last was
+Three ways to get maps now: the world (a planet build, downloaded by
+hand and copied whole to an exFAT card -- opened as any archive), a
+named region (its pieces), and around a place. That last was
 a square 10 to 100 km across, which became whatever pieces it touched:
 often one, with the place near its edge or corner, so the screen showed
 the end of the map right after the download.

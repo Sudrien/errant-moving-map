@@ -252,9 +252,8 @@ USB drive by name -- no limit of 16, no header read -- opens the few on
 screen and asks them first. A piece lying in the card's top folder, as
 a browser's downloads come, is found too. Michigan is some 56 pieces.
 
-There are three ways to ask: the **whole world**
-(`plan_extracts.py` with no region), a **named country or state** (its
-pieces), or **around a place** -- the 2 x 2 pieces whose middle is
+There are three ways to get maps: the **whole world** in one file, a
+**named country or state** (its pieces), or **around a place** -- the 2 x 2 pieces whose middle is
 nearest it, so the map just downloaded never has its edge or corner on
 screen.
 
@@ -287,7 +286,16 @@ band an hour or more: for big files a card reader is quicker. Run from
 Avoidant instead, the map's ELF has no console of its own; Avoidant's
 takes the files.
 
-The card can be **FAT32 or exFAT**: no piece comes near FAT32's 4 GB.
+**The whole world**: download a Protomaps planet build yourself --
+[maps.protomaps.com/builds](https://maps.protomaps.com/builds/), or the
+[Source Cooperative mirror](https://data.source.coop/protomaps/openstreetmap/v4.pmtiles)
+-- and copy it to the top of an **exFAT** card as it is: about 126 GB, so
+a card of 129 GB or more, since the filesystem needs room of its own.
+It opens as any `.pmtiles` does; pieces and region files on the same
+card are asked first where they have the tile, so newer ones win.
+
+The card can be **FAT32 or exFAT**: no piece comes near FAT32's 4 GB;
+only the world file needs exFAT.
 `m5tab5/tools/plan_extracts.py` makes the same pieces on a PC, writing
 them itself (no `pmtiles` needed), for a country, a state, a GeoJSON
 outline or the whole world:
