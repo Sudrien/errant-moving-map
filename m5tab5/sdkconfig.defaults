@@ -116,8 +116,14 @@ CONFIG_ESP_HTTPS_SERVER_ENABLE=y
 # response headers through esp_http_client_get_response_header(), which
 # exists only with this). Without it feckless_abi_network stops the
 # configure. Defeatist's u-defeatist-0044 sets the same, with its limit
-# raised for ICY stations; the default of 10 headers is kept here. rm sdkconfig.
+# raised for ICY stations. The tile host answers a range request with more
+# than IDF's default of 10 headers, and every one past the limit logged
+# "Response header limit (10) exceeded" on each request; 24 holds a CDN's
+# reply with room. Each saved header is a key and a value of at most
+# MAX_RESPONSE_HEADER_SIZE (128) bytes, allocated only as headers arrive.
+# rm sdkconfig.
 CONFIG_ESP_HTTP_CLIENT_SAVE_RESPONSE_HEADERS=y
+CONFIG_ESP_HTTP_CLIENT_MAX_SAVED_RESPONSE_HEADERS=24
 
 # 0063: the fonts from the SD card, not the firmware (feckless-libs 9026),
 # as Defeatist's 8149. The .bin then carries ark12_min (Latin through
