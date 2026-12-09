@@ -7,9 +7,8 @@
  * Kept in step with the page's names (zxyToId -> zxy_to_id, cover,
  * wantedIds -> wanted_ids, collectTiles, writeArchive, ...), and checked
  * with the page's own test cases (m5tab5/test/webextracttest.js) by
- * tools/errant_map_check.cpp. One difference: the page splits a FAT32
- * card's files under 4 GB (planFiles); the CardputerZero's card is ext4,
- * so this writes one file, as the page's exFAT choice does.
+ * tools/errant_map_check.cpp. Both cut grid pieces (0075, 0076):
+ * src/map/map_fetch.cpp here, the page's planPieces() there.
  *
  * No networking here: a Source reads byte ranges, from a file in the
  * tests and over HTTP on the device (src/net/http_client.h).

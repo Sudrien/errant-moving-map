@@ -80,10 +80,10 @@ int main(void)
     static mapgrid_t g;
     const mapgrid_io_t io = { open_fixture, close_fixture, file_read, MEM, NULL };
     mapgrid_init(&g, &io);
-    CHECK(!mapgrid_add_name(&g, 0, "world.pmtiles"), "an ordinary archive is not a piece");
-    CHECK(mapgrid_add_name(&g, 0, "8-75-96_14_20261101.pmtiles"), "add");
-    CHECK(mapgrid_add_name(&g, 0, "8-75-96_14_20261203.pmtiles"), "add a newer");
-    CHECK(mapgrid_add_name(&g, 0, "8-75-96_14_20261001.pmtiles"), "add an older");
+    CHECK(!mapgrid_add_name(&g, 0, "world.pmtiles", false), "an ordinary archive is not a piece");
+    CHECK(mapgrid_add_name(&g, 0, "8-75-96_14_20261101.pmtiles", false), "add");
+    CHECK(mapgrid_add_name(&g, 0, "8-75-96_14_20261203.pmtiles", false), "add a newer");
+    CHECK(mapgrid_add_name(&g, 0, "8-75-96_14_20261001.pmtiles", false), "add an older");
     CHECK(g.n == 1 && g.cell[0].date == 20261203, "one cell, the newest (%d, %u)", g.n, (unsigned)g.cell[0].date);
     /* src: make_fixture.py: 14/4823/6160 and round it, in 8/75/96 */
     CHECK(mapgrid_covers(&g, 14, 4823, 6160), "the fixture's tile");
@@ -99,7 +99,7 @@ int main(void)
     for (int i = 1; i <= MAPGRID_OPEN; i++) {
         char name[48];
         snprintf(name, sizeof(name), "8-%d-96_14_20261203.pmtiles", 75 + i);
-        mapgrid_add_name(&g, 0, name);
+        mapgrid_add_name(&g, 0, name, false);
     }
     for (int i = 1; i <= MAPGRID_OPEN; i++)
         CHECK(mapgrid_archive(&g, 14, (uint32_t)(75 + i) * 64, 96 * 64) != NULL, "piece %d opens", i);
@@ -107,6 +107,17 @@ int main(void)
     const int before = n_asked;
     mapgrid_archive(&g, 14, 4823, 6160);                 /* the first: closed, so opened again */
     CHECK(n_asked == before + 1 && n_open == MAPGRID_OPEN, "the least recently used went");
+
+    printf("a piece found flat, opened by its name alone\n");
+    {
+        static mapgrid_t f;
+        mapgrid_init(&f, &io);
+        CHECK(mapgrid_add_name(&f, 0, "8-75-96_14_20261203.pmtiles", true), "flat");
+        const int k = n_asked;
+        CHECK(mapgrid_archive(&f, 14, 4823, 6160) != NULL && !strcmp(asked[k < 16 ? k : 15], "8-75-96_14_20261203.pmtiles"),
+              "opened %s", k < 16 ? asked[k] : "?");
+        mapgrid_reset(&f);
+    }
 
     printf("mapset: the grid first\n");
     {

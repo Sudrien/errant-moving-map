@@ -234,30 +234,37 @@ in them; zoom 12 as well gives the soft overview while tiles arrive and
 the town in the status line, and zoom 6 the region and country. What
 the card lacks comes over the network, when there is one, and is kept.
 
+**Grid pieces** (0075, 0076). Every route makes maps the same way: one
+file per zoom-8 tile the area touches (about 110 km across at 45°),
+holding zoom 12 and zoom 14 -- the overview and the map, all that is
+drawn -- for the whole tile, in a folder per column, and one small file
+of zoom 6 for region and country names:
+
+    8/41/8-41-89_12-14_20261203.pmtiles    z-x-y, the zooms inside, the data's date
+    us-mi_6_20261203.pmtiles               at the top
+
+A piece is the same file whichever area brought it, so Michigan's and
+Ohio's downloads share their border pieces rather than cutting each
+other down; of two dates of one piece the map uses the newer. The
+folders are for FAT32, which takes some 16,000 names this long in one
+folder; the world is 65,536 pieces. The Tab5 lists `8/` on the card and
+USB drive by name -- no limit of 16, no header read -- opens the few on
+screen and asks them first. A piece lying in the card's top folder, as
+a browser's downloads come, is found too. Michigan is some 56 pieces.
+
 **The easy way:** the maps page,
 [sudrien.github.io/errant-moving-map](https://sudrien.github.io/errant-moving-map/)
-(`web/index.html`). Pick a country or state, and it cuts the files out
-of a Protomaps build in the browser and saves them -- in Chrome or Edge,
-desktop or Android, straight to the card; in Firefox and Safari as
-downloads, one file at a time. The source must allow requests from the
-page (CORS); the default is the Source Cooperative mirror of the newest
-build. Files are named with the date of their map data
-(`us-or_z6-14_20261203.pmtiles`). The map opens every `.pmtiles` on the
-card and USB drive, up to 16, and asks the newest first by that date; a
-file with no date in its name counts as older than any that has one. So
-states cut on different days work side by side, and an old undated
-world file only fills in where they have nothing. An older cut of the
-same area is never asked for anything the newer one has: delete it to
-free a slot.
+(`web/index.html`). Pick a country or state, and it cuts the pieces out
+of a Protomaps build in the browser -- in Chrome or Edge, desktop or
+Android, straight into the card's folders, pieces already there kept; in
+Firefox and Safari as downloads, one file at a time, for the card's top
+folder. The source must allow requests from the page (CORS); the default
+is the Source Cooperative mirror of the newest build.
 
-**Grid pieces** (0075): the CardputerZero downloads maps as one file per
-zoom-8 tile, holding zooms 12 and 14, in a folder per column:
-`8/41/8-41-89_12-14_20261203.pmtiles` (z-x-y, the zooms inside, the
-data's date). The Tab5 finds them by name -- `8/` on the card or USB
-drive, every column folder in it -- with no limit of 16, opens the few
-on screen, and asks them before the other files; of two dates for one
-piece, the newer. Copied in their folders, they work as they are. The
-maps page and `plan_extracts.py` still cut banded files, as above.
+Files from before -- `us-or_z6-14_20261203_00.pmtiles` and the like,
+any `.pmtiles` with a date or without -- still work beside the pieces,
+up to 16, newest first by the date in the name, asked where no piece
+has the tile.
 
 **Over the USB-C cable**, with the map running: its own `.bin` (not
 the ELF in Avoidant) answers on the USB-C port with feckless-libs'
@@ -273,21 +280,20 @@ band an hour or more: for big files a card reader is quicker. Run from
 Avoidant instead, the map's ELF has no console of its own; Avoidant's
 takes the files.
 
-The card can be **FAT32 or exFAT**. On FAT32 each file is under 4 GB, so
-split a large area into bands with `m5tab5/tools/plan_extracts.py`,
-which also cuts a country or state out by name:
+The card can be **FAT32 or exFAT**: no piece comes near FAT32's 4 GB.
+`m5tab5/tools/plan_extracts.py` makes the same pieces on a PC, writing
+them itself (no `pmtiles` needed), for a country, a state, a GeoJSON
+outline or the whole world:
 
-    m5tab5/tools/plan_extracts.py --minzoom 6 --zoom 14 --region US-OR
+    m5tab5/tools/plan_extracts.py --region US-OR                 # what it would make
+    m5tab5/tools/plan_extracts.py --region US-OR --run --out /media/card
     m5tab5/tools/plan_extracts.py --list Canada
 
-It prints the `pmtiles extract` commands with their sizes, or runs them
-with `--run`; `--mainland` leaves out overseas parts, `--exfat` makes
-one file. Its files are dated as the page's are
-(`us-or_z6-14_20261203_00.pmtiles`). It reads the build's index once to
-size the files, and its default source is the Source Cooperative mirror;
-`--src` takes another URL or a local `.pmtiles`. On exFAT
-one file can be any size, including a whole planet build -- about 126 GB,
-so a card of 129 GB or more, since the filesystem needs room of its own.
+`--mainland` leaves out overseas parts. It reads the build's index once,
+then only the leaves and tiles it needs; the world goes a column of
+pieces at a time. A file already there whole is kept, so running it
+again carries on. Its default source is the Source Cooperative mirror;
+`--src` takes another URL or a local `.pmtiles`.
 
 exFAT comes from feckless-libs' `fatfs` component, which patches the
 installed ESP-IDF's FatFs at configure time. exFAT was a Microsoft patent family; Microsoft published the

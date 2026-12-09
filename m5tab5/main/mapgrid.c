@@ -107,7 +107,7 @@ static int find(const mapgrid_t *g, uint16_t key)
     return lo;
 }
 
-bool mapgrid_add_name(mapgrid_t *g, uint8_t vol, const char *name)
+bool mapgrid_add_name(mapgrid_t *g, uint8_t vol, const char *name, bool flat)
 {
     uint32_t x, y, zooms, date;
     if (!mapgrid_parse_name(name, &x, &y, &zooms, &date)) return false;
@@ -117,14 +117,14 @@ bool mapgrid_add_name(mapgrid_t *g, uint8_t vol, const char *name)
         if (g->cell[at].date >= date) return true;      /* an older one */
         for (int i = 0; i < MAPGRID_OPEN; i++)
             if (g->open[i].cell == at) close_slot(g, i);
-        g->cell[at] = (mapgrid_cell_t){ key, vol, 0, zooms, date };
+        g->cell[at] = (mapgrid_cell_t){ key, vol, flat ? 1 : 0, zooms, date };
         return true;
     }
     if (g->n >= MAPGRID_CELLS) return true;
     memmove(&g->cell[at + 1], &g->cell[at], (size_t)(g->n - at) * sizeof(g->cell[0]));
     for (int i = 0; i < MAPGRID_OPEN; i++)
         if (g->open[i].cell >= at) g->open[i].cell++;
-    g->cell[at] = (mapgrid_cell_t){ key, vol, 0, zooms, date };
+    g->cell[at] = (mapgrid_cell_t){ key, vol, flat ? 1 : 0, zooms, date };
     g->n++;
     return true;
 }
@@ -167,7 +167,10 @@ maparchive_t *mapgrid_archive(mapgrid_t *g, uint8_t z, uint32_t x, uint32_t y)
 
     const mapgrid_cell_t *cell = &g->cell[c];
     char name[64];
-    mapgrid_format_path(name, sizeof(name), cell->key >> 8, cell->key & 0xff, cell->zooms, cell->date);
+    if (cell->flat)
+        mapgrid_format_name(name, sizeof(name), cell->key >> 8, cell->key & 0xff, cell->zooms, cell->date);
+    else
+        mapgrid_format_path(name, sizeof(name), cell->key >> 8, cell->key & 0xff, cell->zooms, cell->date);
     void *f = g->io.open(g->io.ctx, cell->vol, name);
     if (!f) return NULL;
     if (maparchive_open_cap(&g->open[lru].arc, g->io.read, f, &g->io.mem, MAPGRID_DIR_CAP) != PMT_OK) {

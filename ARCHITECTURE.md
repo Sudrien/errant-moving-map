@@ -2355,9 +2355,42 @@ one small zoom-6 file for the area's names.
 - **Resume**: pieces are written one at a time through `.part`, kept as
   they finish and handed to the map as they land; a piece already there
   at its size is skipped, so repeating a download carries on.
-- Pieces at a folder's root, or anywhere but `8/<x>/`, open as ordinary
-  archives. The maps page and `plan_extracts.py` still write banded
-  files, which still work.
+- Pieces anywhere but `8/<x>/` open as ordinary archives (0076 finds
+  them flat as well). The maps page and `plan_extracts.py` still write
+  banded files here; 0076 moves them over.
+
+### 0076 -- every route makes grid pieces
+
+0075 had the CardputerZero alone making pieces. Now the maps page and
+`plan_extracts.py` make the same ones: the same cells (the area's
+zoom-14 cover, by zoom-8 tile), the same names, the same folders, the
+names file `<stem>_6_<date>.pmtiles` at the top.
+
+- **The page** (`gridCells`, `gridIds`, `planPieces`): planFiles' bands,
+  the zoom choice and the FAT32/exFAT choice are gone. Saving to a
+  folder makes `8/<x>/` and skips pieces already there whole. "Send to
+  the Tab5" sends a piece to `8/<x>/<name>`: feckless_console's YMODEM
+  makes the folders a path names. "Send all" sends every file in turn.
+  Browsers without folder access download flat.
+- **Flat pieces**: so those downloads work as they are, both devices take
+  a piece's name in the maps folder or card root too (mapgrid_cell_t
+  `flat`); opened by its name rather than `8/<x>/<name>`.
+- **plan_extracts.py** writes the pieces itself: `pmtiles extract` takes
+  a run of zooms and cannot leave 13 out. It keeps the one walk of the
+  index (0055) -- only the leaves a wanted id can be in -- then reads the
+  tiles in source order, neighbours in one request (GAP, CHUNK), and
+  writes header, gzipped root (leaves if the root would pass 16 KiB),
+  metadata and clustered contents through `.part`. A file already there
+  at its size is skipped before anything is fetched. The world goes a
+  column at a time: 256 pieces, about 1.1 million ids. No `pmtiles`
+  needed; `--zoom`, `--minzoom`, `--target`, `--exfat`, `--prefix` and
+  `--pmtiles` are gone, `--out` is new.
+- Tests: webextracttest.js cuts the fixture to a piece and a made-up
+  z6/z12-14 archive to two pieces and a names file, each tile in its
+  file and only there, zoom 13 in none; planextractstest.py collects one
+  piece reading part of the index, writes Oregon's pieces from a made-up
+  build, checks every tile's place and a sample byte for byte through
+  fetch_worldtile.py, and a second run keeps every file.
 
 ## The `umode` branch
 

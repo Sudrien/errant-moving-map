@@ -10,9 +10,9 @@
 //     result read again by tools/fetch_worldtile.py, an independent
 //     reader;
 //   - a made-up archive with leaf directories, shared tiles and runs, cut
-//     to a triangle and split into several files: every tile in a file
-//     whose header box the device (mapset.c mapset_covers) would ask,
-//     each maxZoom tile in exactly one, and every byte right.
+//     to a triangle as grid pieces (0075): each zoom-12 and zoom-14 tile in
+//     the piece its zoom-8 tile names, and only there, zoom 13 in none,
+//     every byte right.
 //
 // Usage: node webextracttest.js [web/index.html]
 //
@@ -27,7 +27,7 @@ const HERE = __dirname;
 const html = fs.readFileSync(process.argv[2] || path.join(HERE, '..', '..', 'web', 'index.html'), 'utf8');
 const core = html.slice(html.indexOf('/* ---------- core */'), html.indexOf('/* ---------- ui */'));
 const X = new Function(`${core}; return { zxyToId, idToZxy, parseDir, serializeDir, buildDirs, parseHeader,
-  writeHeader, gzip, gunzip, decompress, cover, countCover, wantedIds, openArchive, collectTiles, planFiles,
+  writeHeader, gzip, gunzip, decompress, cover, countCover, wantedIds, openArchive, collectTiles, gridIds, gridCells, planPieces, pieceName,
   writeArchive, dataDate, retryAfterMs, RETRY_MAX_MS, HttpSource, boxPolygon, mainland, boundsOf, polygonsOf, lonToX, latToY, xToLon, yToLat, HEADER_LEN };`)();
 
 let checks = 0, failures = 0;
@@ -166,23 +166,25 @@ async function fixture(tmp) {
   const src = new BytesSource(srcBytes), arch = await X.openArchive(src);
   check(arch.h.minZoom === 14 && arch.h.maxZoom === 14, 'the fixture is z14');
   const polys = X.boxPolygon(arch.h.minLon, arch.h.minLat, arch.h.maxLon, arch.h.maxLat);
-  const want = X.wantedIds(polys, 14, 14);
+  const want = X.gridIds(polys, false);
+  check(want.length === 4352, `one piece's zoom 12 and 14: ${want.length}`);
   const t = await X.collectTiles(src, arch, want);
   check(t.ids.length === 9, `the fixture's 9 tiles found: ${t.ids.length}`);
-  const files = X.planFiles(t, 14, 14, 0);
-  check(files.length === 1 && files[0].tiles === 9, 'one file of 9');
+  const files = X.planPieces(t, 'test', '20261203');
+  check(files.length === 1 && files[0].tiles === 9 && files[0].name === '8-75-96_12-14_20261203.pmtiles' &&
+        files[0].dir === '8/75', `one piece of 9: ${files[0] && files[0].dir}/${files[0] && files[0].name}`);
   const sink = new MemSink();
-  const res = await X.writeArchive(src, arch, t, files[0], sink, { minZoom: 14, maxZoom: 14, meta: { 'errant:extract': { region: 'test' } } });
+  const res = await X.writeArchive(src, arch, t, files[0], sink, { minZoom: 12, maxZoom: 14, meta: { 'errant:extract': { region: 'test' } } });
   check(res.bytes === sink.bytes.length, `the size written is the size said: ${res.bytes} vs ${sink.bytes.length}`);
   // the same file again, told it is already there: nothing read, nothing written
   let reads = 0;
   const counting = { read: (o, l, a) => { reads++; return src.read(o, l, a); } };
   const sink2 = new MemSink();
-  const again = await X.writeArchive(counting, arch, t, files[0], sink2, { minZoom: 14, maxZoom: 14,
+  const again = await X.writeArchive(counting, arch, t, files[0], sink2, { minZoom: 12, maxZoom: 14,
     meta: { 'errant:extract': { region: 'test' } }, skip: async total => total === sink.bytes.length });
   check(again.skipped && reads === 0 && sink2.parts.length === 0, `a file already saved is skipped: ${reads} reads`);
   const out = new BytesSource(sink.bytes), oa = await X.openArchive(out);
-  check(oa.h.addressed === 9 && oa.h.contents === 9, 'the header counts 9 tiles');
+  check(oa.h.addressed === 9 && oa.h.contents === 9 && oa.h.minZoom === 12 && oa.h.maxZoom === 14, 'the header: 9 tiles, z12-14');
   check(oa.meta['errant:extract'] && oa.meta['errant:extract'].region === 'test', 'metadata carried and added to');
   check(oa.meta.name === arch.meta.name, 'the source metadata is kept: ' + oa.meta.name);
   let ok = 0;
@@ -201,11 +203,11 @@ async function fixture(tmp) {
   } catch (e) { check(false, 'fetch_worldtile.py: ' + e.message); }
 }
 
-// A source of our own: z4..8 over a box, with a shared "sea" tile in runs
-// and leaf directories forced.
+// A source of our own: z6 and z12..14 over a box across two zoom-8
+// columns, with a shared "sea" tile in runs and leaf directories forced.
 async function synthetic() {
-  const box = [-20, 30, 20, 60], entries = [];
-  for (let z = 4; z <= 8; z++) {
+  const box = [-0.6, 51.0, 0.6, 51.3], entries = [];
+  for (const z of [6, 12, 13, 14]) {
     const n = 1 << z;
     const x0 = Math.floor(X.lonToX(box[0], n)), x1 = Math.floor(X.lonToX(box[2], n));
     const y0 = Math.floor(X.latToY(box[3], n)), y1 = Math.floor(X.latToY(box[1], n));
@@ -235,8 +237,8 @@ async function synthetic() {
     rootOff: X.HEADER_LEN, rootLen: dirs.root.length, metaOff: X.HEADER_LEN + dirs.root.length, metaLen: meta.length,
     leafOff: X.HEADER_LEN + dirs.root.length + meta.length, leafLen: dirs.leaves.length,
     dataLen: off, addressed: entries.length, entries: d.ids.length, contents: datas.length,
-    clustered: 1, internal: 2, tileComp: 2, tileType: 1, minZoom: 4, maxZoom: 8,
-    minLon: box[0], minLat: box[1], maxLon: box[2], maxLat: box[3], centerZoom: 6, centerLon: 0, centerLat: 45,
+    clustered: 1, internal: 2, tileComp: 2, tileType: 1, minZoom: 6, maxZoom: 14,
+    minLon: box[0], minLat: box[1], maxLon: box[2], maxLat: box[3], centerZoom: 12, centerLon: 0, centerLat: 51.1,
   };
   h.dataOff = h.leafOff + h.leafLen;
   const bytes = new Uint8Array(Buffer.concat([X.writeHeader(h), dirs.root, meta, dirs.leaves, ...datas].map(b => Buffer.from(b))));
@@ -248,49 +250,41 @@ async function splitting() {
   const { bytes } = await synthetic();
   const src = new BytesSource(bytes), arch = await X.openArchive(src);
   check(arch.h.leafLen > 0 && X.parseHeader(bytes).entries > 0, 'header written and read');
-  const tri = [[[[-15, 35], [15, 35], [-15, 58], [-15, 35]]]];
-  const want = X.wantedIds(tri, 5, 8);
+  const tri = [[[[-0.5, 51.05], [0.5, 51.05], [-0.5, 51.25], [-0.5, 51.05]]]];
+  const cells = X.gridCells(tri);
+  check(cells.length === 2 && cells[0] >> 8 === 127 && cells[1] >> 8 === 128, `two pieces, x 127 and 128: ${cells.map(c => (c >> 8) + '-' + (c & 255))}`);
+  const want = X.gridIds(tri, true);
   const t = await X.collectTiles(src, arch, want);
-  check(t.ids.length > 300, `tiles found under the triangle: ${t.ids.length}`);
+  check(t.ids.length > 1000, `tiles found: ${t.ids.length}`);
   let sorted = true; for (let i = 1; i < t.ids.length; i++) if (t.ids[i] <= t.ids[i - 1]) sorted = false;
   check(sorted, 'collected in id order, each once');
-  // every collected id was wanted and is in the source
-  let inSrc = 0;
-  for (const id of t.ids) if (await getTile(src, arch, id)) inSrc++;
-  check(inSrc === t.ids.length, 'every collected tile is in the source');
-  // the bytes of the z8 tiles, so the target makes 3 or more files
-  let z8 = 0; for (let i = 0; i < t.ids.length; i++) if (X.idToZxy(t.ids[i])[0] === 8) z8 += t.lens[i];
-  const files = X.planFiles(t, 5, 8, z8 / 3.5);
-  check(files.length >= 3, `split into ${files.length} files`);
+  const files = X.planPieces(t, 'tri', '20261203');
+  check(files.length === 3 && files[0].name === 'tri_6_20261203.pmtiles' && files[0].dir === '' &&
+        files[1].dir === '8/127' && files[2].dir === '8/128', `the names file and two pieces: ${files.map(f => f.dir + '/' + f.name)}`);
   const outs = [];
   for (const f of files) {
     const sink = new MemSink();
-    await X.writeArchive(src, arch, t, f, sink, { minZoom: 5, maxZoom: 8, leafMin: 32 });
+    await X.writeArchive(src, arch, t, f, sink, { minZoom: f.minZoom, maxZoom: f.maxZoom, leafMin: 32 });
     const os_ = new BytesSource(sink.bytes);
-    outs.push({ src: os_, arch: await X.openArchive(os_) });
+    outs.push({ f, src: os_, arch: await X.openArchive(os_) });
   }
-  check(outs.every(o => o.arch.h.leafLen > 0), 'the files have leaf directories (leafMin)');
-  for (let i = 1; i < files.length; i++)
-    check(files[i - 1].bounds[2] <= files[i].bounds[0] + 1e-9, `file ${i - 1}'s box ends where ${i}'s begins`);
-  let wrong = 0, notOnce = 0, unasked = 0;
+  check(outs.slice(1).every(o => o.arch.h.leafLen > 0), 'the pieces have leaf directories (leafMin)');
+  let wrong = 0, misplaced = 0, z13 = 0;
   for (let i = 0; i < t.ids.length; i++) {
     const [z, x, y] = X.idToZxy(t.ids[i]), want1 = await getTile(src, arch, t.ids[i]);
-    let found = 0, asked = false;
+    if (z === 13) { z13++; continue; }
+    const home = z === 6 ? '' : '8/' + (x >> (z - 8));
     for (const o of outs) {
       const b = await getTile(o.src, o.arch, t.ids[i]);
-      if (!b) continue;
-      found++;
-      if (!same(b, want1)) wrong++;
-      if (covers(o.arch.h, z, x, y)) asked = true;
+      if ((o.f.dir === home) !== !!b) misplaced++;
+      if (b && !same(b, want1)) wrong++;
     }
-    if (z === 8 ? found !== 1 : found < 1) notOnce++;
-    if (!asked) unasked++;
   }
+  check(z13 === 0, `${z13} zoom-13 tiles collected`);
   check(wrong === 0, `${wrong} tiles with the wrong bytes`);
-  check(notOnce === 0, `${notOnce} tiles not in exactly one file (z8) or in none`);
-  check(unasked === 0, `${unasked} tiles in no file the device would ask for them`);
-  // the shared tile is stored once a file
-  for (const o of outs) check(o.arch.h.contents < o.arch.h.addressed, 'shared tiles stored once');
+  check(misplaced === 0, `${misplaced} tiles in the wrong file or missing from theirs`);
+  for (const o of outs.slice(1)) check(o.arch.h.contents < o.arch.h.addressed, 'shared tiles stored once');
+  check(X.pieceName(41, 89, '20261203') === '8-41-89_12-14_20261203.pmtiles', 'a piece\'s name');
 }
 
 (async () => {

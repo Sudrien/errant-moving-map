@@ -351,7 +351,7 @@ static void scan_grid(storage_id_t id, const char *root)
         snprintf(col, sizeof(col), "%s/%.8s", dir, fi.fname);
         if (f_opendir(&c, col) != FR_OK) continue;
         while (f_readdir(&c, &ci) == FR_OK && ci.fname[0])
-            if (!(ci.fattrib & AM_DIR)) mapgrid_add_name(g, (uint8_t)id, ci.fname);
+            if (!(ci.fattrib & AM_DIR)) mapgrid_add_name(g, (uint8_t)id, ci.fname, false);
         f_closedir(&c);
     }
     f_closedir(&d);
@@ -376,8 +376,8 @@ static mapgrid_t *grid(void)
     return s_set.grid;
 }
 
-/* A volume's grid pieces by name, in their folders, and every *.pmtiles
- * in its root opened (a piece in the root too, as any archive). */
+/* A volume's grid pieces by name, in their folders or flat in the root,
+ * and every other *.pmtiles in its root opened. */
 static void scan_volume(storage_id_t id)
 {
     const int drv = storage_ff_drive(id);
@@ -392,6 +392,8 @@ static void scan_volume(storage_id_t id)
         if (fi.fattrib & AM_DIR) continue;
         const size_t n = strlen(fi.fname);
         if (n < 9 || strcasecmp(fi.fname + n - 8, ".pmtiles") != 0) continue;
+        mapgrid_t *g = grid();
+        if (g && mapgrid_add_name(g, (uint8_t)id, fi.fname, true)) continue;    /* a piece, flat */
         if (s_set.n >= MAPSET_MAX) {
             ESP_LOGW(TAG, "%s: left out, %d archives already open", fi.fname, MAPSET_MAX);
             continue;

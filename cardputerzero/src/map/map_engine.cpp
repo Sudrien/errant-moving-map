@@ -184,11 +184,11 @@ int MapEngine::add_path(const std::string& path) {
         const auto name = fs::path(path).filename().string();
         uint32_t x, y, zooms, date;
         const auto col = fs::absolute(fs::path(path), ec).parent_path();
-        /* Only in its folder, <maps>/8/<x>/; anywhere else it is opened as
-         * any archive. */
-        if (m.grid && mapgrid_parse_name(name.c_str(), &x, &y, &zooms, &date) &&
-            col.filename() == std::to_string(x) && col.parent_path().filename() == std::to_string(MAPGRID_Z)) {
-            const auto dir = col.parent_path().parent_path().string();
+        if (m.grid && mapgrid_parse_name(name.c_str(), &x, &y, &zooms, &date)) {
+            /* In its folder, <maps>/8/<x>/, or flat beside other maps. */
+            const bool flat = !(col.filename() == std::to_string(x) &&
+                                col.parent_path().filename() == std::to_string(MAPGRID_Z));
+            const auto dir = flat ? col.string() : col.parent_path().parent_path().string();
             std::lock_guard<std::mutex> r(m.render_lock);
             std::lock_guard<std::mutex> g(m.lock);
             size_t vol = 0;
@@ -197,7 +197,7 @@ int MapEngine::add_path(const std::string& path) {
                 if (vol > 255) return 0;
                 m.grid_dirs.push_back(dir);
             }
-            mapgrid_add_name(m.grid.get(), static_cast<uint8_t>(vol), name.c_str());
+            mapgrid_add_name(m.grid.get(), static_cast<uint8_t>(vol), name.c_str(), flat);
             if (m.view.placed) mapview_redo(&m.view, true);
             m.dirty = true;
             return 1;

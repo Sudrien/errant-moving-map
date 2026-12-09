@@ -1,63 +1,50 @@
 #!/usr/bin/env python3
 """
-plan_extracts.py -- plan `pmtiles extract` runs for the card: the whole
-world or one named country or state, cut into files that each fit
-FAT32's 4 GiB limit.
+plan_extracts.py -- maps for the card as grid pieces (0075): the whole
+world or one named country or state, one file per zoom-8 tile, written
+here from a Protomaps build read in byte ranges.
 
-    plan_extracts.py --zoom 14
-    plan_extracts.py --zoom 14 --region "Oregon"
-    plan_extracts.py --minzoom 6 --zoom 14 --region US-OR --run
-    plan_extracts.py --zoom 14 --region PT --exfat
-    plan_extracts.py --zoom 14 --region my-area.geojson
+    plan_extracts.py --region "Oregon"            # what it would make
+    plan_extracts.py --region US-OR --run         # make it
+    plan_extracts.py --region my-area.geojson --run --out /media/card
+    plan_extracts.py --run                        # the world, a column at a time
     plan_extracts.py --list "United States"
 
-original/plan-extracts.py with a region, and gentler on the server.
-Without a region it plans what that did: bands of longitude over the
-whole world, each under the target size. Longitude bands because the
-device picks an archive by the bounding box in its header (0005), and a
-band is exactly that shape.
+**Pieces** (m5tab5/main/mapgrid.h): each zoom-8 tile the region's
+zoom-14 cover touches becomes 8/<x>/8-<x>-<y>_12-14_<date>.pmtiles,
+holding every zoom-12 and zoom-14 tile under it -- what the map reads --
+for the whole tile, so a piece is the same file whatever region brought
+it. The folder per column is for FAT32, whose folders take some 16,000
+names this long; the world is 65,536 pieces. Region and country names,
+zoom 6, go into one file for the region at the top: us-or_6_<date>.pmtiles
+(world_6_<date> for the world). The same pieces as the maps page and the
+CardputerZero make.
 
-**One read of the index** (0055). The original found each band's edge
-by binary search on `pmtiles extract --dry-run`, up to nine runs a band,
-and each run read the build's directories again: for the world at z14,
-gigabytes of reads before a tile was fetched. This reads the header and
-root once, then only the leaf directories a wanted tile can be in,
-neighbours in one request, and adds up the tiles' own sizes by column
--- what web/index.html does. The region's tiles are counted with a ring
-of one tile round the outline, so a band's estimate is a little over
-what `pmtiles extract --region` makes. For the whole world it is still
-every leaf directory once: tell it a --region if you can.
+**Written here**, not by `pmtiles extract`, which takes a run of zooms
+and so cannot leave 13 out. The build's header and root are read once,
+then only the leaf directories a wanted tile can be in, neighbours in
+one request, then the tiles, neighbours in one request. The world goes
+a column of pieces at a time, so memory stays some tens of MB.
+
+**Resume**: each file is written through <name>.part and renamed when
+whole; a file already there at exactly its size is kept and nothing
+fetched for it, so running the same command again carries on.
 
 **--region** takes an ISO code (PT, US-OR, CA-BC), a country or state
 name, or a GeoJSON file of your own. Names and codes come from Natural
 Earth's 1:10m admin-0 (countries) and admin-1 (states and provinces),
-public domain, downloaded once into ~/.cache/errant-map/. The outline,
-not its bounding box, goes to `pmtiles extract --region`, so Chile is
-not mostly Argentina and the Pacific. Each band gets the outline clipped
-to its own longitudes, written beside the output as <file>.geojson so
-the printed commands run later as they stand; the archive header's
-bounding box is then that piece's.
+public domain, downloaded once into ~/.cache/errant-map/.
 
-No buffer is put round the outline. `pmtiles extract --region` takes
-every tile the outline touches at --zoom, so a road along the border is
-in the tile that holds the border; a z14 tile is about 2.4 km at the
-equator.
-
-**--exfat** skips the banding and plans one file, of any size.
-
-**File names** carry the date of the map data, as the maps page's do
-(us-or_z6-14_20261203_00.pmtiles): the OpenStreetMap date in the build's
-metadata, else a daily build's own name, else today. The map asks the
-newest file first (0053). --prefix replaces the whole prefix, date
-included.
+**Dates** are the map data's, as the maps page's: the OpenStreetMap date
+in the build's metadata, else a daily build's own name, else today. Of
+two dates of one piece the map uses the newer.
 
 **The source** defaults to Source Cooperative's mirror of the newest
 Protomaps build, not Protomaps' own bucket, which they ask not to be
 hotlinked. --src takes any PMTiles URL that answers range requests, or a
 local file.
 
-Standard library only. Needs `pmtiles`
-(https://github.com/protomaps/go-pmtiles) for the extracts.
+Standard library only.
 
 SPDX-License-Identifier: MIT
 """
@@ -85,10 +72,9 @@ import fetch_worldtile as fwt  # noqa: E402  the same reader, one walk
 # there is deleted within weeks. --src for another, or a local file.
 SRC_DEFAULT = "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles"
 
-# src: original/plan-extracts.py --target help: 4.29 GB is 2^32 bytes, the
-# FAT32 file limit; 3.2 leaves room because the search stops close, not exact.
-FAT32_GB = 4.29
-TARGET_DEFAULT = 3.2
+# What the map reads (README, Maps): 14 the map, 12 the overview and
+# towns, 6 region names; 12 and 14 in a piece per zoom-8 tile.
+NAME_ZOOM, OVERVIEW_ZOOM, MAP_ZOOM, GRID_ZOOM = 6, 12, 14, 8
 
 # src: Natural Earth 10m cultural vectors, the GeoJSON conversions kept
 # in nvkelso/natural-earth-vector (naturalearthdata.com links there).
@@ -108,8 +94,9 @@ MAX_LAT = 85.0511287798
 # Chosen, not measured: 2 degrees keeps Norway's and Croatia's coastal
 # islands and drops what is a ferry or a flight away.
 MAINLAND_NEAR = 2.0
-# src: original/plan-extracts.py, its loop guard.
-MAX_BANDS = 40
+# src: the PMTiles v3 specification: 127 header bytes, and a root
+# directory that with them fits in the first 16 KiB.
+HEADER_LEN = 127
 
 
 # ---------------------------------------------------------------- geometry
@@ -165,50 +152,6 @@ def mainland(polys, near):
                 pn >= s - near and ps <= n + near:
             keep.append(p)
     return keep
-
-
-def _clip_ring(ring, x, keep_east):
-    """Sutherland-Hodgman against the line lon = x. A convex window, so
-    each ring stays one ring; a concave coast may get edges along x of
-    no area, which pmtiles' cover of the shape does not mind."""
-    inside = (lambda p: p[0] >= x) if keep_east else (lambda p: p[0] <= x)
-    pts = ring[:-1] if len(ring) > 1 and ring[0] == ring[-1] else ring
-    out = []
-    for i, cur in enumerate(pts):
-        prev = pts[i - 1]
-        ci, pi = inside(cur), inside(prev)
-        if ci != pi:
-            t = (x - prev[0]) / (cur[0] - prev[0])
-            out.append([x, prev[1] + t * (cur[1] - prev[1])])
-        if ci:
-            out.append([cur[0], cur[1]])
-    if len(out) < 3:
-        return None
-    out.append(list(out[0]))
-    return out
-
-
-def clip_lon(polys, west, east):
-    """The part of polys between two longitudes. A polygon whose outer
-    ring vanishes goes; a hole that vanishes goes alone."""
-    out = []
-    for poly in polys:
-        rings = []
-        for i, ring in enumerate(poly):
-            r = _clip_ring(ring, west, True)
-            r = r and _clip_ring(r, east, False)
-            if r is None:
-                if i == 0:
-                    break
-                continue
-            rings.append(r)
-        if rings:
-            out.append(rings)
-    return out
-
-
-def as_geojson(polys):
-    return {"type": "MultiPolygon", "coordinates": polys}
 
 
 # ---------------------------------------------------------------- regions
@@ -471,6 +414,7 @@ class Index:
          self.leaf_off, self.leaf_len, self.data_off,
          self.data_len) = struct.unpack_from("<8Q", first, 8)
         self.clustered, self.internal = first[96], first[97]
+        self.tile_comp, self.tile_type = first[98], first[99]
         self.min_zoom, self.max_zoom = first[100], first[101]
         self.root = fwt.directory(self._slice(first, self.root_off,
                                               self.root_len), self.internal)
@@ -552,89 +496,206 @@ class Index:
             yield from self._walk(sub, wants, progress, depth + 1)
 
 
-def column_bytes(index, minzoom, maxzoom, polys, south, north, progress=None):
-    """The bytes of the tiles to extract, by maxzoom column, from one walk
-    of the index: {column: bytes}. A tile below maxzoom counts in its
-    westmost column. A content shared by many tiles (the sea) counts
-    once: in a clustered archive a tile's content is new only when its
-    offset is past every offset seen before it."""
-    lo_id, hi_id = zoom_base(minzoom), zoom_base(maxzoom + 1)
-    if polys is not None:
-        ids = wanted_ids(polys, minzoom, maxzoom)
+# ---------------------------------------------------------------- pieces
 
-        def first_wanted(lo, hi):
-            k = bisect.bisect_left(ids, lo)
-            return ids[k] if k < len(ids) and ids[k] < hi else None
-    else:
-        y_lim = {}
+def grid_cells(polys, south=-MAX_LAT, north=MAX_LAT):
+    """The zoom-8 tiles to make, {x: [y, ...]} sorted: those the outline's
+    zoom-14 cover touches, or with no outline every one between the
+    latitudes."""
+    d = MAP_ZOOM - GRID_ZOOM
+    cells = {}
+    if polys is None:
+        n = 1 << GRID_ZOOM
+        y0 = max(0, int(lat_to_y(north, n)))
+        y1 = min(n - 1, int(lat_to_y(south, n)))
+        return {x: list(range(y0, y1 + 1)) for x in range(n)}
+    for y, spans in cover(polys, MAP_ZOOM).items():
+        for a, b in spans:
+            for x in range(a >> d, (b >> d) + 1):
+                cells.setdefault(x, set()).add(y >> d)
+    return {x: sorted(ys) for x, ys in sorted(cells.items())}
 
-        def first_wanted(lo, hi):
-            lo, hi = max(lo, lo_id), min(hi, hi_id)
-            return lo if lo < hi else None
+
+def piece_name(x, y, date):
+    return "%d-%d-%d_%d-%d_%s.pmtiles" % (GRID_ZOOM, x, y, OVERVIEW_ZOOM,
+                                          MAP_ZOOM, date)
+
+
+def piece_dir(x):
+    return os.path.join(str(GRID_ZOOM), str(x))
+
+
+def piece_ids(x, y):
+    """Every zoom-12 and zoom-14 tile id under zoom-8 tile x, y, sorted."""
+    ids = []
+    for z in (OVERVIEW_ZOOM, MAP_ZOOM):
+        k = 1 << (z - GRID_ZOOM)
+        ids.extend(fwt.zxy_to_tileid(z, xx, yy)
+                   for yy in range(y * k, y * k + k)
+                   for xx in range(x * k, x * k + k))
+    ids.sort()
+    return ids
+
+
+def collect(index, ids, progress=None):
+    """The tiles of `ids` (sorted) the build has: [(tile id, offset,
+    length)] in id order, offsets relative to its tile data."""
+    ids = array.array("Q", ids)
 
     def wants(lo, hi):
-        return first_wanted(lo, hi) is not None
+        k = bisect.bisect_left(ids, lo)
+        return k < len(ids) and ids[k] < hi
 
-    cols, top = {}, -1
-    for tid, run, off, ln in index.walk(wants, progress):
-        t = first_wanted(tid, tid + run)
-        if t is None:
-            continue
-        if index.clustered:
-            if off <= top:
-                continue
-            top = off
-        z, x, y = tileid_to_zxy(t)
-        if polys is None:
-            # the world's latitude limits, on the run's first tile
-            n = 1 << z
-            ys = y_lim.get(z)
-            if ys is None:
-                ys = y_lim[z] = (lat_to_y(north, n) - 1, lat_to_y(south, n))
-            if not ys[0] <= y <= ys[1]:
-                continue
-        c = x << (maxzoom - z)
-        cols[c] = cols.get(c, 0) + ln
-    return cols
-
-
-def plan_columns(cols, maxzoom, target):
-    """Bands of whole maxzoom columns, each under target bytes where one
-    column allows: [(west, east, bytes)]. Greedy, west to east."""
-    n = 1 << maxzoom
-    keys = sorted(cols)
-    if not keys:
-        return []
-    bands, start, acc = [], keys[0], 0
-    for c in keys:
-        if target and acc and acc + cols[c] > target:
-            bands.append((start, c - 1, acc))
-            start, acc = c, 0
-        acc += cols[c]
-    bands.append((start, keys[-1], acc))
     out = []
-    for i, (c0, c1, b) in enumerate(bands):
-        # a band runs to where the next begins, so empty columns between
-        # them (the sea) belong to one of them and nothing is left out
-        west = -180.0 if i == 0 else x_to_lon(c0, n)
-        east = 180.0 if i == len(bands) - 1 else x_to_lon(bands[i + 1][0], n)
-        out.append((west, east, b))
-    if len(out) > MAX_BANDS:
-        raise SystemExit("too many bands - is --target too small?")
+    for tid, run, off, ln in index.walk(wants, progress):
+        k = bisect.bisect_left(ids, tid)
+        while k < len(ids) and ids[k] < tid + run:
+            out.append((ids[k], off, ln))
+            k += 1
     return out
 
 
-def area_args(polys, west, east, south, north, path):
-    """--bbox for the world, --region with the outline clipped to the band
-    otherwise, written to path. None when nothing of it is in the band."""
-    if polys is None:
-        return ["--bbox=%.4f,%s,%.4f,%s" % (west, south, east, north)]
-    part = clip_lon(polys, west, east)
-    if not part:
-        return None
-    with open(path, "w") as f:
-        json.dump(as_geojson(part), f)
-    return ["--region=" + path]
+def _varint(out, v):
+    while v >= 0x80:
+        out.append((v & 0x7F) | 0x80)
+        v >>= 7
+    out.append(v)
+
+
+def serialize_dir(entries):
+    """The specification's directory, gzipped: (tile id, run, offset,
+    length) in id order."""
+    b = bytearray()
+    _varint(b, len(entries))
+    last = 0
+    for tid, _, _, _ in entries:
+        _varint(b, tid - last)
+        last = tid
+    for e in entries:
+        _varint(b, e[1])
+    for e in entries:
+        _varint(b, e[3])
+    for i, e in enumerate(entries):
+        prev = entries[i - 1] if i else None
+        _varint(b, 0 if prev and e[2] == prev[2] + prev[3] else e[2] + 1)
+    return gzip.compress(bytes(b), mtime=0)
+
+
+def layout(tiles):
+    """Where everything goes: (entries, contents) -- directory entries
+    with runs, new offsets in id order (clustered), and the contents
+    [(source offset, length, new offset)] each once."""
+    new_off, contents, entries, at = {}, [], [], 0
+    for tid, off, ln in tiles:
+        if off not in new_off:
+            new_off[off] = at
+            contents.append((off, ln, at))
+            at += ln
+        o = new_off[off]
+        if entries and entries[-1][2] == o and \
+                entries[-1][0] + entries[-1][1] == tid:
+            t, r, oo, ll = entries[-1]
+            entries[-1] = (t, r + 1, oo, ll)
+        else:
+            entries.append((tid, 1, o, ln))
+    return entries, contents
+
+
+def directories(entries):
+    """(root, leaves) gzipped: one root if it fits beside the header in
+    the first 16 KiB, else leaves of a size that lets the root fit."""
+    root = serialize_dir(entries)
+    if HEADER_LEN + len(root) <= ROOT_READ:
+        return root, b""
+    per = 4096
+    while True:
+        leaves, rents = bytearray(), []
+        for i in range(0, len(entries), per):
+            chunk = serialize_dir(entries[i:i + per])
+            rents.append((entries[i][0], 0, len(leaves), len(chunk)))
+            leaves += chunk
+        root = serialize_dir(rents)
+        if HEADER_LEN + len(root) <= ROOT_READ:
+            return root, bytes(leaves)
+        per *= 2
+
+
+def write_header(h):
+    b = bytearray(HEADER_LEN)
+    b[0:7] = b"PMTiles"
+    b[7] = 3
+    struct.pack_into("<11Q", b, 8, h["root_off"], h["root_len"],
+                     h["meta_off"], h["meta_len"], h["leaf_off"],
+                     h["leaf_len"], h["data_off"], h["data_len"],
+                     h["addressed"], h["entries"], h["contents"])
+    b[96], b[97], b[98], b[99] = 1, 2, h["tile_comp"], h["tile_type"]
+    b[100], b[101] = h["min_zoom"], h["max_zoom"]
+    w, s, e, n = h["bounds"]
+    struct.pack_into("<4i", b, 102, *(int(round(v * 1e7)) for v in (w, s, e, n)))
+    b[118] = h["center_zoom"]
+    struct.pack_into("<2i", b, 119, int(round((w + e) / 2 * 1e7)),
+                     int(round((s + n) / 2 * 1e7)))
+    return bytes(b)
+
+
+def write_archive(index, tiles, path, min_zoom, max_zoom, bounds, extra,
+                  progress=None):
+    """tiles (from collect()) into a PMTiles archive at path, through
+    path.part. A file already at path at exactly this size is kept and
+    nothing fetched: True if so."""
+    entries, contents = layout(tiles)
+    root, leaves = directories(entries)
+    meta = dict(index.meta) if isinstance(index.meta, dict) else {}
+    meta.update(extra)
+    meta = gzip.compress(json.dumps(meta, sort_keys=True).encode(), mtime=0)
+    data_len = sum(c[1] for c in contents)
+    h = dict(root_off=HEADER_LEN, root_len=len(root))
+    h.update(meta_off=HEADER_LEN + len(root), meta_len=len(meta))
+    h.update(leaf_off=h["meta_off"] + len(meta), leaf_len=len(leaves))
+    h.update(data_off=h["leaf_off"] + len(leaves), data_len=data_len,
+             addressed=len(tiles), entries=len(entries),
+             contents=len(contents), tile_comp=index.tile_comp,
+             tile_type=index.tile_type, min_zoom=min_zoom, max_zoom=max_zoom,
+             bounds=bounds, center_zoom=max_zoom)
+    size = h["data_off"] + data_len
+    if os.path.exists(path) and os.path.getsize(path) == size:
+        return True
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    part = path + ".part"
+    with open(part, "wb") as f:
+        f.write(write_header(h) + root + meta + leaves)
+        # the tiles in output order, read in source order, neighbours in
+        # one request (GAP, CHUNK)
+        by_src = sorted(contents)
+        got = {}
+        i = 0
+        while i < len(by_src):
+            start = by_src[i][0]
+            j, end = i, by_src[i][0] + by_src[i][1]
+            while j + 1 < len(by_src) and by_src[j + 1][0] - end <= GAP and \
+                    by_src[j + 1][0] + by_src[j + 1][1] - start <= CHUNK:
+                j += 1
+                end = max(end, by_src[j][0] + by_src[j][1])
+            blob = index._read(index.data_off + start, end - start)
+            for off, ln, _ in by_src[i:j + 1]:
+                got[off] = blob[off - start:off - start + ln]
+            i = j + 1
+            if progress:
+                progress(index.read_bytes)
+        for off, _, _ in contents:
+            f.write(got[off])
+    os.replace(part, path)
+    return False
+
+
+def cell_bounds(x, y):
+    n = 1 << GRID_ZOOM
+    return (x_to_lon(x, n), y_to_lat(y + 1, n), x_to_lon(x + 1, n),
+            y_to_lat(y, n))
+
+
+def y_to_lat(y, n):
+    return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n))))
 
 
 def data_date(meta, src, today=None):
@@ -663,13 +724,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(
         description=__doc__.split("\n\n")[0].strip(),
         formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pmtiles", default="~/pmtiles")
     ap.add_argument("--src", default=SRC_DEFAULT)
-    ap.add_argument("--zoom", type=int,
-                    help="the highest zoom; 14 for the map")
-    ap.add_argument("--minzoom", type=int, default=None,
-                    help="default --zoom. 6 brings the overview (z12) and "
-                         "the status line's region and country (z6) too")
     ap.add_argument("--region", default=None,
                     help="ISO code (PT, US-OR), country or state name, or a "
                          "GeoJSON file. Default: the whole world")
@@ -679,35 +734,22 @@ def main(argv=None):
                          % MAINLAND_NEAR)
     ap.add_argument("--list", metavar="COUNTRY",
                     help="list a country's states and their codes, and stop")
-    ap.add_argument("--target", type=float, default=TARGET_DEFAULT,
-                    help="GB per file, under %.2f (FAT32)" % FAT32_GB)
-    ap.add_argument("--exfat", action="store_true",
-                    help="one file of any size: the card is exFAT")
-    ap.add_argument("--south", type=float, default=-85.0)
-    ap.add_argument("--north", type=float, default=85.0)
-    ap.add_argument("--prefix", default=None,
-                    help="default z<zoom>_<date>_, or "
-                         "<code>_z<zoom>_<date>_ for a region; the date "
-                         "is the map data's")
+    ap.add_argument("--south", type=float, default=-MAX_LAT)
+    ap.add_argument("--north", type=float, default=MAX_LAT)
+    ap.add_argument("--out", default=".",
+                    help="the card's top folder, or the CardputerZero's "
+                         "~/maps: the names file there, pieces in 8/<x>/")
     ap.add_argument("--ne-base", default=NE_BASE, help=argparse.SUPPRESS)
-    ap.add_argument("--run", action="store_true", help="run the extracts too")
+    ap.add_argument("--run", action="store_true",
+                    help="write the files; without it, only say what they "
+                         "would be")
     a = ap.parse_args(argv)
 
     if a.list:
         list_states(a.list, a.ne_base)
         return 0
-    if a.zoom is None:
-        ap.error("--zoom is required")
-    if not a.exfat and a.target >= FAT32_GB:
-        raise SystemExit("--target must stay under the %.2f GB FAT32 limit; "
-                         "--exfat for one file of any size" % FAT32_GB)
-    minzoom = a.zoom if a.minzoom is None else a.minzoom
-    if not 0 <= minzoom <= a.zoom:
-        raise SystemExit("--minzoom must be 0..--zoom")
-    pmtiles = os.path.expanduser(a.pmtiles)
 
-    polys, label = None, "world"
-    west, east, south, north = -180.0, 180.0, a.south, a.north
+    polys, label, stem = None, "world", "world"
     if a.region:
         label, polys = find_region(a.region, a.ne_base)
         if a.mainland:
@@ -717,75 +759,74 @@ def main(argv=None):
         b = bounds(polys)
         if b is None:
             raise SystemExit("%s has no area" % label)
-        west, south, east, north = b
-        print("# %s: lon %.2f..%.2f, lat %.2f..%.2f"
-              % (label, west, east, south, north))
+        print("# %s: lon %.2f..%.2f, lat %.2f..%.2f" % ((label,) + (b[0], b[2], b[1], b[3])))
+        # named for the ISO code where there is one
+        m = re.search(r"\(([^()]+)\)$", label)
+        stem = slug(m.group(1) if m else label)
 
-    zl = "z%d" % a.zoom if minzoom == a.zoom else "z%d-%d" % (minzoom, a.zoom)
-
-    # One walk of the build's index sizes every band, where the original
-    # asked `pmtiles extract --dry-run` up to nine times a band, each
-    # reading the directories again (0055).
     index = Index(a.src)
-    if index.max_zoom < a.zoom:
-        raise SystemExit("%s stops at zoom %d" % (a.src, index.max_zoom))
-    minzoom = max(minzoom, index.min_zoom)
+    if index.max_zoom < MAP_ZOOM:
+        raise SystemExit("%s stops at zoom %d; the map needs %d"
+                         % (a.src, index.max_zoom, MAP_ZOOM))
+    date = data_date(index.meta, a.src)
+    cells = grid_cells(polys, a.south, a.north)
+    count = sum(len(ys) for ys in cells.values())
+    print("# %d pieces in %d column folders, dated %s" % (count, len(cells), date))
+    extra = {"errant:extract": {
+        "region": label, "source": a.src, "by": "errant-moving-map plan_extracts.py",
+        "made": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}}
 
     def progress(n):
-        print("  index: %.1f MB read" % (n / 1e6), file=sys.stderr)
+        print("\r  %.1f MB read" % (n / 1e6), end="", file=sys.stderr)
 
-    cols = column_bytes(index, minzoom, a.zoom, polys, south, north,
-                        progress)
-    target = 0 if a.exfat else a.target * 1e9
-    bands = plan_columns(cols, a.zoom, target)
-    if not bands:
-        raise SystemExit("the build has no tiles there")
-    if polys is not None:
-        # held to the region's own longitudes, so its header boxes are
-        bands = [(max(w, west), min(e, east), g) for w, e, g in bands]
-    print("# read %.1f MB of the build's index, once"
-          % (index.read_bytes / 1e6), file=sys.stderr)
-
-    if a.prefix is not None:
-        prefix = a.prefix
-    else:
-        # Dated by the data, as web/index.html names its files, so the map
-        # asks the newest first (0053): us-or_z14_20261203_00.
-        date = data_date(index.meta, a.src)
-        if a.region:
-            # Named for the ISO code where there is one.
-            m = re.search(r"\(([^()]+)\)$", label)
-            prefix = "%s_%s_%s_" % (slug(m.group(1) if m else label), zl, date)
+    total, kept, made = 0, 0, 0
+    # region and country names: one file for the area, zoom 6
+    if index.min_zoom <= NAME_ZOOM:
+        if polys is None:
+            n = 1 << NAME_ZOOM
+            ids = sorted(fwt.zxy_to_tileid(NAME_ZOOM, x, y) for x in range(n) for y in range(n))
+            box = (-180.0, a.south, 180.0, a.north)
         else:
-            prefix = "%s_%s_" % (zl, date)
+            ids = list(wanted_ids(polys, NAME_ZOOM, NAME_ZOOM))
+            box = bounds(polys)
+        tiles = collect(index, ids)
+        name = "%s_%d_%s.pmtiles" % (stem, NAME_ZOOM, date)
+        size = sum(t[2] for t in tiles)
+        total += size
+        print("%s  %d tiles, %.1f MB" % (name, len(tiles), size / 1e6))
+        if a.run and tiles:
+            skipped = write_archive(index, tiles, os.path.join(a.out, name), NAME_ZOOM, NAME_ZOOM, box, extra)
+            kept += skipped
+            made += not skipped
 
-    # src: an estimate from the tiles' own sizes; directories and the
-    # header add well under a percent.
-    print("\n# %s: %d files, about %.2f GB total\n"
-          % (zl, len(bands), sum(b[2] for b in bands) / 1e9))
-    cmds = []
-    for i, (w, e, g) in enumerate(bands):
-        stem = (prefix.rstrip("_") if len(bands) == 1
-                else "%s%02d" % (prefix, i))
-        # The shape each command reads is kept beside it, so the printed
-        # commands can be run later as they stand.
-        area = area_args(polys, w, e, south, north, stem + ".geojson")
-        if area is None:
-            continue
-        cmd = [pmtiles, "extract", a.src, stem + ".pmtiles",
-               "--minzoom=%d" % minzoom, "--maxzoom=%d" % a.zoom] + area
-        print("# %5.2f GB  lon %8.2f .. %8.2f" % (g / 1e9, w, e))
-        if g > FAT32_GB * 1e9 and not a.exfat:
-            print("# WARNING: over FAT32's limit even so: one column of "
-                  "this zoom is that dense; --exfat", file=sys.stderr)
-        print(" ".join(cmd))
-        cmds.append(cmd)
-
+    # the pieces, a column at a time
+    for x, ys in cells.items():
+        ids = []
+        for y in ys:
+            ids.extend(piece_ids(x, y))
+        ids.sort()
+        tiles = collect(index, ids, progress if a.run else None)
+        by_cell = {}
+        for t in tiles:
+            z, tx, ty = tileid_to_zxy(t[0])
+            by_cell.setdefault(ty >> (z - GRID_ZOOM), []).append(t)
+        for y in sorted(by_cell):
+            name = piece_name(x, y, date)
+            size = sum(t[2] for t in by_cell[y])
+            total += size
+            print("%s  %d tiles, %.1f MB" % (os.path.join(piece_dir(x), name), len(by_cell[y]), size / 1e6))
+            if a.run:
+                skipped = write_archive(index, by_cell[y], os.path.join(a.out, piece_dir(x), name),
+                                        OVERVIEW_ZOOM, MAP_ZOOM, cell_bounds(x, y), extra)
+                kept += skipped
+                made += not skipped
+    # src: the tiles' own sizes; a shared tile counted each time, so an
+    # upper bound; directories add well under a percent.
+    print("# about %.2f GB at most" % (total / 1e9))
     if a.run:
-        for c in cmds:
-            print("\n>>> %s" % " ".join(c), file=sys.stderr)
-            if subprocess.run(c).returncode != 0:
-                raise SystemExit("extract failed")
+        print("\n# %d written, %d already there, into %s" % (made, kept, a.out))
+    else:
+        print("# --run to write them")
     return 0
 
 

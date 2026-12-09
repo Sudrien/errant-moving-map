@@ -10,8 +10,8 @@
 
   The same job as m5tab5/tools/plan_extracts.py and `pmtiles extract`,
   with nothing to install: read the build's directories over HTTP range
-  requests, pick the tiles a region's outline touches, and write new
-  PMTiles archives -- split under FAT32's 4 GiB, or one file for exFAT --
+  requests, pick the zoom-8 tiles a region's outline touches, and write
+  a grid piece per tile (0075, m5tab5/main/mapgrid.h) and a names file --
   straight to a folder (Chromium's File System Access) or to the
   browser's private storage and then a download (everything else).
 
@@ -98,7 +98,7 @@ progress { width: 100%; height: 10px; margin-top: 10px; }
       be hotlinked for regular use, so the default is the
       <a href="https://source.coop/protomaps/openstreetmap">Source Cooperative mirror</a>;
       their daily builds are there for the odd download.</p>
-    <p id="srcinfo" class="hint">It is read when you work out the files, or change it here.</p>
+    <p id="srcinfo" class="hint">It is read when you work out the pieces, or change it here.</p>
   </section>
 
   <section>
@@ -129,21 +129,13 @@ progress { width: 100%; height: 10px; margin-top: 10px; }
   </section>
 
   <section>
-    <h2><span class="n">3</span>What to include</h2>
-    <label for="zooms">Zoom levels</label>
-    <select id="zooms">
-      <option value="6">6–14: the map, the soft overview, town and region names (recommended)</option>
-      <option value="12">12–14: the map, the overview and town names</option>
-      <option value="14">14 only: the map</option>
-      <option value="0">0–14: everything</option>
-    </select>
-    <label>The card</label>
-    <div class="choices">
-      <label><input type="radio" name="fs" value="fat32" checked> FAT32: split into files under 4 GB</label>
-      <label><input type="radio" name="fs" value="exfat"> exFAT: one file of any size</label>
-    </div>
+    <h2><span class="n">3</span>Plan</h2>
+    <p class="hint">Maps come as pieces, one per zoom-8 tile the area touches (about 110 km
+    across at 45°), each holding zoom 12 and zoom 14 for the whole tile -- what the map
+    reads -- and one small file of region names. Pieces go in folders,
+    <code>8/&lt;x&gt;/</code>; one already there is not fetched again.</p>
     <div class="row" style="margin-top:12px">
-      <button id="plan" class="primary" type="button" disabled>Work out the files</button>
+      <button id="plan" class="primary" type="button" disabled>Work out the pieces</button>
       <button id="cancel" type="button" hidden>Cancel</button>
     </div>
     <progress id="prog" hidden></progress>
@@ -152,9 +144,10 @@ progress { width: 100%; height: 10px; margin-top: 10px; }
 
   <section id="out" hidden>
     <h2><span class="n">4</span>Save</h2>
-    <table id="files"><thead><tr><th>File</th><th class="num">Tiles</th><th class="num">Size</th><th>Longitude</th><th></th></tr></thead><tbody></tbody></table>
+    <table id="files"><thead><tr><th>File</th><th class="num">Tiles</th><th class="num">Size</th><th></th></tr></thead><tbody></tbody></table>
     <div class="row" style="margin-top:12px">
       <button id="saveall" class="primary" type="button" hidden>Choose the card (or a folder) and save</button>
+      <button id="sendall" type="button" hidden>Send all to the Tab5</button>
     </div>
     <p id="savehint" class="hint"></p>
   </section>
@@ -195,9 +188,6 @@ progress { width: 100%; height: 10px; margin-top: 10px; }
 // directory that fits in the first 16 KiB together with it.
 const HEADER_LEN = 127, ROOT_MAX = 16384;
 const PMT_NONE = 1, PMT_GZIP = 2;
-// src: README.md: FAT32 caps a file at 2^32 bytes; the plan aims under
-// it as plan_extracts.py's TARGET_DEFAULT does.
-const FAT32_BYTES = 4294967295, TARGET_BYTES = 3.2e9;
 // src: Web Mercator's limit, atan(sinh(pi)).
 const MAX_LAT = 85.0511287798;
 // Chosen, not measured: ranges closer than this are read in one request
@@ -513,6 +503,79 @@ function wantedIds(polys, minZoom, maxZoom) {
   return ids;
 }
 
+// ---- grid pieces (0075; m5tab5/main/mapgrid.h)
+// What the map reads: 14 the map, 12 the overview and towns, 6 region
+// names. 12 and 14 go into a piece per zoom-8 tile, the whole tile,
+// whatever area asked: the same file whichever download brought it.
+const NAME_ZOOM = 6, OVERVIEW_ZOOM = 12, MAP_ZOOM = 14, GRID_ZOOM = 8;
+
+// The zoom-8 tiles an area's zoom-14 cover touches, as x << 8 | y, sorted.
+function gridCells(polys) {
+  const cells = new Set(), d = MAP_ZOOM - GRID_ZOOM;
+  for (const { y, spans } of cover(polys, MAP_ZOOM)) for (const [a, b] of spans)
+    for (let x = a >> d; x <= b >> d; x++) cells.add(x << 8 | y >> d);
+  return [...cells].sort((a, b) => a - b);
+}
+
+// Every zoom-12 and zoom-14 tile id under those cells, and the names
+// zoom's cover of the area if withNames, sorted.
+function gridIds(polys, withNames) {
+  const cells = gridCells(polys), per = 4 ** (OVERVIEW_ZOOM - GRID_ZOOM) + 4 ** (MAP_ZOOM - GRID_ZOOM);
+  if (cells.length * per > MAX_TILES)
+    throw new Error(`${cells.length} pieces is more than this page can hold; choose a smaller area, or use plan_extracts.py`);
+  const names = withNames ? wantedIds(polys, NAME_ZOOM, NAME_ZOOM) : new Float64Array(0);
+  const ids = new Float64Array(cells.length * per + names.length);
+  let k = 0;
+  for (const c of cells) {
+    const cx = c >> 8, cy = c & 255;
+    for (const z of [OVERVIEW_ZOOM, MAP_ZOOM]) {
+      const n = 2 ** (z - GRID_ZOOM);
+      for (let y = cy * n; y < cy * n + n; y++) for (let x = cx * n; x < cx * n + n; x++) ids[k++] = zxyToId(z, x, y);
+    }
+  }
+  ids.set(names, k);
+  ids.sort();
+  return ids;
+}
+
+// A piece's name, and its folder: 8/41/8-41-89_12-14_20261203.pmtiles.
+// By column because FAT32 holds some 16,000 names this long a folder
+// and the world is 65,536 pieces.
+function pieceName(x, y, date) { return `${GRID_ZOOM}-${x}-${y}_${OVERVIEW_ZOOM}-${MAP_ZOOM}_${date}.pmtiles`; }
+function pieceDir(x) { return `${GRID_ZOOM}/${x}`; }
+
+// The collected tiles into files: the names file (stem_6_date), then a
+// piece per zoom-8 tile in order: {idx, tiles, bytes (an estimate), bounds,
+// name, dir ('' for the top folder), minZoom, maxZoom}, for writeArchive().
+function planPieces(t, stem, date) {
+  const byCell = new Map(), names = [];
+  for (let i = 0; i < t.ids.length; i++) {
+    const [z, x, y] = idToZxy(t.ids[i]);
+    if (z < GRID_ZOOM) { names.push(i); continue; }
+    const key = (x >> (z - GRID_ZOOM)) << 8 | (y >> (z - GRID_ZOOM));
+    if (!byCell.has(key)) byCell.set(key, []);
+    byCell.get(key).push(i);
+  }
+  const file = (idx, name, dir, minZoom, maxZoom) => {
+    const used = new Set();
+    let bytes = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    const N = 2 ** maxZoom;
+    for (const i of idx) {
+      if (!used.has(t.offs[i])) { used.add(t.offs[i]); bytes += t.lens[i]; }
+      const [z, x, y] = idToZxy(t.ids[i]), k = 2 ** (maxZoom - z);
+      x0 = Math.min(x0, x * k); x1 = Math.max(x1, x * k + k - 1);
+      y0 = Math.min(y0, y * k); y1 = Math.max(y1, y * k + k - 1);
+    }
+    return { idx: Uint32Array.from(idx), tiles: idx.length, bytes: HEADER_LEN + bytes + idx.length * 4 + ROOT_MAX,
+      bounds: [xToLon(x0, N), yToLat(y1 + 1, N), xToLon(x1 + 1, N), yToLat(y0, N)], name, dir, minZoom, maxZoom };
+  };
+  const out = [];
+  if (names.length) out.push(file(names, `${stem}_${NAME_ZOOM}_${date}.pmtiles`, '', NAME_ZOOM, NAME_ZOOM));
+  for (const key of [...byCell.keys()].sort((a, b) => a - b))
+    out.push(file(byCell.get(key), pieceName(key >> 8, key & 255, date), pieceDir(key >> 8), OVERVIEW_ZOOM, MAP_ZOOM));
+  return out;
+}
+
 function lowerBound(a, v) {
   let lo = 0, hi = a.length;
   while (lo < hi) { const m = (lo + hi) >>> 1; if (a[m] < v) lo = m + 1; else hi = m; }
@@ -656,64 +719,6 @@ async function collectTiles(src, arch, want, progress, signal) {
   const ids = new Float64Array(n), offs = new Float64Array(n), lens = new Float64Array(n);
   for (let i = 0; i < n; i++) { const j = perm[i]; ids[i] = got.ids[j]; offs[i] = got.offs[j]; lens[i] = got.lens[j]; }
   return { ids, offs, lens, dirBytes };
-}
-
-// ---- the files
-// Split by longitude, as plan_extracts.py does, because the device picks
-// an archive by the box in its header (mapset.c mapset_covers). Cut on
-// maxZoom tile columns, so the boxes meet at tile edges and neither
-// claims the other's tiles. A tile below maxZoom goes into every file
-// whose columns it overlaps: those are a small part of the whole.
-function planFiles(t, minZoom, maxZoom, target) {
-  const n = t.ids.length, zs = new Uint8Array(n), xs = new Uint32Array(n), ys = new Uint32Array(n);
-  for (let i = 0; i < n; i++) { const [z, x, y] = idToZxy(t.ids[i]); zs[i] = z; xs[i] = x; ys[i] = y; }
-  const span = i => { const k = Math.pow(2, maxZoom - zs[i]); return [xs[i] * k, xs[i] * k + k - 1]; };
-
-  // bytes by maxZoom column, a shared tile (the sea) counted once
-  const col = new Map(), seen = new Set();
-  for (let i = 0; i < n; i++) {
-    if (seen.has(t.offs[i])) continue;
-    seen.add(t.offs[i]);
-    const c = span(i)[0];
-    col.set(c, (col.get(c) || 0) + t.lens[i]);
-  }
-  const cols = [...col.keys()].sort((a, b) => a - b);
-  const bands = [];
-  if (!target || !cols.length) bands.push([cols[0] || 0, cols[cols.length - 1] || 0]);
-  else {
-    let start = cols[0], acc = 0;
-    for (let j = 0; j < cols.length; j++) {
-      const b = col.get(cols[j]);
-      if (acc > 0 && acc + b > target) { bands.push([start, cols[j] - 1]); start = cols[j]; acc = 0; }
-      acc += b;
-    }
-    bands.push([start, cols[cols.length - 1]]);
-  }
-
-  const N = Math.pow(2, maxZoom);
-  return bands.map(([c0, c1]) => {
-    const idx = [];
-    let bytes = 0, y0 = Infinity, y1 = -Infinity, x0 = Infinity, x1 = -Infinity;
-    const used = new Set();
-    for (let i = 0; i < n; i++) {
-      const [a, b] = span(i);
-      if (b < c0 || a > c1) continue;
-      idx.push(i);
-      if (!used.has(t.offs[i])) { used.add(t.offs[i]); bytes += t.lens[i]; }
-      // the box: every tile's extent, in maxZoom tiles, with its
-      // longitude held to this file's columns
-      const k = Math.pow(2, maxZoom - zs[i]), ya = ys[i] * k, yb = ya + k - 1;
-      if (ya < y0) y0 = ya; if (yb > y1) y1 = yb;
-      if (Math.max(a, c0) < x0) x0 = Math.max(a, c0); if (Math.min(b, c1) > x1) x1 = Math.min(b, c1);
-    }
-    if (x0 === Infinity) { x0 = c0; x1 = c1; y0 = 0; y1 = N - 1; }
-    // src: a directory entry is a few bytes compressed; 4 is generous.
-    const est = HEADER_LEN + bytes + idx.length * 4 + ROOT_MAX;
-    return {
-      idx: Uint32Array.from(idx), tiles: idx.length, bytes: est,
-      bounds: [xToLon(x0, N), yToLat(y1 + 1, N), xToLon(x1 + 1, N), yToLat(y0, N)],
-    };
-  });
 }
 
 // The date of the map data, YYYYMMDD, for the file names: the time
@@ -1172,8 +1177,6 @@ $('usebbox').addEventListener('click', () => {
   }
   setRegion('Box ' + v.map(x => x.toFixed(2)).join(', '), '', boxPolygon(...v), 'box');
 });
-for (const el of [$('zooms'), ...document.querySelectorAll('input[name=fs]')])
-  el.addEventListener('change', () => { ui.plan = null; $('out').hidden = true; });
 
 // ---- plan
 function slug(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'region'; }
@@ -1187,29 +1190,22 @@ $('plan').addEventListener('click', async () => {
     setStatus('Reading the build\'s header…');
     const arch = await openArchive(src);
     describeSource(arch);
-    const maxZoom = 14, minZoom = Math.max(+$('zooms').value, arch.h.minZoom);
-    if (arch.h.maxZoom < maxZoom) throw new Error('the source stops at zoom ' + arch.h.maxZoom + '; the map needs 14');
-    setStatus('Working out which tiles the area touches…');
+    if (arch.h.maxZoom < MAP_ZOOM) throw new Error('the source stops at zoom ' + arch.h.maxZoom + '; the map needs 14');
+    setStatus('Working out which pieces the area touches…');
     await new Promise(r => setTimeout(r, 0));
-    const polys = regionPolys(), want = wantedIds(polys, minZoom, maxZoom);
+    const polys = regionPolys(), want = gridIds(polys, arch.h.minZoom <= NAME_ZOOM);
     setStatus(`Reading the build's directories for ${want.length.toLocaleString()} tiles…`);
     const t = await collectTiles(src, arch, want, (b, n) => setStatus(`Reading directories: ${fmtBytes(b)}, ${n.toLocaleString()} tiles found…`), signal);
     if (!t.ids.length) throw new Error('the build has no tiles there');
-    const exfat = document.querySelector('input[name=fs]:checked').value === 'exfat';
-    const files = planFiles(t, minZoom, maxZoom, exfat ? 0 : TARGET_BYTES);
-    const zl = minZoom === maxZoom ? 'z' + maxZoom : `z${minZoom}-${maxZoom}`;
     // dated by the data, so a newer cut sits beside an older one rather
     // than over it -- and today's date when the build does not say
     const date = dataDate(arch.meta, src.url) || new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const stem = slug(ui.region.stem) + '_' + zl + '_' + date;
-    files.forEach((f, i) => { f.name = files.length === 1 ? stem + '.pmtiles' : `${stem}_${String(i).padStart(2, '0')}.pmtiles`; });
-    ui.plan = { src, arch, t, files, minZoom, maxZoom };
+    const files = planPieces(t, slug(ui.region.stem), date);
+    ui.plan = { src, arch, t, files };
     ui.saved = {};
     showPlan();
-    const total = files.reduce((a, f) => a + f.bytes, 0);
-    setStatus(`${files.length} file${files.length > 1 ? 's' : ''}, about ${fmtBytes(total)}.` +
-      (files.some(f => f.bytes > FAT32_BYTES) && !exfat ? ' One is over 4 GB even so: a very dense area. Use exFAT, or a smaller area.' : ''),
-      files.some(f => f.bytes > FAT32_BYTES) && !exfat ? 'warn' : '');
+    const total = files.reduce((a, f) => a + f.bytes, 0), pieces = files.filter(f => f.dir).length;
+    setStatus(`${pieces} piece${pieces === 1 ? '' : 's'}` + (files.length > pieces ? ' and the names file' : '') + `, about ${fmtBytes(total)}.`);
   } catch (e) {
     setStatus(e.name === 'AbortError' ? 'Cancelled.' : e.message, e.name === 'AbortError' ? '' : 'bad');
   } finally { busy(false); }
@@ -1222,7 +1218,7 @@ function showPlan() {
   const tb = $('files').querySelector('tbody'); tb.textContent = '';
   ui.plan.files.forEach((f, i) => {
     const tr = document.createElement('tr');
-    const cells = [f.name, f.tiles.toLocaleString(), '≈ ' + fmtBytes(f.bytes), `${f.bounds[0].toFixed(2)} … ${f.bounds[2].toFixed(2)}`];
+    const cells = [(f.dir ? f.dir + '/' : '') + f.name, f.tiles.toLocaleString(), '≈ ' + fmtBytes(f.bytes)];
     cells.forEach((c, j) => { const td = document.createElement('td'); td.textContent = c; if (j === 1 || j === 2) td.className = 'num'; tr.append(td); });
     const td = document.createElement('td');
     if (!canPickFolder) {
@@ -1233,7 +1229,7 @@ function showPlan() {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Send to the Tab5';
       b.style.marginLeft = '6px';
       b.addEventListener('click', async () => {
-        try { const file = await fileForSend(i); await sendToTab5(f.name, file); }
+        try { const file = await fileForSend(i); await sendToTab5(cardPath(f), file); }
         catch (e) { sendSay(e.name === 'AbortError' ? 'Cancelled.' : e.message, e.name === 'AbortError' ? '' : 'bad'); }
       });
       td.append(b);
@@ -1241,10 +1237,11 @@ function showPlan() {
     tr.append(td); tb.append(tr);
   });
   $('saveall').hidden = !canPickFolder;
+  $('sendall').hidden = !canSerial || !canOpfs;
   $('savehint').textContent = canPickFolder
-    ? 'Pick the card\'s top folder: the map opens every .pmtiles file there. Each file is written as it downloads.'
+    ? 'Pick the card\'s top folder (or the CardputerZero\'s ~/maps): the names file goes there, each piece into 8/<x>/, written as it downloads; pieces already there are kept.'
     : canOpfs
-      ? 'This browser cannot write to a folder you choose, so each file is built in its private storage first and then downloaded. Do one at a time; copy each to the top folder of the card. Chrome or Edge can save to the card directly.'
+      ? 'This browser cannot write to a folder you choose, so each file is built in its private storage first and then downloaded. Do one at a time; copy each to the top folder of the card -- the map finds pieces there too, or tidy them into 8/<x>/ (as the table shows). Chrome or Edge can save to the card directly.'
       : 'This browser has neither folder access nor private storage; files are built in memory, which may fail for large ones. Chrome or Edge can save to the card directly.';
   $('out').hidden = false;
 }
@@ -1261,7 +1258,7 @@ async function runOne(i, sink, skip) {
   p.src.signal = ui.abort.signal;
   p.src.onWait = ms => setStatus(`The source asked to wait; trying again in ${Math.round(ms / 1000)} s…`, 'warn');
   return writeArchive(p.src, p.arch, p.t, f, sink, {
-    minZoom: p.minZoom, maxZoom: p.maxZoom, meta: extractMeta(), signal: ui.abort.signal, skip,
+    minZoom: f.minZoom, maxZoom: f.maxZoom, meta: extractMeta(), signal: ui.abort.signal, skip,
     progress: (d, tot) => { progress(d, tot); setStatus(`${f.name}: ${fmtBytes(d)} of ${fmtBytes(tot)}`); },
   });
 }
@@ -1276,34 +1273,38 @@ $('saveall').addEventListener('click', async () => {
     let kept = 0;
     for (let i = 0; i < p.files.length; i++) {
       const name = p.files[i].name;
+      // a piece into its column's folder, 8/<x>/, made as needed
+      let into = dir;
+      for (const part of (p.files[i].dir ? p.files[i].dir.split('/') : []))
+        into = await into.getDirectoryHandle(part, { create: true });
       // A file already there at exactly the size this one will be is a
       // finished earlier save -- a cancelled one is discarded, never
       // left part-written -- so it is kept and nothing fetched (0056).
       let have = -1;
-      try { have = (await (await dir.getFileHandle(name)).getFile()).size; } catch (e) { /* not there */ }
+      try { have = (await (await into.getFileHandle(name)).getFile()).size; } catch (e) { /* not there */ }
       let w = null;
       const sink = {
-        write: async b => { if (!w) w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(b); },
+        write: async b => { if (!w) w = await (await into.getFileHandle(name, { create: true })).createWritable(); await w.write(b); },
         close: async () => { if (w) await w.close(); },
       };
       try {
         const r = await runOne(i, sink, have >= 0 ? total => total === have : null);
         if (r.skipped) kept++;
-        ui.saved[name] = await dir.getFileHandle(name);    // 0059: to send it from
+        ui.saved[name] = await into.getFileHandle(name);   // 0059: to send it from
       } catch (e) { if (w) { try { await w.abort(); } catch (e2) { /* gone */ } } throw e; }
     }
     const n = p.files.length, plural = k => k === 1 ? '' : 's';
     setStatus(kept === n ? (n === 1 ? `${p.files[0].name} was already in “${dir.name}”; nothing was downloaded.` : `All ${n} files were already in “${dir.name}”; nothing was downloaded.`)
       : `Saved ${n - kept} file${plural(n - kept)} to “${dir.name}”` + (kept ? `; ${kept} already there.` : '.'));
   } catch (e) {
-    setStatus(e.name === 'AbortError' ? 'Cancelled; the file being written was discarded.' : e.message, e.name === 'AbortError' ? '' : 'bad');
+    setStatus(e.name === 'AbortError' ? 'Cancelled; the file being written was discarded, the finished ones kept.' : e.message, e.name === 'AbortError' ? '' : 'bad');
   } finally { busy(false); }
 });
 
 function offer(url, name) {
   const a = document.createElement('a'); a.href = url; a.download = name;
   document.body.append(a); a.click(); a.remove();
-  setStatus(`${name} is downloading. Copy it to the top folder of the card.`);
+  setStatus(`${name} is downloading. Copy it to the top folder of the card (a piece may go in its 8/<x>/ folder instead).`);
 }
 
 // Memory, for a browser with neither: the parts become a Blob.
@@ -1528,6 +1529,20 @@ $('reboot').addEventListener('click', async () => {
 
 // A file for this plan's row i, to send: the one saved to a folder, the
 // one built in private storage, or built now into private storage.
+// Where a file goes on the card: a piece in its folder. The Tab5's
+// YMODEM makes the folders a path names (feckless_console ymodem.c).
+function cardPath(f) { return (f.dir ? f.dir + '/' : '') + f.name; }
+
+// Every file, one after another, each built in private storage then sent.
+$('sendall').addEventListener('click', async () => {
+  for (let i = 0; i < ui.plan.files.length; i++) {
+    const f = ui.plan.files[i];
+    try { await sendToTab5(cardPath(f), await fileForSend(i)); }
+    catch (e) { sendSay(e.name === 'AbortError' ? 'Cancelled.' : e.message, e.name === 'AbortError' ? '' : 'bad'); return; }
+    if (ui.abort && ui.abort.signal.aborted) return;
+  }
+});
+
 async function fileForSend(i) {
   const f = ui.plan.files[i];
   if (ui.saved[f.name]) return ui.saved[f.name].getFile();
