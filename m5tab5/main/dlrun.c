@@ -145,7 +145,8 @@ static void dl_task(void *arg)
 {
     (void)arg;
     static dlpiece_src_t src;
-    static char err[96], path[96], part[100], folder[48], name[64];
+    /* sized for the longest name: "/sd/" + 63 + ".part" */
+    static char err[96], path[128], part[136], folder[80], name[64];
     char build[16];
     lock();
     snprintf(build, sizeof(build), "%s", s_st.build);
