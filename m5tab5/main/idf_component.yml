@@ -53,6 +53,18 @@ dependencies:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_console
     version: "main"
+  # esp_hosted below 3.1.0, as Defeatist's 8097, on top of
+  # feckless_network_handler's own ">=3.0.2". 3.1.0 fixes its SDIO RX
+  # staging buffers at 1536 bytes for a co-processor that sends no
+  # SDIO_MODE TLV -- the Tab5's C6 firmware sends none, and cannot be
+  # updated here -- and refuses any larger read, while the host still
+  # streams and the C6 still batches frames: "SDIO RX read (2048 bytes)
+  # exceeds staging target (1536 bytes)", a lost frame, and a tile range
+  # that stalled at 6107 of 15559 bytes until the TLS connection aborted.
+  # 3.0.10 sizes the buffer to the read. A manifest change: the lock
+  # re-resolves on the next build; it should land on 3.0.10.
+  espressif/esp_hosted: ">=3.0.7,<3.1.0"
+
   # Wi-Fi through the C6, saved networks, USB Ethernet. Brings
   # esp_hosted, esp_wifi_remote, esp_usbh_asix and iot_usbh_ecm with it;
   # its idf_component.yml says why each is pinned or not.
