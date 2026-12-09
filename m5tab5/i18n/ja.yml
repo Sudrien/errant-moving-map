@@ -9,11 +9,15 @@ ja:
     # errant.c
     "%.31s - libraries and the world map": "%.31s - ライブラリと世界地図"
     # errant.c
+    "%d%% of %.1f MB": ~
+    # errant.c
     "%d-%d of %d": "%d-%d / %d"
     # errant.c
     "%s   %.1f km   %03d deg": "%s   %.1f km   %03d°"
     # errant.c
     "%s   %d m   %03d deg": "%s   %d m   %03d°"
+    # errant.c
+    "%s %d in view, SNR %d-%d": "%s 見える %d、SNR %d-%d"
     # waypoints.c
     "%s: %.1f km %s": "%s: %.1f km %s"
     # waypoints.c
@@ -30,6 +34,8 @@ ja:
     "About %u KB, saved to the SD card.": "約 %u KB、SD カードに保存します。"
     # errant.c
     "Add a network": "ネットワーク追加"
+    # errant.c
+    "Around here: the four pieces nearest, some 220 km square, zoom 12 and 14": ~
     # batttext.c
     "BATT": "電池"
     # batttext.c
@@ -47,11 +53,23 @@ ja:
     # errant.c
     "Cancel": "キャンセル"
     # errant.c
+    "Cancelled. Pieces finished are kept; download again to carry on.": ~
+    # errant.c
     "Choose a network": "ネットワークを選択"
+    # errant.c
+    "Data  %llu bytes, %llu sentences, %llu rejected": "データ  %llu バイト、%llu 文、%llu 不正"
     # errant.c
     "Download": "ダウンロード"
     # errant.c
     "Download fonts?": "フォントをダウンロードしますか？"
+    # errant.c
+    "Downloading. The map goes on meanwhile; leaving this page does not stop it.": ~
+    # errant.c
+    "Finding the newest map data...": ~
+    # errant.c
+    "First fix  %s, good fix %s": ~
+    # errant.c
+    "Fix  %s, %s  HDOP %.2f": "測位  %s、%s  HDOP %.2f"
     # fonts.c
     "Fonts downloaded: in use now, from the SD card.": "フォントを取得しました: SD カードから使用中。"
     # fonts.c
@@ -64,8 +82,14 @@ ja:
     "Hide": "隠す"
     # errant.c
     "Join and save": "接続して保存"
+    # errant.c
+    "Last sentences": ~
+    # errant.c
+    "Maps": ~
     # batttext.c
     "NO BATT": "電池なし"
+    # errant.c
+    "Needs a network: settings, wifi network.": ~
     # errant.c
     "Network": "ネットワーク"
     # errant.c
@@ -74,6 +98,8 @@ ja:
     "Networks with no password are not kept.": "パスワードのないネットワークは保存しません。"
     # errant.c
     "Next": "次へ"
+    # errant.c
+    "No fix and no place on the map yet.": ~
     # errant.c
     "No maps on the card": "カードに地図がありません"
     # errant.c
@@ -85,15 +111,25 @@ ja:
     # errant.c
     "Out of memory": "メモリ不足"
     # errant.c
+    "PPS  %u pulses": ~
+    # errant.c
     "Password": "パスワード"
+    # errant.c
+    "Position  %.6f, %.6f  altitude %.0f m": "位置  %.6f, %.6f  高度 %.0f m"
     # errant.c
     "Powering off. Charge the Tab5 to go on.": "電源を切ります。Tab5 を充電してください。"
     # errant.c
     "Prev": "前へ"
     # errant.c
+    "Receiver": "受信機"
+    # errant.c
     "Show": "表示"
     # errant.c
     "Some names on the map need fonts from the internet.": "地図上の一部の名前にはネットのフォントが必要です。"
+    # errant.c
+    "Speed  %.1f km/h  course %.0f": "速度  %.1f km/h  進路 %.0f"
+    # errant.c
+    "Stopped: %s. Download again to carry on.": ~
     # errant.c
     "Tap here to close Wi-Fi setup": "ここをタップして Wi-Fi 設定を閉じる"
     # errant.c
@@ -157,6 +193,8 @@ ja:
     # errant.c
     "del": "削除"
     # errant.c
+    "done": ~
+    # errant.c
     "down": "下"
     # errant.c
     "drawing": "描画中"
@@ -185,6 +223,8 @@ ja:
     # errant.c
     "low": "低"
     # errant.c
+    "map data of %s, from build.protomaps.com": ~
+    # errant.c
     "medium": "中"
     # errant.c
     "names drawn over the map - instant either way": "地図上に名前を表示 - すぐ切替"
@@ -195,7 +235,11 @@ ja:
     # errant.c
     "no memory": "メモリ不足"
     # errant.c
+    "none": "なし"
+    # errant.c
     "none yet - save here drops one": "まだありません - 「ここを保存」で追加"
+    # errant.c
+    "nothing from the receiver yet": ~
     # errant.c
     "off": "オフ"
     # errant.c
@@ -209,11 +253,17 @@ ja:
     # errant.c
     "points (%d)": "地点（%d）"
     # errant.c
+    "reading the directories": ~
+    # errant.c
+    "receiver": ~
+    # errant.c
     "recentre": "中央へ"
     # errant.c
     "render scratch": "描画用メモリ"
     # errant.c
     "render task": "描画タスク"
+    # errant.c
+    "round %.4f, %.4f (%s)": ~
     # trust.c
     "sat SNR": "衛星 SNR"
     # errant.c
@@ -235,6 +285,8 @@ ja:
     # errant.c
     "stop guiding": "案内を終了"
     # errant.c
+    "stopped": ~
+    # errant.c
     "tap a row to change it": "行をタップして切替"
     # errant.c
     "tap to join a different network": "タップで別のネットワークに接続"
@@ -242,8 +294,12 @@ ja:
     "tap to open the setup portal": "タップで設定ポータルを開く"
     # errant.c
     "the box below says what to do": "下の枠の指示に従ってください"
+    # errant.c
+    "the fix": ~
     # fonts.c
     "the log says why": "詳細はログに"
+    # errant.c
+    "the middle of the map": ~
     # errant.c
     "tile buffers": "タイル用メモリ"
     # errant.c
@@ -255,7 +311,13 @@ ja:
     # errant.c
     "up": "上"
     # errant.c
+    "valid": "有効"
+    # errant.c
+    "waiting": ~
+    # errant.c
     "waiting for a fix": "測位待ち"
+    # errant.c
+    "what the GNSS is saying, and maps around here": ~
     # trust.c
     "wifi disagrees": "Wi-Fi と不一致"
     # errant.c
@@ -265,16 +327,22 @@ ja:
     # errant.c
     "wifi set": "Wi-Fi 設定"
   plural:
+    "%d already there":
+      other: ~
     "%d sats":
       other: "衛星 %d"
     "%d sats in view":
       other: "見える衛星 %d"
+    "%d sentences a minute":
+      other: ~
     "%d sentences/min":
       other: "%d 文/分"
     "%u access points learned so far":
       other: "学習済みアクセスポイント %u"
     "%u phones joined":
       other: "スマホ %u 台接続"
+    "Done: %d pieces on the card":
+      other: ~
     "WIFI ESTIMATE ~%.0f m from %d access points":
       other: "Wi-Fi 推定 約 %.0f m（アクセスポイント %d）"
     "Wi-Fi setup closed after %d minutes with nothing saved":

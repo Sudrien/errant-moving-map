@@ -90,6 +90,29 @@ int main(int argc, char **argv)
         CHECK(bad == 0, "%d pixels wrong scaled", bad);
     }
 
+    /* u-errant-0017: centred on a place, magnified, wrapping in x. */
+    {
+        enum { W = 200, H = 120, MAG = 4 };
+        static uint16_t fb[W * H];
+        const double u = 0.25, v = 0.375;
+        worldtile_compose_at(ref, PX, fb, W, H, W, u, v, MAG, 0xBEEF);
+        CHECK(fb[(H / 2) * W + W / 2] == ref[(int)(v * PX) * PX + (int)(u * PX)], "the middle is (u, v)");
+        int bad = 0;
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                const long sx = (long)(u * PX * MAG) - W / 2 + x, sy = (long)(v * PX * MAG) - H / 2 + y;
+                bad += fb[y * W + x] != ref[(sy / MAG) * PX + sx / MAG];
+            }
+        CHECK(bad == 0, "%d pixels wrong magnified", bad);
+        /* at the date line: the left half from the east edge */
+        worldtile_compose_at(ref, PX, fb, W, H, W, 0.0, 0.5, MAG, 0xBEEF);
+        CHECK(fb[(H / 2) * W] == ref[(PX / 2) * PX + PX - 1 - (W / 2 - 1) / MAG], "wraps west");
+        CHECK(fb[(H / 2) * W + W / 2] == ref[(PX / 2) * PX], "the middle at x 0");
+        /* past the pole: background */
+        worldtile_compose_at(ref, PX, fb, W, H, W, 0.5, 0.0, MAG, 0xBEEF);
+        CHECK(fb[0] == 0xBEEF && fb[(H - 1) * W] != 0xBEEF, "above the tile is bg");
+    }
+
     maprender_free(&r);
     maparchive_close(&a);
     fclose(f);

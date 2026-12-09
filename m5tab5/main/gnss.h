@@ -69,6 +69,15 @@ size_t gnss_dbd_read(uint8_t *dst, size_t cap);
 bool   gnss_dbd_write(const uint8_t *src, size_t len);
 
 uint32_t gnss_sentences(void);
+
+/* u-errant-0018: the receiver page's raw view. Bytes read from the UART
+ * (UBX included), lines no parser took, and the last lines as they came,
+ * oldest first, into out; how many. NMEA's longest is 82. */
+#define GNSS_RAW_LINES  (16)
+#define GNSS_RAW_LEN    (84)
+uint32_t gnss_bytes(void);
+uint32_t gnss_rejected(void);
+int      gnss_raw(char out[][GNSS_RAW_LEN], int max);
 uint32_t gnss_pps_count(void);
 uint32_t gnss_pps_interval(void);   /* ms between the last two pulses */
 

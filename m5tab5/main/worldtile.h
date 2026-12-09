@@ -47,6 +47,16 @@ tile_state_t worldtile_draw(maprender_t *r, const uint8_t *gz, size_t len, uint1
  */
 void worldtile_compose(const uint16_t *px, int size, uint16_t *fb, int w, int h, int stride);
 
+/*
+ * The world as the map's stand-in when there is no map (u-errant-0017):
+ * `mag` times the tile's own scale (1 or more), the window's middle at
+ * (u, v), a fraction of the world across and down -- the view's place,
+ * so the backdrop follows the position as the map would. Wraps round in
+ * x, as the world does; above and below the tile is `bg`.
+ */
+void worldtile_compose_at(const uint16_t *px, int size, uint16_t *fb, int w, int h, int stride,
+                          double u, double v, int mag, uint16_t bg);
+
 #ifdef __cplusplus
 }
 #endif

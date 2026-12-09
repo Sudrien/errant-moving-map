@@ -87,6 +87,8 @@
 #include "sun.h"
 #include "netremote.h"
 #include "portal.h"
+#include "dlrun.h"      /* u-errant-0019: maps downloaded on the device */
+#include "dlpiece.h"
 #include "feckless_keyboard.h"   /* u-errant-0015: the form on the glass */
 #include "tilesrc.h"
 #include "uirow.h"
@@ -117,6 +119,10 @@ static const char *TAG = "errant";
 /* src: original/mapengine.cpp draw_marker(): blue with a good 3D fix,
  * grey with a coarse one. */
 #define MARKER_R        (12)
+/* u-errant-0017: the world backdrop's magnification standing in for a
+ * missing map: z0 drawn four times over is about z2, a continent across
+ * the screen. */
+#define WORLD_MAG       (4)
 #define COL_FINE        RGB(30, 120, 230)
 #define COL_COARSE      RGB(130, 130, 130)
 #define COL_RING        RGB(255, 255, 255)
@@ -299,6 +305,8 @@ static int         s_pins_scroll;
 
 /* The licences page (0037): open, and its first line on screen. */
 static bool        s_about;
+/* u-errant-0018/0019: the receiver page, and the maps page it leads to. */
+static bool        s_rx, s_maps;
 static int         s_about_scroll;
 
 /* 0063: the fonts prompt is up (fonts.h). */
@@ -1295,6 +1303,13 @@ static void row_text(int i, char *name, char *value, char *note, uint16_t *chip)
         }
         break;
     }
+    case UI_SET_RECEIVER:
+        /* u-errant-0018: the receiver page, and maps from it */
+        snprintf(name, ROW_NAME_N, "%s", _("receiver"));
+        snprintf(value, ROW_VALUE_N, "%s", _("show"));
+        snprintf(note, ROW_NOTE_N, "%s", _("what the GNSS is saying, and maps around here"));
+        *chip = COL_BTN;
+        break;
     case UI_SET_ABOUT: {
         const esp_app_desc_t *d = esp_app_get_description();
         snprintf(name, ROW_NAME_N, "%s", _("licences"));
@@ -2102,6 +2117,208 @@ static bool setup_type_rect(int *x, int *y, int *w, int *h)
     return true;
 }
 
+/* ---- the receiver page and the maps page (u-errant-0018, 0019) ---- */
+
+/*
+ * The CardputerZero's receiver page and download page, on the Tab5: what
+ * the receiver is saying -- the fix, the constellations, the counts, and
+ * the last sentences as they came -- and, from it, "around here" fetched
+ * onto the card. Full screen, as the Wi-Fi form; the same header and
+ * bar.
+ */
+#define RX_LINE     (GFX_GLYPH_H(TEXT_SCALE) + 10)
+#define RX_RAW_LINE (GFX_GLYPH_H(1) + 6)
+
+static void rx_bar(const wf_layout_t *L, const char *a, uint16_t ca, const char *b, uint16_t cb)
+{
+    const int bw = (gfx_w() - 3 * WF_PAD) / 2;
+    wf_button(WF_PAD, L->bar_y, bw, L->bar_h, a, ca);
+    if (b) wf_button(2 * WF_PAD + bw, L->bar_y, bw, L->bar_h, b, cb);
+}
+
+static int rx_bar_hit(const wf_layout_t *L, int x, int y)
+{
+    const int bw = (gfx_w() - 3 * WF_PAD) / 2;
+    if (y < L->bar_y || y >= L->bar_y + L->bar_h) return -1;
+    if (x >= WF_PAD && x < WF_PAD + bw) return 0;
+    if (x >= 2 * WF_PAD + bw && x < 2 * WF_PAD + 2 * bw) return 1;
+    return -1;
+}
+
+static void draw_rx(const gnss_fix_t *fix)
+{
+    wf_layout_t L;
+    wf_layout(&L);
+    wf_header(&L, _("Receiver"));
+    const int W = gfx_w();
+    const int colw = L.side ? W / 2 - WF_PAD : W - 2 * WF_PAD;
+    int y = L.head_h + WF_GAP;
+    static char line[192];
+#define RX(...) do { snprintf(line, sizeof(line), __VA_ARGS__); \
+        gfx_draw_text(WF_PAD, y, line, TEXT_SCALE, colw, COL_STATUS_FG); y += RX_LINE; } while (0)
+    RX(_("Data  %llu bytes, %llu sentences, %llu rejected"), (unsigned long long)gnss_bytes(),
+       (unsigned long long)gnss_sentences(), (unsigned long long)gnss_rejected());
+    if (s_sent_per_min >= 0) RX(_p("%d sentences a minute", s_sent_per_min), s_sent_per_min);
+    RX(_("Fix  %s, %s  HDOP %.2f"), fix->status == 'A' ? _("valid") : _("none"),
+       fix->mode == 3 ? "3D" : fix->mode == 2 ? "2D" : _("no fix"), fix->hdop);
+    RX(_("Position  %.6f, %.6f  altitude %.0f m"), fix->lat, fix->lon, fix->altitude);
+    RX(_("Speed  %.1f km/h  course %.0f"), fix->speed_kmh, fix->course);
+    RX("UTC  %s  %s", fix->utc[0] ? fix->utc : "-", fix->date[0] ? fix->date : "");
+    for (int i = 0; i < 4; i++)
+        RX(_("%s %d in view, SNR %d-%d"), fix->cons[i].name ? fix->cons[i].name : "?",
+           fix->cons[i].visible, fix->cons[i].worst_snr, fix->cons[i].best_snr);
+    {
+        const uint32_t c = gnss_first_coarse_ms(), f = gnss_first_fine_ms(), s0 = gnss_start_ms();
+        char a[24] = "-", b[24] = "-";
+        if (c) snprintf(a, sizeof(a), "%.1f s", (c - s0) / 1000.0);
+        if (f) snprintf(b, sizeof(b), "%.1f s", (f - s0) / 1000.0);
+        RX(_("First fix  %s, good fix %s"), a, b);
+    }
+    RX(_("PPS  %u pulses"), (unsigned)gnss_pps_count());
+#undef RX
+
+    /* the raw sentences: beside in landscape, below in portrait */
+    static char raw[GNSS_RAW_LINES][GNSS_RAW_LEN];
+    const int rx0 = L.side ? W / 2 + WF_PAD : WF_PAD;
+    int ry = L.side ? L.head_h + WF_GAP : y + WF_GAP;
+    const int rows = (L.bar_y - WF_GAP - ry - RX_LINE) / RX_RAW_LINE;
+    gfx_draw_text(rx0, ry, _("Last sentences"), TEXT_SCALE, W - rx0 - WF_PAD, COL_NOTE);
+    ry += RX_LINE;
+    const int n = gnss_raw(raw, rows < GNSS_RAW_LINES ? rows : GNSS_RAW_LINES);
+    for (int i = 0; i < n; i++)
+        gfx_draw_text(rx0, ry + i * RX_RAW_LINE, raw[i], 1, W - rx0 - WF_PAD, COL_STATUS_FG);
+    if (n == 0) gfx_draw_text(rx0, ry, _("nothing from the receiver yet"), TEXT_SCALE, W - rx0 - WF_PAD, COL_WAIT);
+
+    rx_bar(&L, _("Back"), COL_BTN, _("Maps"), COL_WF_GO);
+}
+
+static void rx_tap(int x, int y)
+{
+    wf_layout_t L;
+    wf_layout(&L);
+    switch (rx_bar_hit(&L, x, y)) {
+    case 0: s_rx = false; break;
+    case 1: s_rx = false; s_maps = true; break;
+    default: break;
+    }
+}
+
+/* Where "around here" is: the fix, or the view's middle. */
+static bool maps_place(const gnss_fix_t *fix, double *lat, double *lon)
+{
+    if (gnss_coarse(fix)) { *lat = fix->lat; *lon = fix->lon; return true; }
+    if (!s_view.placed) return false;
+    const double n = (double)(1u << VIEW_ZOOM);
+    *lon = s_view.fx / n * 360.0 - 180.0;
+    *lat = atan(sinh(M_PI * (1.0 - 2.0 * s_view.fy / n))) * 180.0 / M_PI;
+    return true;
+}
+
+static void draw_maps(const gnss_fix_t *fix)
+{
+    wf_layout_t L;
+    wf_layout(&L);
+    wf_header(&L, _("Maps"));
+    const int W = gfx_w(), tw = W - 2 * WF_PAD;
+    int y = L.head_h + WF_GAP;
+    static char line[192];
+    dlrun_state_t st;
+    dlrun_state(&st);
+    netremote_stats_t ns;
+    netremote_stats(&ns);
+    double lat, lon;
+    const bool place = maps_place(fix, &lat, &lon);
+#define MP(c, ...) do { snprintf(line, sizeof(line), __VA_ARGS__); \
+        gfx_draw_text(WF_PAD, y, line, TEXT_SCALE, tw, c); y += RX_LINE; } while (0)
+    MP(COL_STATUS_FG, "%s", _("Around here: the four pieces nearest, some 220 km square, zoom 12 and 14"));
+    if (place) MP(COL_NOTE, _("round %.4f, %.4f (%s)"), lat, lon, gnss_coarse(fix) ? _("the fix") : _("the middle of the map"));
+    if (ns.build[0]) MP(COL_NOTE, _("map data of %s, from build.protomaps.com"), ns.build);
+    y += RX_LINE / 2;
+
+    uint32_t xs[DLRUN_PIECES], ys[DLRUN_PIECES];
+    const bool shown = st.phase != DLRUN_IDLE;
+    if (shown) { memcpy(xs, st.xs, sizeof(xs)); memcpy(ys, st.ys, sizeof(ys)); }
+    else if (place) dlpiece_around(lat, lon, xs, ys);
+    if (shown || place) {
+        for (int i = 0; i < DLRUN_PIECES; i++) {
+            char what[64];
+            if (!shown) snprintf(what, sizeof(what), "%s", "");
+            else if (i < st.piece || (st.phase == DLRUN_DONE)) snprintf(what, sizeof(what), "%s", _("done"));
+            else if (i == st.piece && st.phase == DLRUN_RUNNING)
+                snprintf(what, sizeof(what), st.total ? _("%d%% of %.1f MB") : _("reading the directories"),
+                         st.total ? (int)(st.done * 100 / st.total) : 0, st.total / 1048576.0);
+            else snprintf(what, sizeof(what), "%s", i == st.piece ? _("stopped") : _("waiting"));
+            MP(COL_STATUS_FG, "8/%u/%u   %s", (unsigned)xs[i], (unsigned)ys[i], what);
+        }
+    }
+    y += RX_LINE / 2;
+    switch (st.phase) {
+    case DLRUN_RUNNING:
+        MP(COL_WAIT, "%s", _("Downloading. The map goes on meanwhile; leaving this page does not stop it."));
+        break;
+    case DLRUN_DONE:
+        MP(COL_WF_GO, _p("Done: %d pieces on the card", st.got), st.got);
+        if (st.skipped) MP(COL_NOTE, _p("%d already there", st.skipped), st.skipped);
+        break;
+    case DLRUN_FAILED:
+        MP(COL_WF_BAD, _("Stopped: %s. Download again to carry on."), st.msg);
+        break;
+    case DLRUN_CANCELLED:
+        MP(COL_NOTE, "%s", _("Cancelled. Pieces finished are kept; download again to carry on."));
+        break;
+    default:
+        if (!s_online) MP(COL_WAIT, "%s", _("Needs a network: settings, wifi network."));
+        else if (!ns.build[0]) MP(COL_WAIT, "%s", _("Finding the newest map data..."));
+        else if (!place) MP(COL_WAIT, "%s", _("No fix and no place on the map yet."));
+        break;
+    }
+#undef MP
+    const bool can = s_online && ns.build[0] && place && st.phase != DLRUN_RUNNING;
+    if (st.phase == DLRUN_RUNNING) rx_bar(&L, _("Back"), COL_BTN, _("Cancel"), COL_WF_BAD);
+    else rx_bar(&L, _("Back"), COL_BTN, _("Download"), can ? COL_WF_GO : COL_WF_RULE);
+}
+
+static void maps_tap(int x, int y, const gnss_fix_t *fix)
+{
+    wf_layout_t L;
+    wf_layout(&L);
+    const int b = rx_bar_hit(&L, x, y);
+    if (b == 0) { s_maps = false; return; }
+    if (b != 1) return;
+    dlrun_state_t st;
+    dlrun_state(&st);
+    if (st.phase == DLRUN_RUNNING) {
+        ESP_LOGI(TAG, "maps: cancel asked for");
+        dlrun_cancel();
+        return;
+    }
+    netremote_stats_t ns;
+    netremote_stats(&ns);
+    double lat, lon;
+    if (!s_online || !ns.build[0] || !maps_place(fix, &lat, &lon)) return;
+    if (!storage_present(STORAGE_SD)) {
+        ESP_LOGW(TAG, "maps: no card");
+        return;
+    }
+    ESP_LOGI(TAG, "maps: around %.4f,%.4f from %s", lat, lon, ns.build);
+    dlrun_start(lat, lon, ns.build);
+}
+
+/* Once a pass: pieces the download finished, into the grid and drawn. */
+static void maps_step(void)
+{
+    char name[48];
+    while (dlrun_take_new(name, sizeof(name))) {
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        mapgrid_t *g = grid();
+        const bool ok = g && mapgrid_add_name(g, (uint8_t)STORAGE_SD, name, false);
+        const int redo = ok ? mapview_redo(&s_view, true) : 0;
+        xSemaphoreGive(s_lock);
+        ESP_LOGI(TAG, "maps: %s %s; %d tiles to draw again", name, ok ? "added" : "not added", redo);
+        s_dirty = true;
+    }
+}
+
 static void draw(const gnss_fix_t *fix)
 {
     if (s_screen_off) return;
@@ -2112,7 +2329,17 @@ static void draw(const gnss_fix_t *fix)
         s_world = NULL;
         ESP_LOGI(TAG, "world: the map has a picture; backdrop freed");
     }
-    if (s_world) {
+    /* u-errant-0017: with no map to show -- none on the card, none from
+     * the network yet -- the world stands in for it where the view is,
+     * magnified, so the position moves it as it would the map. Before
+     * the view is placed, the whole world as at boot. */
+    const bool world_view = s_world && s_view.placed;
+    if (world_view) {
+        const double n = (double)(1u << VIEW_ZOOM);
+        worldtile_compose_at(s_world, SUBTILE_PX, gfx_fb(), gfx_w(), gfx_h(), gfx_w(),
+                             s_view.fx / n, s_view.fy / n, WORLD_MAG, COL_STATUS_BG);
+        s_nplaced = 0;
+    } else if (s_world) {
         worldtile_compose(s_world, SUBTILE_PX, gfx_fb(), gfx_w(), gfx_h(), gfx_w());
         s_nplaced = 0;
     } else {
@@ -2131,13 +2358,18 @@ static void draw(const gnss_fix_t *fix)
      * unless a pan has moved the view; off the screen it is not drawn.
      * No marker without a fix -- a remembered or seeded position is a
      * claim, not a placeholder (original/mapengine.cpp). */
-    draw_labels();
-    draw_pins_on_map(vx, vy);
+    /* Pixels a tile at VIEW_ZOOM spans: the map's, or the world's. */
+    const double ppt = world_view ? (double)SUBTILE_PX * WORLD_MAG / (double)(1u << VIEW_ZOOM)
+                                  : (double)SUBTILE_PX;
+    if (!world_view) {
+        draw_labels();
+        draw_pins_on_map(vx, vy);
+    }
     if (gnss_coarse(fix) && s_mark_ok) {
-        const double ox = (s_mark_x - vx) * SUBTILE_PX, oy = (s_mark_y - vy) * SUBTILE_PX;
+        const double ox = (s_mark_x - vx) * ppt, oy = (s_mark_y - vy) * ppt;
         if (fabs(ox) < gfx_w() && fabs(oy) < gfx_h()) {
             const int cx = gfx_w() / 2 + (int)lround(ox), cy = gfx_h() / 2 + (int)lround(oy);
-            draw_guide(vx, vy, cx, cy);
+            if (!world_view) draw_guide(vx, vy, cx, cy);
             /* src: original/mapengine.cpp draw_marker(): above 3 km/h, a
              * needle along the course, 26 px from the middle of a 9 px
              * dot -- 17 px past it, here past this dot's ring. Below that
@@ -2167,6 +2399,8 @@ static void draw(const gnss_fix_t *fix)
             text_centred(tx + tw / 2, ty + th / 2, _("Type it here"), tw - 10, COL_STATUS_FG);
         }
     }
+    if (s_rx) draw_rx(fix);          /* u-errant-0018 */
+    else if (s_maps) draw_maps(fix); /* u-errant-0019 */
     draw_wifi_form();        /* u-errant-0015: over everything */
     gfx_blit(0, gfx_h());
 }
@@ -2778,6 +3012,10 @@ static void row_tap(int row)
             setup_want(true);
         }
         break;
+    case UI_SET_RECEIVER:
+        s_panel = false;
+        s_rx = true;
+        break;
     case UI_SET_ABOUT:
         /* The page in the panel's place, from its first line. */
         s_panel = false;
@@ -2878,6 +3116,8 @@ static void ui_touch(const gnss_fix_t *fix)
         return;
     }
     s_dirty = true;
+    if (s_rx) { rx_tap(x, y); touch_swallow(); return; }           /* u-errant-0018 */
+    if (s_maps) { maps_tap(x, y, fix); touch_swallow(); return; }  /* u-errant-0019 */
     if (s_wf != WF_OFF) {       /* u-errant-0015: the form takes every tap */
         if (s_wf == WF_PICK) wf_pick_tap(x, y);
         else wf_form_tap(x, y);
@@ -3489,6 +3729,7 @@ void app_main(void)
         sentence_rate();
         setup_step();
         wf_step();            /* u-errant-0015 */
+        maps_step();          /* u-errant-0019 */
         ui_touch(&fix);
         motion_step(&fix);
         trust_step(&fix);

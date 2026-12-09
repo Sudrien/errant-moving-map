@@ -10,6 +10,7 @@
 #include "ubx.h"
 
 #include <string.h>
+#include <stdio.h>
 
 #include "driver/gpio.h"
 #include "driver/uart.h"
@@ -34,6 +35,11 @@ static const char *TAG = "gnss";
 static SemaphoreHandle_t s_lock;
 static gnss_fix_t s_pub;                /* published copy, under s_lock */
 static uint32_t   s_sentences;
+/* u-errant-0018: the receiver page's raw view -- the last lines as they
+ * came, the bytes read and the lines no parser took. Under s_lock. */
+static char       s_raw[GNSS_RAW_LINES][GNSS_RAW_LEN];
+static uint32_t   s_raw_n;              /* lines ever kept; the ring's head */
+static uint32_t   s_bytes, s_rejected;
 static volatile uint32_t s_first_coarse_ms, s_first_fine_ms;
 static volatile uint32_t s_pps_count, s_pps_last, s_pps_interval;
 static uint16_t   s_rate_ms = 1000;
@@ -70,6 +76,7 @@ static void gnss_task(void *arg)
     gnss_fix_init(&local);
     for (;;) {
         const int n = uart_read_bytes(GNSS_UART, rx, sizeof(rx), pdMS_TO_TICKS(20));
+        if (n > 0) s_bytes += (uint32_t)n;
         for (int i = 0; i < n; i++) {
             const char c = (char)rx[i];
             const ubx_byte_t u = ubx_feed(&s_ubx, (uint8_t)c);
@@ -78,11 +85,19 @@ static void gnss_task(void *arg)
             if (c == '\n') {
                 line[pos] = 0;
                 const uint32_t t = now_ms();
-                if (nmea_parse(line, &local, t)) s_sentences++;
+                static char kept[GNSS_RAW_LEN];
+                snprintf(kept, sizeof(kept), "%s", line);   /* before nmea_split() cuts it */
+                const bool took = nmea_parse(line, &local, t);
+                if (took) s_sentences++;
                 pos = 0;
                 if (!s_first_coarse_ms && gnss_coarse(&local)) s_first_coarse_ms = t;
                 if (!s_first_fine_ms && gnss_fine(&local))     s_first_fine_ms = t;
                 xSemaphoreTake(s_lock, portMAX_DELAY);
+                if (kept[0]) {
+                    memcpy(s_raw[s_raw_n % GNSS_RAW_LINES], kept, sizeof(kept));
+                    s_raw_n++;
+                    if (!took) s_rejected++;
+                }
                 s_pub = local;
                 xSemaphoreGive(s_lock);
             } else if (c != '\r' && pos < (int)sizeof(line) - 1) {
@@ -178,6 +193,20 @@ uint16_t gnss_rate_ms(void)         { return s_rate_ms; }
 uint32_t gnss_first_coarse_ms(void) { return s_first_coarse_ms; }
 uint32_t gnss_first_fine_ms(void)   { return s_first_fine_ms; }
 uint32_t gnss_sentences(void)       { return s_sentences; }
+uint32_t gnss_bytes(void)           { return s_bytes; }
+uint32_t gnss_rejected(void)        { return s_rejected; }
+
+int gnss_raw(char out[][GNSS_RAW_LEN], int max)
+{
+    if (!s_lock || max <= 0) return 0;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    const uint32_t have = s_raw_n < GNSS_RAW_LINES ? s_raw_n : GNSS_RAW_LINES;
+    const int n = (int)have < max ? (int)have : max;
+    for (int i = 0; i < n; i++)
+        memcpy(out[i], s_raw[(s_raw_n - (uint32_t)n + (uint32_t)i) % GNSS_RAW_LINES], GNSS_RAW_LEN);
+    xSemaphoreGive(s_lock);
+    return n;
+}
 uint32_t gnss_pps_count(void)       { return s_pps_count; }
 uint32_t gnss_pps_interval(void)    { return s_pps_interval; }
 uint32_t gnss_start_ms(void)         { return s_start_ms; }

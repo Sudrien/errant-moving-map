@@ -9,11 +9,15 @@ zh-CN:
     # errant.c
     "%.31s - libraries and the world map": "%.31s - 程序库与世界地图"
     # errant.c
+    "%d%% of %.1f MB": ~
+    # errant.c
     "%d-%d of %d": "%d-%d / 共 %d"
     # errant.c
     "%s   %.1f km   %03d deg": "%s   %.1f 公里   %03d°"
     # errant.c
     "%s   %d m   %03d deg": "%s   %d 米   %03d°"
+    # errant.c
+    "%s %d in view, SNR %d-%d": "%s 可见 %d，信噪比 %d-%d"
     # waypoints.c
     "%s: %.1f km %s": "%s：%.1f 公里 %s"
     # waypoints.c
@@ -30,6 +34,8 @@ zh-CN:
     "About %u KB, saved to the SD card.": "约 %u KB，保存到存储卡。"
     # errant.c
     "Add a network": "添加网络"
+    # errant.c
+    "Around here: the four pieces nearest, some 220 km square, zoom 12 and 14": ~
     # batttext.c
     "BATT": "电池"
     # batttext.c
@@ -47,11 +53,23 @@ zh-CN:
     # errant.c
     "Cancel": "取消"
     # errant.c
+    "Cancelled. Pieces finished are kept; download again to carry on.": ~
+    # errant.c
     "Choose a network": "选择网络"
+    # errant.c
+    "Data  %llu bytes, %llu sentences, %llu rejected": "数据  %llu 字节，%llu 条语句，%llu 条无效"
     # errant.c
     "Download": "下载"
     # errant.c
     "Download fonts?": "下载字体？"
+    # errant.c
+    "Downloading. The map goes on meanwhile; leaving this page does not stop it.": ~
+    # errant.c
+    "Finding the newest map data...": ~
+    # errant.c
+    "First fix  %s, good fix %s": ~
+    # errant.c
+    "Fix  %s, %s  HDOP %.2f": "定位  %s，%s  HDOP %.2f"
     # fonts.c
     "Fonts downloaded: in use now, from the SD card.": "字体已下载：现从存储卡使用。"
     # fonts.c
@@ -64,8 +82,14 @@ zh-CN:
     "Hide": "隐藏"
     # errant.c
     "Join and save": "连接并保存"
+    # errant.c
+    "Last sentences": ~
+    # errant.c
+    "Maps": ~
     # batttext.c
     "NO BATT": "无电池"
+    # errant.c
+    "Needs a network: settings, wifi network.": ~
     # errant.c
     "Network": "网络"
     # errant.c
@@ -74,6 +98,8 @@ zh-CN:
     "Networks with no password are not kept.": "不保存没有密码的网络。"
     # errant.c
     "Next": "下一首"
+    # errant.c
+    "No fix and no place on the map yet.": ~
     # errant.c
     "No maps on the card": "存储卡上没有地图"
     # errant.c
@@ -85,15 +111,25 @@ zh-CN:
     # errant.c
     "Out of memory": "内存不足"
     # errant.c
+    "PPS  %u pulses": ~
+    # errant.c
     "Password": "密码"
+    # errant.c
+    "Position  %.6f, %.6f  altitude %.0f m": "位置  %.6f, %.6f  海拔 %.0f m"
     # errant.c
     "Powering off. Charge the Tab5 to go on.": "正在关机。请给 Tab5 充电后再用。"
     # errant.c
     "Prev": "上一页"
     # errant.c
+    "Receiver": "接收机"
+    # errant.c
     "Show": "显示"
     # errant.c
     "Some names on the map need fonts from the internet.": "地图上的部分名称需要从网络下载字体。"
+    # errant.c
+    "Speed  %.1f km/h  course %.0f": "速度  %.1f km/h  航向 %.0f"
+    # errant.c
+    "Stopped: %s. Download again to carry on.": ~
     # errant.c
     "Tap here to close Wi-Fi setup": "点此关闭 Wi-Fi 设置"
     # errant.c
@@ -157,6 +193,8 @@ zh-CN:
     # errant.c
     "del": "删除"
     # errant.c
+    "done": ~
+    # errant.c
     "down": "下"
     # errant.c
     "drawing": "绘制中"
@@ -185,6 +223,8 @@ zh-CN:
     # errant.c
     "low": "低"
     # errant.c
+    "map data of %s, from build.protomaps.com": ~
+    # errant.c
     "medium": "中"
     # errant.c
     "names drawn over the map - instant either way": "地图上显示名称，切换立刻生效"
@@ -195,7 +235,11 @@ zh-CN:
     # errant.c
     "no memory": "内存不足"
     # errant.c
+    "none": "无"
+    # errant.c
     "none yet - save here drops one": "还没有，“保存此处”可添加一个"
+    # errant.c
+    "nothing from the receiver yet": ~
     # errant.c
     "off": "关"
     # errant.c
@@ -209,11 +253,17 @@ zh-CN:
     # errant.c
     "points (%d)": "地点（%d）"
     # errant.c
+    "reading the directories": ~
+    # errant.c
+    "receiver": ~
+    # errant.c
     "recentre": "回到中心"
     # errant.c
     "render scratch": "渲染缓冲区"
     # errant.c
     "render task": "渲染任务"
+    # errant.c
+    "round %.4f, %.4f (%s)": ~
     # trust.c
     "sat SNR": "卫星信噪比"
     # errant.c
@@ -235,6 +285,8 @@ zh-CN:
     # errant.c
     "stop guiding": "停止导航"
     # errant.c
+    "stopped": ~
+    # errant.c
     "tap a row to change it": "点击一行进行更改"
     # errant.c
     "tap to join a different network": "点击加入其他网络"
@@ -242,8 +294,12 @@ zh-CN:
     "tap to open the setup portal": "点击打开设置门户"
     # errant.c
     "the box below says what to do": "请按下方提示操作"
+    # errant.c
+    "the fix": ~
     # fonts.c
     "the log says why": "详见日志"
+    # errant.c
+    "the middle of the map": ~
     # errant.c
     "tile buffers": "图块缓冲区"
     # errant.c
@@ -255,7 +311,13 @@ zh-CN:
     # errant.c
     "up": "上"
     # errant.c
+    "valid": "有效"
+    # errant.c
+    "waiting": ~
+    # errant.c
     "waiting for a fix": "等待定位"
+    # errant.c
+    "what the GNSS is saying, and maps around here": ~
     # trust.c
     "wifi disagrees": "Wi-Fi 位置不符"
     # errant.c
@@ -265,16 +327,22 @@ zh-CN:
     # errant.c
     "wifi set": "设置 Wi-Fi"
   plural:
+    "%d already there":
+      other: ~
     "%d sats":
       other: "%d 颗卫星"
     "%d sats in view":
       other: "可见 %d 颗卫星"
+    "%d sentences a minute":
+      other: ~
     "%d sentences/min":
       other: "%d 句/分"
     "%u access points learned so far":
       other: "已学习 %u 个接入点"
     "%u phones joined":
       other: "%u 部手机已连接"
+    "Done: %d pieces on the card":
+      other: ~
     "WIFI ESTIMATE ~%.0f m from %d access points":
       other: "Wi-Fi 估算 约 %.0f 米，来自 %d 个接入点"
     "Wi-Fi setup closed after %d minutes with nothing saved":

@@ -116,7 +116,7 @@ CORE_SRCS := $(CORE)/src/inflate.c $(CORE)/src/mvt.c $(CORE)/src/pmtiles.c \
 TILE_SRCS := ../main/maptile.c ../main/maplabel.c
 TILE_DEPS := $(TILE_SRCS) ../main/maptile.h ../main/maplabel.h
 
-all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-mapgrid run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont
+all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-dlpiece run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-mapgrid run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont
 
 maptiletest: maptiletest.c $(TILE_DEPS) $(CORE_SRCS) fixture.pmtiles
 	$(CC) $(CFLAGS) -o $@ maptiletest.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
@@ -180,6 +180,15 @@ run-waypoints: waypointstest
 
 worldtiletest: worldtiletest.c ../main/worldtile.c ../main/worldtile.h $(TILE_SRCS) $(CORE_SRCS) fixture.pmtiles
 	$(CC) $(CFLAGS) -o $@ worldtiletest.c ../main/worldtile.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+
+# dlpiecetest: main/dlpiece.c, a grid piece cut on the device
+# (u-errant-0019), from mkdlsrc.py's archive and the fixture.
+dlpiecetest: dlpiecetest.c ../main/dlpiece.c ../main/dlpiece.h $(TILE_SRCS) $(CORE_SRCS) fixture.pmtiles
+	$(CC) $(CFLAGS) -o $@ dlpiecetest.c ../main/dlpiece.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
+
+run-dlpiece: dlpiecetest mkdlsrc.py
+	cd $(CURDIR) && python3 -I mkdlsrc.py dlsrc.pmtiles 69 94
+	cd $(CURDIR) && ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./dlpiecetest dlsrc.pmtiles 69 94
 
 run-worldtile: worldtiletest ../tools/fetch_worldtile.py
 	cd $(CURDIR) && python3 -I ../tools/fetch_worldtile.py worldtile.bin --file fixture.pmtiles --zxy 14/4823/6160
@@ -276,6 +285,6 @@ run-wifiloc: wifiloctest
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./wifiloctest
 
 clean:
-	rm -f i18ntest wifiloctest trusttest motiontest placestest maplabeltest areatest lastfixtest maptiletest nmeatest mapviewtest tilesrctest builddatetest portalwebtest launcherkeytest suntest uirowtest waypointstest worldtiletest worldtile.bin aoptest
+	rm -f i18ntest wifiloctest trusttest motiontest placestest maplabeltest areatest lastfixtest maptiletest nmeatest mapviewtest tilesrctest builddatetest portalwebtest launcherkeytest suntest uirowtest waypointstest worldtiletest worldtile.bin aoptest dlpiecetest dlsrc.pmtiles
 
-.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-mapgrid run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont clean
+.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-dlpiece run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-mapgrid run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont clean

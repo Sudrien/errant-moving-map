@@ -137,6 +137,7 @@ idf_component_register(
          "batttext.c"                # 0060: the battery's words on the status line
          "i18n.c" "i18n_tab.c"       # 0061: the screen's languages (tools/i18n.py)
          "fonts.c"                   # 0063: the card's fonts, and the prompt to fetch them
+         "dlpiece.c" "dlrun.c"       # u-errant-0019: maps downloaded on the device
     INCLUDE_DIRS "."
     EMBED_FILES "${ERRANT_WORLD}" "${ERRANT_BMI270}"
     REQUIRES mapcore feckless_drivers feckless_graphics_handler feckless_storage_handler feckless_network_handler

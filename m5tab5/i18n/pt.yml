@@ -9,11 +9,15 @@ pt:
     # errant.c
     "%.31s - libraries and the world map": "%.31s - bibliotecas e o mapa-múndi"
     # errant.c
+    "%d%% of %.1f MB": ~
+    # errant.c
     "%d-%d of %d": "%d-%d de %d"
     # errant.c
     "%s   %.1f km   %03d deg": "%s   %.1f km   %03d°"
     # errant.c
     "%s   %d m   %03d deg": "%s   %d m   %03d°"
+    # errant.c
+    "%s %d in view, SNR %d-%d": "%s %d visíveis, SNR %d-%d"
     # waypoints.c
     "%s: %.1f km %s": "%s: %.1f km %s"
     # waypoints.c
@@ -30,6 +34,8 @@ pt:
     "About %u KB, saved to the SD card.": "Cerca de %u KB, salvos no cartão SD."
     # errant.c
     "Add a network": "Adicionar rede"
+    # errant.c
+    "Around here: the four pieces nearest, some 220 km square, zoom 12 and 14": ~
     # batttext.c
     "BATT": "BAT"
     # batttext.c
@@ -47,11 +53,23 @@ pt:
     # errant.c
     "Cancel": "Cancelar"
     # errant.c
+    "Cancelled. Pieces finished are kept; download again to carry on.": ~
+    # errant.c
     "Choose a network": "Escolha uma rede"
+    # errant.c
+    "Data  %llu bytes, %llu sentences, %llu rejected": "Dados  %llu bytes, %llu sentenças, %llu rejeitadas"
     # errant.c
     "Download": "Baixar"
     # errant.c
     "Download fonts?": "Baixar fontes?"
+    # errant.c
+    "Downloading. The map goes on meanwhile; leaving this page does not stop it.": ~
+    # errant.c
+    "Finding the newest map data...": ~
+    # errant.c
+    "First fix  %s, good fix %s": ~
+    # errant.c
+    "Fix  %s, %s  HDOP %.2f": "Posição  %s, %s  HDOP %.2f"
     # fonts.c
     "Fonts downloaded: in use now, from the SD card.": "Fontes baixadas: em uso, do cartão SD."
     # fonts.c
@@ -64,8 +82,14 @@ pt:
     "Hide": "Ocultar"
     # errant.c
     "Join and save": "Entrar e salvar"
+    # errant.c
+    "Last sentences": ~
+    # errant.c
+    "Maps": ~
     # batttext.c
     "NO BATT": "SEM BAT"
+    # errant.c
+    "Needs a network: settings, wifi network.": ~
     # errant.c
     "Network": "Rede"
     # errant.c
@@ -74,6 +98,8 @@ pt:
     "Networks with no password are not kept.": "Redes sem senha não são salvas."
     # errant.c
     "Next": "Próx."
+    # errant.c
+    "No fix and no place on the map yet.": ~
     # errant.c
     "No maps on the card": "Não há mapas no cartão"
     # errant.c
@@ -85,15 +111,25 @@ pt:
     # errant.c
     "Out of memory": "Sem memória"
     # errant.c
+    "PPS  %u pulses": ~
+    # errant.c
     "Password": "Senha"
+    # errant.c
+    "Position  %.6f, %.6f  altitude %.0f m": "Posição  %.6f, %.6f  altitude %.0f m"
     # errant.c
     "Powering off. Charge the Tab5 to go on.": "Desligando. Carregue o Tab5 para continuar."
     # errant.c
     "Prev": "Ant."
     # errant.c
+    "Receiver": "Receptor"
+    # errant.c
     "Show": "Mostrar"
     # errant.c
     "Some names on the map need fonts from the internet.": "Alguns nomes no mapa precisam de fontes da internet."
+    # errant.c
+    "Speed  %.1f km/h  course %.0f": "Velocidade  %.1f km/h  rumo %.0f"
+    # errant.c
+    "Stopped: %s. Download again to carry on.": ~
     # errant.c
     "Tap here to close Wi-Fi setup": "Toque aqui para fechar a configuração do Wi-Fi"
     # errant.c
@@ -157,6 +193,8 @@ pt:
     # errant.c
     "del": "apagar"
     # errant.c
+    "done": ~
+    # errant.c
     "down": "descer"
     # errant.c
     "drawing": "desenhando"
@@ -185,6 +223,8 @@ pt:
     # errant.c
     "low": "baixo"
     # errant.c
+    "map data of %s, from build.protomaps.com": ~
+    # errant.c
     "medium": "médio"
     # errant.c
     "names drawn over the map - instant either way": "nomes sobre o mapa - na hora"
@@ -195,7 +235,11 @@ pt:
     # errant.c
     "no memory": "sem memória"
     # errant.c
+    "none": "nenhuma"
+    # errant.c
     "none yet - save here drops one": "nenhum ainda - salvar aqui cria um"
+    # errant.c
+    "nothing from the receiver yet": ~
     # errant.c
     "off": "não"
     # errant.c
@@ -209,11 +253,17 @@ pt:
     # errant.c
     "points (%d)": "pontos (%d)"
     # errant.c
+    "reading the directories": ~
+    # errant.c
+    "receiver": ~
+    # errant.c
     "recentre": "recentrar"
     # errant.c
     "render scratch": "memória de desenho"
     # errant.c
     "render task": "tarefa de desenho"
+    # errant.c
+    "round %.4f, %.4f (%s)": ~
     # trust.c
     "sat SNR": "SNR dos satélites"
     # errant.c
@@ -235,6 +285,8 @@ pt:
     # errant.c
     "stop guiding": "parar de guiar"
     # errant.c
+    "stopped": ~
+    # errant.c
     "tap a row to change it": "toque numa linha para mudar"
     # errant.c
     "tap to join a different network": "toque para entrar em outra rede"
@@ -242,8 +294,12 @@ pt:
     "tap to open the setup portal": "toque para abrir o portal de configuração"
     # errant.c
     "the box below says what to do": "o quadro abaixo diz o que fazer"
+    # errant.c
+    "the fix": ~
     # fonts.c
     "the log says why": "o registro diz por quê"
+    # errant.c
+    "the middle of the map": ~
     # errant.c
     "tile buffers": "memória de mapas"
     # errant.c
@@ -255,7 +311,13 @@ pt:
     # errant.c
     "up": "subir"
     # errant.c
+    "valid": "válida"
+    # errant.c
+    "waiting": ~
+    # errant.c
     "waiting for a fix": "esperando posição"
+    # errant.c
+    "what the GNSS is saying, and maps around here": ~
     # trust.c
     "wifi disagrees": "Wi-Fi discorda"
     # errant.c
@@ -265,12 +327,18 @@ pt:
     # errant.c
     "wifi set": "pôr Wi-Fi"
   plural:
+    "%d already there":
+      one: ~
+      other: ~
     "%d sats":
       one: "%d satélite"
       other: "%d satélites"
     "%d sats in view":
       one: "%d satélite à vista"
       other: "%d satélites à vista"
+    "%d sentences a minute":
+      one: ~
+      other: ~
     "%d sentences/min":
       one: "%d frase/min"
       other: "%d frases/min"
@@ -280,6 +348,9 @@ pt:
     "%u phones joined":
       one: "%u celular conectado"
       other: "%u celulares conectados"
+    "Done: %d pieces on the card":
+      one: ~
+      other: ~
     "WIFI ESTIMATE ~%.0f m from %d access points":
       one: "ESTIMATIVA WI-FI ~%.0f m de %d ponto de acesso"
       other: "ESTIMATIVA WI-FI ~%.0f m de %d pontos de acesso"

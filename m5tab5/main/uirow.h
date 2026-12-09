@@ -72,7 +72,7 @@ bool ui_wake_zone(int px, int py, int sw, int sh);
  * is not a setting, and is the one row nobody reaches for while moving.
  * The language (0061) first: it is the row someone who cannot read the
  * rest has to find, and the top is where a lost reader looks. */
-enum { UI_SET_LANG = 0, UI_SET_THEME, UI_SET_BRIGHT, UI_SET_LABELS, UI_SET_WIFILOC, UI_SET_WIFI, UI_SET_ABOUT, UI_SET_COUNT };
+enum { UI_SET_LANG = 0, UI_SET_THEME, UI_SET_BRIGHT, UI_SET_LABELS, UI_SET_WIFILOC, UI_SET_WIFI, UI_SET_RECEIVER, UI_SET_ABOUT, UI_SET_COUNT };
 
 /* src: original/tab5_map.cpp SP_ROW_H, SP_HEAD_H, SP_FOOT_H. */
 #define UI_SP_ROW_H     (62)

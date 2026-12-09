@@ -39,3 +39,28 @@ void worldtile_compose(const uint16_t *px, int size, uint16_t *fb, int w, int h,
         prev = sy;
     }
 }
+
+void worldtile_compose_at(const uint16_t *px, int size, uint16_t *fb, int w, int h, int stride,
+                          double u, double v, int mag, uint16_t bg)
+{
+    if (!px || size <= 0 || w <= 0 || h <= 0) return;
+    if (mag < 1) mag = 1;
+    /* the source pixel under the window's top-left, in 1/mag steps */
+    const int64_t cx = (int64_t)(u * size * mag), cy = (int64_t)(v * size * mag);
+    const int64_t x0 = cx - w / 2, y0 = cy - h / 2;
+    const int64_t span = (int64_t)size * mag;
+    for (int y = 0; y < h; y++) {
+        uint16_t *dst = &fb[(size_t)y * stride];
+        const int64_t yy = y0 + y;
+        if (yy < 0 || yy >= span) {
+            for (int x = 0; x < w; x++) dst[x] = bg;
+            continue;
+        }
+        const uint16_t *row = &px[(size_t)(yy / mag) * size];
+        int64_t xx = (x0 % span + span) % span;
+        for (int x = 0; x < w; x++) {
+            dst[x] = row[xx / mag];
+            if (++xx == span) xx = 0;
+        }
+    }
+}

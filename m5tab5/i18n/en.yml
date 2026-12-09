@@ -9,11 +9,15 @@ en:
     # errant.c
     "%.31s - libraries and the world map": ~
     # errant.c
+    "%d%% of %.1f MB": ~
+    # errant.c
     "%d-%d of %d": ~
     # errant.c
     "%s   %.1f km   %03d deg": ~
     # errant.c
     "%s   %d m   %03d deg": ~
+    # errant.c
+    "%s %d in view, SNR %d-%d": ~
     # waypoints.c
     "%s: %.1f km %s": ~
     # waypoints.c
@@ -30,6 +34,8 @@ en:
     "About %u KB, saved to the SD card.": ~
     # errant.c
     "Add a network": ~
+    # errant.c
+    "Around here: the four pieces nearest, some 220 km square, zoom 12 and 14": ~
     # batttext.c
     "BATT": ~
     # batttext.c
@@ -47,11 +53,23 @@ en:
     # errant.c
     "Cancel": ~
     # errant.c
+    "Cancelled. Pieces finished are kept; download again to carry on.": ~
+    # errant.c
     "Choose a network": ~
+    # errant.c
+    "Data  %llu bytes, %llu sentences, %llu rejected": ~
     # errant.c
     "Download": ~
     # errant.c
     "Download fonts?": ~
+    # errant.c
+    "Downloading. The map goes on meanwhile; leaving this page does not stop it.": ~
+    # errant.c
+    "Finding the newest map data...": ~
+    # errant.c
+    "First fix  %s, good fix %s": ~
+    # errant.c
+    "Fix  %s, %s  HDOP %.2f": ~
     # fonts.c
     "Fonts downloaded: in use now, from the SD card.": ~
     # fonts.c
@@ -64,8 +82,14 @@ en:
     "Hide": ~
     # errant.c
     "Join and save": ~
+    # errant.c
+    "Last sentences": ~
+    # errant.c
+    "Maps": ~
     # batttext.c
     "NO BATT": ~
+    # errant.c
+    "Needs a network: settings, wifi network.": ~
     # errant.c
     "Network": ~
     # errant.c
@@ -74,6 +98,8 @@ en:
     "Networks with no password are not kept.": ~
     # errant.c
     "Next": ~
+    # errant.c
+    "No fix and no place on the map yet.": ~
     # errant.c
     "No maps on the card": ~
     # errant.c
@@ -85,15 +111,25 @@ en:
     # errant.c
     "Out of memory": ~
     # errant.c
+    "PPS  %u pulses": ~
+    # errant.c
     "Password": ~
+    # errant.c
+    "Position  %.6f, %.6f  altitude %.0f m": ~
     # errant.c
     "Powering off. Charge the Tab5 to go on.": ~
     # errant.c
     "Prev": ~
     # errant.c
+    "Receiver": ~
+    # errant.c
     "Show": ~
     # errant.c
     "Some names on the map need fonts from the internet.": ~
+    # errant.c
+    "Speed  %.1f km/h  course %.0f": ~
+    # errant.c
+    "Stopped: %s. Download again to carry on.": ~
     # errant.c
     "Tap here to close Wi-Fi setup": ~
     # errant.c
@@ -157,6 +193,8 @@ en:
     # errant.c
     "del": ~
     # errant.c
+    "done": ~
+    # errant.c
     "down": ~
     # errant.c
     "drawing": ~
@@ -185,6 +223,8 @@ en:
     # errant.c
     "low": ~
     # errant.c
+    "map data of %s, from build.protomaps.com": ~
+    # errant.c
     "medium": ~
     # errant.c
     "names drawn over the map - instant either way": ~
@@ -195,7 +235,11 @@ en:
     # errant.c
     "no memory": ~
     # errant.c
+    "none": ~
+    # errant.c
     "none yet - save here drops one": ~
+    # errant.c
+    "nothing from the receiver yet": ~
     # errant.c
     "off": ~
     # errant.c
@@ -209,11 +253,17 @@ en:
     # errant.c
     "points (%d)": ~
     # errant.c
+    "reading the directories": ~
+    # errant.c
+    "receiver": ~
+    # errant.c
     "recentre": ~
     # errant.c
     "render scratch": ~
     # errant.c
     "render task": ~
+    # errant.c
+    "round %.4f, %.4f (%s)": ~
     # trust.c
     "sat SNR": ~
     # errant.c
@@ -235,6 +285,8 @@ en:
     # errant.c
     "stop guiding": ~
     # errant.c
+    "stopped": ~
+    # errant.c
     "tap a row to change it": ~
     # errant.c
     "tap to join a different network": ~
@@ -242,8 +294,12 @@ en:
     "tap to open the setup portal": ~
     # errant.c
     "the box below says what to do": ~
+    # errant.c
+    "the fix": ~
     # fonts.c
     "the log says why": ~
+    # errant.c
+    "the middle of the map": ~
     # errant.c
     "tile buffers": ~
     # errant.c
@@ -255,7 +311,13 @@ en:
     # errant.c
     "up": ~
     # errant.c
+    "valid": ~
+    # errant.c
+    "waiting": ~
+    # errant.c
     "waiting for a fix": ~
+    # errant.c
+    "what the GNSS is saying, and maps around here": ~
     # trust.c
     "wifi disagrees": ~
     # errant.c
@@ -265,11 +327,17 @@ en:
     # errant.c
     "wifi set": ~
   plural:
+    "%d already there":
+      one: ~
+      other: ~
     "%d sats":
       one: "%d sat"
       other: ~
     "%d sats in view":
       one: "%d sat in view"
+      other: ~
+    "%d sentences a minute":
+      one: ~
       other: ~
     "%d sentences/min":
       one: "%d sentence/min"
@@ -279,6 +347,9 @@ en:
       other: ~
     "%u phones joined":
       one: "%u phone joined"
+      other: ~
+    "Done: %d pieces on the card":
+      one: ~
       other: ~
     "WIFI ESTIMATE ~%.0f m from %d access points":
       one: "WIFI ESTIMATE ~%.0f m from %d access point"
