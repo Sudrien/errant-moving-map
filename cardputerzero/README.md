@@ -253,8 +253,11 @@ The package's version is the tag's: `v0.2.1` builds
 `ErrantMap_0.2.1_arm64.deb`, and a suffix is the Debian revision
 (`v0.3.0-pre1` builds `ErrantMap_0.3.0_pre1_arm64.deb`, version
 `0.3.0-pre1`). The workflow stamps it into its own checkout's
-`project()` and `app-builder.json`; the version written in those two
-files labels only untagged builds.
+`project()` and `app-builder.json`, and once the package is released it
+commits a plain `vX.Y.Z` to main's two files too (as
+github-actions[bot]), so `czdev publish` and local builds see the
+released version. Pull after tagging. A `-suffix` tag, or a tag not on
+main, leaves main alone.
 The map's sources come from `../m5tab5` (`ERRANT_TAB5_DIR`), so build it
 inside this repository.
 

@@ -209,3 +209,52 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: ${{ steps.deb.outputs.path }}
+
+  # The tag's version into main's app-builder.json and CMakeLists.txt, so
+  # the checked-in files say what was released: czdev publish reads the
+  # store listing from app-builder.json, and a local build is numbered as
+  # the release. After the package is built and released, on a plain
+  # vX.Y.Z tag pushed (not a -suffix one, not a manual run), and only if
+  # the tag is on main. A commit to main does not run this workflow
+  # (tags only), so there is no loop.
+  record-version:
+    needs: package
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Write the version and push it to main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "$TAG is not a plain vX.Y.Z: main's version left as it is"
+            exit 0
+          fi
+          version="${BASH_REMATCH[1]}"
+          if ! git merge-base --is-ancestor "refs/tags/$TAG" HEAD; then
+            echo "::warning::$TAG is not on main: main's version left as it is"
+            exit 0
+          fi
+          cd cardputerzero
+          sed -i -E "s/^project\(errant_map VERSION [0-9.]+ /project(errant_map VERSION $version /" CMakeLists.txt
+          python3 - "$version" <<'PY'
+          import json, sys
+          p = "app-builder.json"
+          j = json.load(open(p, encoding="utf-8"))
+          j["version"] = sys.argv[1]
+          open(p, "w", encoding="utf-8").write(json.dumps(j, indent=2, ensure_ascii=False) + "\n")
+          PY
+          if git diff --quiet; then
+            echo "main already says $version"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -am "cardputerzero: version $version, from tag $TAG"
+          git push origin HEAD:main
