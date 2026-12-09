@@ -198,8 +198,10 @@ The map finds the receiver as M5Stack's own GPS app does
    off until something switches it on: the LED-class device
    `/sys/class/leds/ext_5v_out`. The map sets it to 1 while it runs and
    puts it back after; one already on is left on. M5Stack's app runs as
-   root through sudo for this; the package instead installs a udev rule
-   letting the `gpio` group write that one file, so the map runs as you.
+   root through sudo for this; the package instead installs
+   `/usr/lib/tmpfiles.d/errant-map.conf`, which lets the `gpio` group
+   write that one file (systemd-tmpfiles applies it at boot, and on
+   install), so the map runs as you.
 2. **The port**, `/dev/ttyS0` at 115200 8N1, read-only and locked, so
    two programs never split its bytes. Not if the kernel console is on
    it: turn serial login off with `sudo raspi-config` → Interface
@@ -236,7 +238,7 @@ cmake --build --preset linux-x86-64-dbg
 ctest --test-dir build/linux-x86-64 -C Debug  # the map and the extract on the fixture
 ./build/linux-x86-64/Debug/errant_map
 
-cmake --workflow --preset cp0-cross-package   # dist/ErrantMap_0.2.1_arm64.deb
+cmake --workflow --preset cp0-cross-package   # dist/errant-map_0.2.1_arm64.deb
 REMOTE_USER=<user> REMOTE_HOST=<device-ip> ./deploy.sh
 ```
 
@@ -250,8 +252,8 @@ CardputerZero package* → *Run workflow* builds any ref, and adds to a
 tag's release if asked. Each package is attested:
 `gh attestation verify <file> --repo Sudrien/errant-moving-map`.
 The package's version is the tag's: `v0.2.1` builds
-`ErrantMap_0.2.1_arm64.deb`, and a suffix is the Debian revision
-(`v0.3.0-pre1` builds `ErrantMap_0.3.0_pre1_arm64.deb`, version
+`errant-map_0.2.1_arm64.deb`, and a suffix is the Debian revision
+(`v0.3.0-pre1` builds `errant-map_0.3.0_pre1_arm64.deb`, version
 `0.3.0-pre1`). The workflow stamps it into its own checkout's
 `project()` and `app-builder.json`, and once the package is released it
 commits a plain `vX.Y.Z` to main's two files too (as

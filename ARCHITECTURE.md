@@ -2429,6 +2429,28 @@ The same in plan_extracts.py, map_fetch.cpp and the page's
 extractMeta(). planextractstest.py and errant_map_check run the second
 download 1.1 s after the first.
 
+### 0083 -- the store's rules: no udev RUN; errant-map_<version>_arm64.deb
+
+The AppStore's install-path policy (CardputerZero/packages,
+install_path_policy.py) rejects udev rules with RUN, PROGRAM or
+IMPORT{program}: they run commands as root. 0068's
+60-errant-map-ext5v.rules was two RUNs, chgrp and chmod on
+ext_5v_out/brightness, and udev cannot give a sysfs attribute a group
+any other way. The policy allows usr/lib/tmpfiles.d/<package>.conf, and
+systemd-tmpfiles' `z` sets a path's mode and group: now
+`z /sys/class/leds/ext_5v_out/brightness 0664 root gpio -`, applied at
+boot and by postinst (`systemd-tmpfiles --create`). Should the LED
+device appear after systemd-tmpfiles-setup, the group is not set and the
+map says it cannot switch the Cap's power, as before 0068.
+
+The package is `errant-map`, its file errant-map_<version>_arm64.deb
+(APP_DEBIAN_PACKAGE_NAME), not ErrantMap from the display name; the
+CMake project and app-builder.json's package_name stay errant_map, as
+the template's validator requires. project() is 0.3.0 with
+app-builder.json. app-builder.json's store gains locales: title and
+summary in the six other languages. The store's script passes the new
+.deb and rejects the old.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

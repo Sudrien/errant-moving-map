@@ -7,8 +7,12 @@
 include(GNUInstallDirs)
 
 set(APP_DISPLAY_NAME "ErrantMap" CACHE STRING "Human-readable application name used by launchers and package filename")
-# Empty: the package is ErrantMap_<version>_arm64.deb, Debian version
-# <version>. A tag's suffix (v0.3.0-pre1) sets it, from the workflow.
+# The Debian package's name, and its file's: errant-map_<version>_arm64.deb.
+# Not the CMake project's errant_map, which app-builder.json's package_name
+# must match (the validator), since _ is not allowed in a Debian name.
+set(APP_DEBIAN_PACKAGE_NAME "errant-map" CACHE STRING "Debian package name, and the package file's")
+# Empty: Debian version <version>. A tag's suffix (v0.3.0-pre1) sets it,
+# from the workflow.
 set(APP_DEBIAN_REVISION "" CACHE STRING "Debian package revision/vendor suffix; empty for none")
 set(APP_DEBIAN_ARCHITECTURE "arm64" CACHE STRING "Debian package architecture")
 # Deliberately a placeholder: the store rejects packages whose Maintainer is
@@ -44,10 +48,12 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/config/device/errant-map.conf"
     DESTINATION "/etc"
 )
 
-# The gpio group may switch the Cap's power (packaging/, and postinst
-# below applies it without a reboot).
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/60-errant-map-ext5v.rules"
-    DESTINATION "/usr/lib/udev/rules.d"
+# The gpio group may switch the Cap's power: systemd-tmpfiles at boot,
+# postinst below now. Not a udev rule: the store allows none that runs a
+# command, and udev cannot give a sysfs attribute a group otherwise.
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/errant-map.tmpfiles.conf"
+    DESTINATION "/usr/lib/tmpfiles.d"
+    RENAME "errant-map.conf"
 )
 
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/assets/audio/"
@@ -89,20 +95,18 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/LICENSE.txt"
 set(CPACK_GENERATOR "DEB")
 set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
 set(CPACK_OUTPUT_FILE_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/dist")
-set(CPACK_PACKAGE_NAME "${APP_DISPLAY_NAME}")
+set(CPACK_PACKAGE_NAME "${APP_DEBIAN_PACKAGE_NAME}")
 set(CPACK_PACKAGE_VENDOR "${APP_MAINTAINER}")
 set(CPACK_PACKAGE_CONTACT "${APP_MAINTAINER}")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${APP_PACKAGE_DESCRIPTION}")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 if(APP_DEBIAN_REVISION)
-    set(CPACK_PACKAGE_FILE_NAME "${APP_DISPLAY_NAME}_${PROJECT_VERSION}_${APP_DEBIAN_REVISION}_${APP_DEBIAN_ARCHITECTURE}")
+    set(CPACK_PACKAGE_FILE_NAME "${APP_DEBIAN_PACKAGE_NAME}_${PROJECT_VERSION}_${APP_DEBIAN_REVISION}_${APP_DEBIAN_ARCHITECTURE}")
 else()
-    set(CPACK_PACKAGE_FILE_NAME "${APP_DISPLAY_NAME}_${PROJECT_VERSION}_${APP_DEBIAN_ARCHITECTURE}")
+    set(CPACK_PACKAGE_FILE_NAME "${APP_DEBIAN_PACKAGE_NAME}_${PROJECT_VERSION}_${APP_DEBIAN_ARCHITECTURE}")
 endif()
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/LICENSE.txt")
 
-string(TOLOWER "${APP_DISPLAY_NAME}" APP_DEBIAN_PACKAGE_NAME)
-string(REGEX REPLACE "[^a-z0-9+.-]" "-" APP_DEBIAN_PACKAGE_NAME "${APP_DEBIAN_PACKAGE_NAME}")
 set(CPACK_DEBIAN_PACKAGE_NAME "${APP_DEBIAN_PACKAGE_NAME}")
 set(CPACK_DEBIAN_PACKAGE_VERSION "${PROJECT_VERSION}")
 if(APP_DEBIAN_REVISION)

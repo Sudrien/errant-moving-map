@@ -8,7 +8,7 @@ Use repository presets rather than custom build directories:
   `win32-mingw64`;
 - device presets: `cp0-native` and `cp0-cross`;
 - release workflow: `cp0-cross-package`;
-- Debian package output: `dist/<APP_DISPLAY_NAME>_<version>_arm64.deb`, or `dist/<APP_DISPLAY_NAME>_<version>_<revision>_arm64.deb` when `APP_DEBIAN_REVISION` is set.
+- Debian package output: `dist/<APP_DEBIAN_PACKAGE_NAME>_<version>_arm64.deb`, or `dist/<APP_DEBIAN_PACKAGE_NAME>_<version>_<revision>_arm64.deb` when `APP_DEBIAN_REVISION` is set.
 
 `cmake/cm0-package.cmake` is the installation/package contract. `app-builder.json` is the final
 upload/store contract. Neither replaces the other.

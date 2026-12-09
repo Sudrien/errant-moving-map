@@ -106,9 +106,9 @@ jobs:
       # The package's version is the tag's, as the firmware's is: v0.2.1
       # makes 0.2.1, stamped into this checkout's project() and
       # app-builder.json, which the template's validator holds to agree
-      # with the .deb: ErrantMap_0.2.1_arm64.deb, Debian version 0.2.1. A
+      # with the .deb: errant-map_0.2.1_arm64.deb, Debian version 0.2.1. A
       # suffix, v0.3.0-pre1, is the Debian revision: 0.3.0-pre1,
-      # ErrantMap_0.3.0_pre1_arm64.deb.
+      # errant-map_0.3.0_pre1_arm64.deb.
       # Branches and pull requests build with the files' own version.
       - name: Take the version from the tag
         id: tag
