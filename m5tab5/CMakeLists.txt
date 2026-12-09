@@ -13,6 +13,12 @@ set(CMAKE_POLICY_DEFAULT_CMP0225 NEW)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 idf_build_set_property(MINIMAL_BUILD ON)
+# u-errant-0023: the box's "window of N ms or more without a host call"
+# warning (feckless_umode umode_idf.c) at 250 ms rather than 30. The map
+# draws for 70-200 ms between host calls in its ordinary loop, so at 30 it
+# was a line a second for ever; at 250 only a real stall is said. Lower it
+# again (or remove this) to look for long windows.
+idf_build_set_property(COMPILE_DEFINITIONS "FECKLESS_UMODE_LONG_WINDOW_US=250000" APPEND)
 project(errant_moving_map_for_m5tab5)
 
 # 0043: the map itself is an ELF built against the feckless ABI, by elf/;
