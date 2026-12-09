@@ -77,8 +77,14 @@ esp_err_t wifijoin_try(const char *TAG, const char *ssid, const char *pass,
         memset(key, 0, sizeof(key));
 
         /* Refused, not absent: most likely an AP that insists on SAE,
-         * which cannot use a precomputed key. */
-        if (err == ESP_ERR_WIFI_PASSWORD) {
+         * which cannot use a precomputed key. u-errant-0016: or the key
+         * itself refused before the radio -- a box before feckless-libs'
+         * box_wifi fix took no 64-character secret (ESP_ERR_INVALID_ARG,
+         * silently); the passphrase is short enough to pass. */
+        if (err == ESP_ERR_WIFI_PASSWORD || err == ESP_ERR_INVALID_ARG) {
+            if (err == ESP_ERR_INVALID_ARG)
+                ESP_LOGW(TAG, "the derived key was refused (%s); trying the passphrase",
+                         esp_err_to_name(err));
             err = wifi_join(ssid, pass, WIFI_JOIN_TIMEOUT_MS);
             stored = pass;
             is_psk = false;
@@ -97,6 +103,10 @@ esp_err_t wifijoin_try(const char *TAG, const char *ssid, const char *pass,
         } else {
             ESP_LOGI(TAG, "saved %.32s as %s", ssid, is_psk ? "PSK" : "passphrase");
         }
+    } else {
+        /* u-errant-0016: a failure said, not only shown: the log was
+         * silent here, which hid the box refusing every key. */
+        ESP_LOGW(TAG, "%.32s not joined: %s", ssid, esp_err_to_name(err));
     }
     memset(hex, 0, sizeof(hex));
     return err;
