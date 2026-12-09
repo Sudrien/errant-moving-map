@@ -13,7 +13,7 @@ set(APP_DEBIAN_REVISION "" CACHE STRING "Debian package revision/vendor suffix; 
 set(APP_DEBIAN_ARCHITECTURE "arm64" CACHE STRING "Debian package architecture")
 # Deliberately a placeholder: the store rejects packages whose Maintainer is
 # still a template/M5Stack identity, so set your own name and email here.
-set(APP_MAINTAINER "TODO Your Name <todo@example.invalid>" CACHE STRING "Debian package maintainer")
+set(APP_MAINTAINER "Sudrien <_+github@sudrien.net>" CACHE STRING "Debian package maintainer")
 set(APP_PACKAGE_DESCRIPTION "Offline moving map with the Cap LoRa-1262 GNSS receiver" CACHE STRING "Debian package summary")
 # Off: the map is opened from APPLaunch, not run at boot -- as a service it
 # would start on multi-user.target and hold the screen and the keyboard.
