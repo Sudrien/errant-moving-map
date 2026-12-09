@@ -1746,26 +1746,10 @@ static void fonts_step(void)
  * cannot disagree. Every buffer static (CLAUDE.md's stack rule).
  */
 #define WF_NETS     24
-#define WF_PAD      24
+#define WF_PAD      20
 #define WF_SCALE    3
 #define WF_TEXT_H   GFX_GLYPH_H(WF_SCALE)
-#define WF_HEAD_H   120
-#define WF_ROW_H    88
-#define WF_FOOT_H   110
-#define WF_FOOT_Y   (gfx_h() - WF_FOOT_H)
-#define WF_BOX_H    84
-#define WF_LBL_NET  (WF_HEAD_H + 16)
-#define WF_NET_Y    (WF_LBL_NET + WF_TEXT_H + 10)
-#define WF_LBL_OTH  (WF_NET_Y + WF_BOX_H + 18)
-#define WF_OTH_Y    (WF_LBL_OTH + WF_TEXT_H + 10)
-#define WF_LBL_PW   (WF_OTH_Y + WF_BOX_H + 18)
-#define WF_PW_Y     (WF_LBL_PW + WF_TEXT_H + 10)
-#define WF_NOTE_Y   (WF_PW_Y + WF_BOX_H + 14)
-#define WF_SHOW_W   150
-#define WF_KEY_H    80
-#define WF_SPACE_H  76
-#define WF_SPACE_Y  (WF_FOOT_Y - 10 - WF_SPACE_H)
-#define WF_KBD_Y    (WF_SPACE_Y - 10 - KBD_ROWS * WF_KEY_H)
+#define WF_GAP      8
 #define WF_OTHER    (-2)
 #define COL_WF_BG    RGB(16, 18, 24)
 #define COL_WF_FIELD RGB(26, 29, 38)
@@ -1774,6 +1758,61 @@ static void fonts_step(void)
 #define COL_WF_BAD   RGB(220, 90, 80)
 #define COL_WF_ON    RGB(120, 96, 40)
 #define COL_WF_DIR   RGB(120, 190, 255)
+
+/*
+ * Where everything goes, from the screen's size. The keyboard's band is
+ * placed first, from the foot up -- the bar (Cancel, space, Join), then
+ * the four rows of keys -- and the fields get what is left above it, so
+ * nothing is ever drawn under a key. Landscape (the map's usual way up)
+ * puts each label beside its field to fit three rows in what remains;
+ * portrait stacks them as Avoidant's page does.
+ */
+typedef struct {
+    bool side;              /* labels beside the fields */
+    int head_h;
+    int box_h;
+    int fx, fw;             /* a field's x and full width */
+    int net_y, oth_y, pw_y, note_y;
+    int lbl_dy;             /* a label's y from its row's (portrait: above it) */
+    int kbd_y, key_h;
+    int bar_y, bar_h;
+    int cancel_w, join_w;   /* the bar: cancel | space | join */
+    int row_h, cols;        /* the network list */
+} wf_layout_t;
+
+static void wf_layout(wf_layout_t *L)
+{
+    const int W = gfx_w(), H = gfx_h();
+    L->side    = W > H;
+    L->head_h  = L->side ? 60 : 110;
+    L->box_h   = L->side ? 64 : 80;
+    L->key_h   = L->side ? 68 : 80;
+    L->bar_h   = L->side ? 68 : 80;
+    L->bar_y   = H - WF_GAP - L->bar_h;
+    L->kbd_y   = L->bar_y - WF_GAP - KBD_ROWS * L->key_h;
+    L->cancel_w = L->side ? 240 : 180;
+    L->join_w   = L->side ? 300 : 230;
+    L->row_h   = L->side ? 62 : 84;
+    L->cols    = L->side ? 2 : 1;
+    if (L->side) {
+        const int label_w = 300;
+        L->fx = WF_PAD + label_w;
+        L->fw = W - L->fx - WF_PAD;
+        L->lbl_dy = (L->box_h - WF_TEXT_H) / 2;
+        L->net_y = L->head_h + WF_GAP;
+        L->oth_y = L->net_y + L->box_h + WF_GAP;
+        L->pw_y  = L->oth_y + L->box_h + WF_GAP;
+    } else {
+        L->fx = WF_PAD;
+        L->fw = W - 2 * WF_PAD;
+        L->lbl_dy = -(WF_TEXT_H + 8);
+        const int step = WF_TEXT_H + 8 + L->box_h + 14;
+        L->net_y = L->head_h + WF_TEXT_H + 16;
+        L->oth_y = L->net_y + step;
+        L->pw_y  = L->oth_y + step;
+    }
+    L->note_y = L->pw_y + L->box_h + 6;
+}
 
 enum { WF_OFF, WF_PICK, WF_FORM };
 enum { WF_F_OTHER, WF_F_PASS };
@@ -1806,27 +1845,30 @@ static void wf_button(int x, int y, int w, int h, const char *label, uint16_t bg
     wf_text(x + (w - tw) / 2, y + (h - WF_TEXT_H) / 2, label, w - 16, COL_STATUS_FG);
 }
 
-static void wf_header(const char *title)
+static void wf_header(const wf_layout_t *L, const char *title)
 {
     gfx_fill_rect(0, 0, gfx_w(), gfx_h(), COL_WF_BG);
-    gfx_fill_rect(0, 0, gfx_w(), WF_HEAD_H - 16, COL_SETUP_BG);
-    wf_text(WF_PAD, (WF_HEAD_H - 16 - WF_TEXT_H) / 2, title, gfx_w() - 2 * WF_PAD, COL_STATUS_FG);
+    gfx_fill_rect(0, 0, gfx_w(), L->head_h - WF_GAP, COL_SETUP_BG);
+    wf_text(WF_PAD, (L->head_h - WF_GAP - WF_TEXT_H) / 2, title, gfx_w() - 2 * WF_PAD, COL_STATUS_FG);
 }
 
-/* Two buttons along the foot: a at the left, b at the right. */
-static void wf_two(const char *a, uint16_t ca, const char *b, uint16_t cb)
+/* The bar's three parts: 0 cancel, 1 space, 2 join; -1 off it. */
+static void wf_bar_rect(const wf_layout_t *L, int part, int *x, int *w)
 {
-    const int bw = (gfx_w() - 3 * WF_PAD) / 2;
-    wf_button(WF_PAD, WF_FOOT_Y, bw, WF_FOOT_H - 20, a, ca);
-    wf_button(2 * WF_PAD + bw, WF_FOOT_Y, bw, WF_FOOT_H - 20, b, cb);
+    const int W = gfx_w();
+    if (part == 0) { *x = WF_PAD; *w = L->cancel_w; }
+    else if (part == 2) { *x = W - WF_PAD - L->join_w; *w = L->join_w; }
+    else { *x = WF_PAD + L->cancel_w + WF_GAP; *w = W - 2 * WF_PAD - L->cancel_w - L->join_w - 2 * WF_GAP; }
 }
 
-static int wf_two_hit(int x, int y)
+static int wf_bar_hit(const wf_layout_t *L, int x, int y)
 {
-    const int bw = (gfx_w() - 3 * WF_PAD) / 2;
-    if (y < WF_FOOT_Y || y >= WF_FOOT_Y + WF_FOOT_H - 20) return -1;
-    if (x >= WF_PAD && x < WF_PAD + bw) return 0;
-    if (x >= 2 * WF_PAD + bw && x < 2 * WF_PAD + 2 * bw) return 1;
+    if (y < L->bar_y || y >= L->bar_y + L->bar_h) return -1;
+    for (int p = 0; p < 3; p++) {
+        int bx, bw;
+        wf_bar_rect(L, p, &bx, &bw);
+        if (x >= bx && x < bx + bw) return p;
+    }
     return -1;
 }
 
@@ -1840,12 +1882,14 @@ static void wf_close(void)
  * <select>. A failed try comes back with the name kept. */
 static void wf_open(void)
 {
+    wf_layout_t L;
+    wf_layout(&L);
     s_wf_n = portal_networks(s_wf_nets, WF_NETS);
     s_wf_page = 0;
     s_wf_reveal = false;
     s_wf_note[0] = '\0';
     memset(s_wf_pass, 0, sizeof(s_wf_pass));
-    s_wf_kb = (kbd_t){ .x = 0, .y = WF_KBD_Y, .w = gfx_w(), .key_h = WF_KEY_H, .scale = WF_SCALE,
+    s_wf_kb = (kbd_t){ .x = 0, .y = L.kbd_y, .w = gfx_w(), .key_h = L.key_h, .scale = WF_SCALE,
                        .key = COL_BTN, .text = COL_STATUS_FG, .on = COL_WF_ON };
     s_wf = WF_PICK;
     s_wf_from_form = false;
@@ -1853,37 +1897,43 @@ static void wf_open(void)
     ESP_LOGI(TAG, "setup: the form on the screen, %d networks heard", s_wf_n);
 }
 
-static int wf_rows(void) { return (WF_FOOT_Y - WF_HEAD_H) / WF_ROW_H; }
+/* The list: rows in columns between the header and the bar. */
+static int wf_rows(const wf_layout_t *L) { return (L->bar_y - WF_GAP - L->head_h) / L->row_h; }
+static int wf_per_page(const wf_layout_t *L) { return wf_rows(L) * L->cols; }
 
 static void draw_wf_pick(void)
 {
-    const int rows = wf_rows(), n = s_wf_n + 1;     /* row 0: other or hidden */
-    const int pages = (n + rows - 1) / rows;
+    wf_layout_t L;
+    wf_layout(&L);
+    const int rows = wf_rows(&L), per = wf_per_page(&L), n = s_wf_n + 1;   /* first: other or hidden */
+    const int pages = (n + per - 1) / per;
     if (s_wf_page >= pages) s_wf_page = pages - 1;
-    wf_header(_("Choose a network"));
-    for (int r = 0; r < rows; r++) {
-        const int i = s_wf_page * rows + r - 1;
+    const int col_w = (gfx_w() - WF_PAD) / L.cols;
+    wf_header(&L, _("Choose a network"));
+    for (int k = 0; k < per; k++) {
+        const int i = s_wf_page * per + k - 1;
         if (i >= s_wf_n) break;
-        const int y = WF_HEAD_H + r * WF_ROW_H, ty = y + (WF_ROW_H - WF_TEXT_H) / 2;
-        wf_text(WF_PAD, ty, i < 0 ? _("Other or hidden network") : s_wf_nets[i],
-                gfx_w() - 2 * WF_PAD, i < 0 ? COL_WF_DIR : COL_STATUS_FG);
-        gfx_fill_rect(0, y + WF_ROW_H - 2, gfx_w(), 2, COL_WF_RULE);
+        const int x = WF_PAD + (k / rows) * col_w, y = L.head_h + (k % rows) * L.row_h;
+        wf_text(x, y + (L.row_h - WF_TEXT_H) / 2, i < 0 ? _("Other or hidden network") : s_wf_nets[i],
+                col_w - WF_PAD, i < 0 ? COL_WF_DIR : COL_STATUS_FG);
+        gfx_fill_rect(x, y + L.row_h - 2, col_w - WF_PAD, 2, COL_WF_RULE);
     }
     const int bw = (gfx_w() - 4 * WF_PAD) / 3;
     const char *labels[3] = { _("Back"), _("Prev"), _("Next") };
     const bool on[3] = { true, s_wf_page > 0, s_wf_page < pages - 1 };
     for (int b = 0; b < 3; b++)
-        wf_button(WF_PAD + b * (bw + WF_PAD), WF_FOOT_Y, bw, WF_FOOT_H - 20, labels[b],
-                  on[b] ? COL_BTN : COL_WF_RULE);
+        wf_button(WF_PAD + b * (bw + WF_PAD), L.bar_y, bw, L.bar_h, labels[b], on[b] ? COL_BTN : COL_WF_RULE);
 }
 
 static void wf_pick_tap(int x, int y)
 {
-    const int rows = wf_rows();
-    if (y >= WF_FOOT_Y) {
+    wf_layout_t L;
+    wf_layout(&L);
+    const int rows = wf_rows(&L), per = wf_per_page(&L);
+    if (y >= L.bar_y) {
         const int bw = (gfx_w() - 4 * WF_PAD) / 3;
         const int b = (x - WF_PAD) / (bw + WF_PAD);
-        const int pages = (s_wf_n + 1 + rows - 1) / rows;
+        const int pages = (s_wf_n + 1 + per - 1) / per;
         if (b == 0) {           /* back to the form, or out if it was never open */
             if (s_wf_from_form) s_wf = WF_FORM;
             else wf_close();
@@ -1892,8 +1942,11 @@ static void wf_pick_tap(int x, int y)
         else if (b == 2 && s_wf_page < pages - 1) s_wf_page++;
         return;
     }
-    if (y < WF_HEAD_H || y >= WF_HEAD_H + rows * WF_ROW_H) return;
-    const int i = s_wf_page * rows + (y - WF_HEAD_H) / WF_ROW_H - 1;
+    if (y < L.head_h || y >= L.head_h + rows * L.row_h || x < WF_PAD) return;
+    const int col_w = (gfx_w() - WF_PAD) / L.cols;
+    const int col = (x - WF_PAD) / col_w;
+    if (col >= L.cols) return;
+    const int i = s_wf_page * per + col * rows + (y - L.head_h) / L.row_h - 1;
     if (i >= s_wf_n) return;
     s_wf_pick = i < 0 ? WF_OTHER : i;
     s_wf_focus = i < 0 ? WF_F_OTHER : WF_F_PASS;
@@ -1902,60 +1955,76 @@ static void wf_pick_tap(int x, int y)
 }
 
 /* A text field; the focused one has a caret and a lit edge. */
-static void wf_field(int y, int w, const char *s, bool masked, bool focus, const char *placeholder)
+static void wf_field(const wf_layout_t *L, int y, int w, const char *s, bool masked, bool focus,
+                     const char *placeholder)
 {
     static char shown[68];
-    gfx_fill_rect(WF_PAD, y, w, WF_BOX_H, focus ? COL_WF_GO : COL_WF_RULE);
-    gfx_fill_rect(WF_PAD + 3, y + 3, w - 6, WF_BOX_H - 6, COL_WF_FIELD);
+    gfx_fill_rect(L->fx, y, w, L->box_h, focus ? COL_WF_GO : COL_WF_RULE);
+    gfx_fill_rect(L->fx + 3, y + 3, w - 6, L->box_h - 6, COL_WF_FIELD);
     const size_t n = strlen(s);
     if (masked) { memset(shown, '*', n); shown[n] = '\0'; }
     else snprintf(shown, sizeof(shown), "%s", s);
     if (focus) strcat(shown, "_");
-    const int ty = y + (WF_BOX_H - WF_TEXT_H) / 2;
-    if (!n && !focus && placeholder) wf_text(WF_PAD + 16, ty, placeholder, w - 32, COL_NOTE);
-    else gfx_draw_text_tail(WF_PAD + 16, ty, shown, WF_SCALE, w - 32, COL_STATUS_FG);
+    const int ty = y + (L->box_h - WF_TEXT_H) / 2;
+    if (!n && !focus && placeholder) wf_text(L->fx + 16, ty, placeholder, w - 32, COL_NOTE);
+    else gfx_draw_text_tail(L->fx + 16, ty, shown, WF_SCALE, w - 32, COL_STATUS_FG);
 }
+
+static int wf_show_w(const wf_layout_t *L) { return L->side ? 140 : 150; }
 
 static void draw_wf_form(void)
 {
-    const int W = gfx_w();
+    wf_layout_t L;
+    wf_layout(&L);
     const bool typed = s_wf_pick == WF_OTHER;
     if (!typed && s_wf_focus == WF_F_OTHER) s_wf_focus = WF_F_PASS;
-    wf_header(_("Add a network"));
+    const int lx = WF_PAD, lw = L.side ? L.fx - 2 * WF_PAD : gfx_w() - 2 * WF_PAD;
+    wf_header(&L, _("Add a network"));
 
-    wf_text(WF_PAD, WF_LBL_NET, _("Network"), W - 2 * WF_PAD, COL_STATUS_FG);
-    gfx_fill_rect(WF_PAD, WF_NET_Y, W - 2 * WF_PAD, WF_BOX_H, COL_BTN);
-    wf_text(WF_PAD + 16, WF_NET_Y + (WF_BOX_H - WF_TEXT_H) / 2,
-            typed ? _("Other or hidden network") : s_wf_nets[s_wf_pick], W - 2 * WF_PAD - 90, COL_STATUS_FG);
+    wf_text(lx, L.net_y + L.lbl_dy, _("Network"), lw, COL_STATUS_FG);
+    gfx_fill_rect(L.fx, L.net_y, L.fw, L.box_h, COL_BTN);
+    wf_text(L.fx + 16, L.net_y + (L.box_h - WF_TEXT_H) / 2,
+            typed ? _("Other or hidden network") : s_wf_nets[s_wf_pick], L.fw - 90, COL_STATUS_FG);
     {
-        const int cx = W - WF_PAD - 40, cy = WF_NET_Y + WF_BOX_H / 2;
+        const int cx = L.fx + L.fw - 40, cy = L.net_y + L.box_h / 2;
         const int tri[6] = { cx - 16, cy - 8, cx + 16, cy - 8, cx, cy + 12 };
         gfx_fill_poly(tri, 3, COL_STATUS_FG);
     }
     if (typed) {
-        wf_text(WF_PAD, WF_LBL_OTH, _("Network name"), W - 2 * WF_PAD, COL_STATUS_FG);
-        wf_field(WF_OTH_Y, W - 2 * WF_PAD, s_wf_other, false, s_wf_focus == WF_F_OTHER,
-                 _("as the router spells it"));
+        wf_text(lx, L.oth_y + L.lbl_dy, _("Network name"), lw, COL_STATUS_FG);
+        wf_field(&L, L.oth_y, L.fw, s_wf_other, false, s_wf_focus == WF_F_OTHER, _("as the router spells it"));
     }
-    wf_text(WF_PAD, WF_LBL_PW, _("Password"), W - 2 * WF_PAD, COL_STATUS_FG);
-    wf_field(WF_PW_Y, W - 3 * WF_PAD - WF_SHOW_W, s_wf_pass, !s_wf_reveal, s_wf_focus == WF_F_PASS, NULL);
-    wf_button(W - WF_PAD - WF_SHOW_W, WF_PW_Y, WF_SHOW_W, WF_BOX_H,
-              s_wf_reveal ? _("Hide") : _("Show"), s_wf_reveal ? COL_WF_ON : COL_BTN);
-    if (s_wf_note[0])
-        gfx_draw_para(WF_PAD, WF_NOTE_Y, s_wf_note, TEXT_SCALE, W - 2 * WF_PAD,
-                      GFX_GLYPH_H(TEXT_SCALE) + 6, 3, COL_WF_BAD);
+    const int sw = wf_show_w(&L);
+    wf_text(lx, L.pw_y + L.lbl_dy, _("Password"), lw, COL_STATUS_FG);
+    wf_field(&L, L.pw_y, L.fw - sw - WF_GAP, s_wf_pass, !s_wf_reveal, s_wf_focus == WF_F_PASS, NULL);
+    wf_button(L.fx + L.fw - sw, L.pw_y, sw, L.box_h, s_wf_reveal ? _("Hide") : _("Show"),
+              s_wf_reveal ? COL_WF_ON : COL_BTN);
+    if (s_wf_note[0]) {
+        const int step = GFX_GLYPH_H(TEXT_SCALE) + 6;
+        int rows = (L.kbd_y - WF_GAP - L.note_y) / step;
+        if (rows > 3) rows = 3;
+        if (rows > 0)
+            gfx_draw_para(L.fx, L.note_y, s_wf_note, TEXT_SCALE, L.fw, step, rows, COL_WF_BAD);
+    }
 
     kbd_draw(&s_wf_kb);
-    wf_button(W / 4, WF_SPACE_Y, W / 2, WF_SPACE_H, _("space"), COL_BTN);
-    wf_two(_("Cancel"), COL_BTN, _("Join and save"), COL_WF_GO);
+    const char *labels[3] = { _("Cancel"), _("space"), _("Join and save") };
+    const uint16_t cols[3] = { COL_BTN, COL_BTN, COL_WF_GO };
+    for (int p = 0; p < 3; p++) {
+        int bx, bw;
+        wf_bar_rect(&L, p, &bx, &bw);
+        wf_button(bx, L.bar_y, bw, L.bar_h, labels[p], cols[p]);
+    }
 }
 
 static void wf_form_tap(int x, int y)
 {
-    const int W = gfx_w();
+    wf_layout_t L;
+    wf_layout(&L);
     const bool typed = s_wf_pick == WF_OTHER;
     char *buf = s_wf_focus == WF_F_OTHER ? s_wf_other : s_wf_pass;
     const size_t cap = s_wf_focus == WF_F_OTHER ? sizeof(s_wf_other) : sizeof(s_wf_pass);
+    const int sw = wf_show_w(&L);
     portal_keepalive();
 
     const int k = kbd_hit(&s_wf_kb, x, y);
@@ -1964,24 +2033,24 @@ static void wf_form_tap(int x, int y)
         if (!(k > 0 && strlen(buf) + 1 >= cap)) kbd_edit(buf, cap, k);
         return;
     }
-    if (wf_hit(x, y, W / 4, WF_SPACE_Y, W / 2, WF_SPACE_H)) {
-        if (strlen(buf) + 1 < cap) kbd_edit(buf, cap, ' ');
-        return;
-    }
-    if (wf_hit(x, y, WF_PAD, WF_NET_Y, W - 2 * WF_PAD, WF_BOX_H)) {
+    if (wf_hit(x, y, L.fx, L.net_y, L.fw, L.box_h)) {
         s_wf_n = portal_networks(s_wf_nets, WF_NETS);
         if (s_wf_pick >= s_wf_n) s_wf_pick = WF_OTHER;
         s_wf = WF_PICK;
         s_wf_from_form = true;
         return;
     }
-    if (typed && wf_hit(x, y, WF_PAD, WF_OTH_Y, W - 2 * WF_PAD, WF_BOX_H)) { s_wf_focus = WF_F_OTHER; return; }
-    if (wf_hit(x, y, WF_PAD, WF_PW_Y, W - 3 * WF_PAD - WF_SHOW_W, WF_BOX_H)) { s_wf_focus = WF_F_PASS; return; }
-    if (wf_hit(x, y, W - WF_PAD - WF_SHOW_W, WF_PW_Y, WF_SHOW_W, WF_BOX_H)) { s_wf_reveal = !s_wf_reveal; return; }
+    if (typed && wf_hit(x, y, L.fx, L.oth_y, L.fw, L.box_h)) { s_wf_focus = WF_F_OTHER; return; }
+    if (wf_hit(x, y, L.fx, L.pw_y, L.fw - sw - WF_GAP, L.box_h)) { s_wf_focus = WF_F_PASS; return; }
+    if (wf_hit(x, y, L.fx + L.fw - sw, L.pw_y, sw, L.box_h)) { s_wf_reveal = !s_wf_reveal; return; }
 
-    const int b = wf_two_hit(x, y);
+    const int b = wf_bar_hit(&L, x, y);
     if (b == 0) { wf_close(); return; }
-    if (b != 1) return;
+    if (b == 1) {
+        if (strlen(buf) + 1 < cap) kbd_edit(buf, cap, ' ');
+        return;
+    }
+    if (b != 2) return;
 
     const char *ssid = typed ? s_wf_other : s_wf_nets[s_wf_pick];
     switch (portal_submit(ssid, s_wf_pass)) {
