@@ -18,6 +18,7 @@
 #include "gnss_receiver.h"
 #include "map_engine.h"
 #include "map_source.h"
+#include "saved_points.h"
 
 #include <ctime>
 #include <memory>
@@ -27,7 +28,7 @@ namespace app {
 
 class MapController : public view::MapSource {
 public:
-    /* `state_dir` holds lastfix.dat. */
+    /* `state_dir` holds lastfix.dat and waypoints.dat. */
     MapController(viewmodel::BaseViewModel& view_model, const ApplicationConfig& config,
                   const std::string& state_dir);
     ~MapController() override;
@@ -45,6 +46,14 @@ public:
     /* A downloaded archive opened on the running map; with no fix, the
      * map goes to (lat, lon), the middle of what was downloaded. */
     void add_archive(const std::string& path, double lat, double lon);
+
+    /* The saved points (the points page changes them) and what they are
+     * measured from: the receiver's latest. */
+    SavedPoints& points() { return points_; }
+    const gnss_fix_t& fix() const { return fix_; }
+    /* Seconds since 1970 for a point's name: the fix's own date and
+     * time, else the system clock if it looks set, else 0. */
+    int64_t utc_now() const;
 
 private:
     void open_gnss();
@@ -70,6 +79,8 @@ private:
     uint32_t gnss_opened_ms_{0};
     platform::GnssCounts counts_{};
     std::string lastfix_path_;
+    SavedPoints points_;
+    uint32_t points_drawn_{0};      /* points_.serial() last composed */
     bool auto_night_;
 
     gnss_fix_t fix_{};

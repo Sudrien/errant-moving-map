@@ -34,6 +34,10 @@ BaseViewModel::BaseViewModel()
       dl_status_subject_(""),
       dl_progress_subject_(-1),
       dl_key_subject_(0),
+      pt_rows_subject_(""),
+      pt_selected_subject_(-1),
+      pt_status_subject_(""),
+      pt_key_subject_(0),
       quit_requested_subject_(false) {}
 
 BaseViewModel::~BaseViewModel() = default;
@@ -54,6 +58,10 @@ lv_subject_t* BaseViewModel::dl_selected_subject() { return dl_selected_subject_
 lv_subject_t* BaseViewModel::dl_status_subject() { return dl_status_subject_.native(); }
 lv_subject_t* BaseViewModel::dl_progress_subject() { return dl_progress_subject_.native(); }
 lv_subject_t* BaseViewModel::dl_key_subject() { return dl_key_subject_.native(); }
+lv_subject_t* BaseViewModel::pt_rows_subject() { return pt_rows_subject_.native(); }
+lv_subject_t* BaseViewModel::pt_selected_subject() { return pt_selected_subject_.native(); }
+lv_subject_t* BaseViewModel::pt_status_subject() { return pt_status_subject_.native(); }
+lv_subject_t* BaseViewModel::pt_key_subject() { return pt_key_subject_.native(); }
 lv_subject_t* BaseViewModel::quit_requested_subject() { return quit_requested_subject_.native(); }
 
 bool BaseViewModel::is_dark_mode() const {
@@ -86,6 +94,11 @@ void BaseViewModel::show_info_page() {
 
 void BaseViewModel::show_download_page() {
     model_.set_current_page(model::AppPage::Download);
+    publish_all();
+}
+
+void BaseViewModel::show_points_page() {
+    model_.set_current_page(model::AppPage::Points);
     publish_all();
 }
 
@@ -167,6 +180,17 @@ void BaseViewModel::scroll_info(int direction) {
 void BaseViewModel::download_key(DownloadKey key) {
     dl_key_subject_.set(static_cast<int>(key));
     dl_key_subject_.set(static_cast<int>(DownloadKey::None));
+}
+
+void BaseViewModel::set_points(const char* rows, int selected, const char* status) {
+    if (std::strcmp(pt_rows_subject_.value(), rows) != 0) pt_rows_subject_.set(rows);
+    if (pt_selected_subject_.value() != selected) pt_selected_subject_.set(selected);
+    if (std::strcmp(pt_status_subject_.value(), status) != 0) pt_status_subject_.set(status);
+}
+
+void BaseViewModel::points_key(PointsKey key) {
+    pt_key_subject_.set(static_cast<int>(key));
+    pt_key_subject_.set(static_cast<int>(PointsKey::None));
 }
 
 void BaseViewModel::request_quit() {

@@ -11,6 +11,7 @@
 #include "help_popup.h"
 #include "map_controller.h"
 #include "map_downloader.h"
+#include "points_page.h"
 #include "tr.h"
 #include "logger.h"
 #include "linux_input.h"
@@ -145,9 +146,11 @@ void persist_dark_mode_observer(lv_observer_t* observer, lv_subject_t* subject) 
 
 class ShortcutController {
 public:
-    ShortcutController(viewmodel::BaseViewModel& view_model, AssetManager& assets, MapDownloader& downloader)
+    ShortcutController(viewmodel::BaseViewModel& view_model, AssetManager& assets, MapDownloader& downloader,
+                       PointsPage& points)
         : view_model_(view_model),
           downloader_(downloader),
+          points_(points),
           toast_(std::make_unique<view::widgets::Toast>(lv_layer_top(), view_model, assets)),
           help_popup_(std::make_unique<view::widgets::HelpPopup>(lv_layer_top(), view_model, assets)) {
         toast_->build();
@@ -219,6 +222,19 @@ private:
                 return false;   /* the nav bar's, on every page */
             }
             if (long_pressed || downloader_.handle_key(key)) {
+                return true;
+            }
+            if (key == LV_KEY_ESC) {
+                view_model_.show_map_page();
+            }
+            return true;
+        }
+
+        if (view_model_.current_page() == model::AppPage::Points) {
+            if (key >= '4' && key <= '8') {
+                return false;   /* the nav bar's, on every page */
+            }
+            if (long_pressed || points_.handle_key(key)) {
                 return true;
             }
             if (key == LV_KEY_ESC) {
@@ -329,6 +345,7 @@ private:
 
     viewmodel::BaseViewModel& view_model_;
     MapDownloader& downloader_;
+    PointsPage& points_;
     std::unique_ptr<view::widgets::Toast> toast_;
     std::unique_ptr<view::widgets::HelpPopup> help_popup_;
     uint32_t exit_key_pressed_{0};
@@ -449,17 +466,20 @@ int Application::run() {
     MapController map(view_model, config, state_directory());
 
     MapDownloader downloader(view_model, map, config);
+    PointsPage points(view_model, map);
 
     ScreenManager screen_manager(view_model, assets, map);
     screen_manager.start();
-    ShortcutController shortcuts(view_model, assets, downloader);
+    ShortcutController shortcuts(view_model, assets, downloader, points);
 
-    /* ERRANT_START_PAGE=info|download: start there -- for screenshots. */
+    /* ERRANT_START_PAGE=info|download|points: start there -- for screenshots. */
     if (const char* page = std::getenv("ERRANT_START_PAGE")) {
         if (std::strcmp(page, "info") == 0) {
             view_model.show_info_page();
         } else if (std::strcmp(page, "download") == 0) {
             view_model.show_download_page();
+        } else if (std::strcmp(page, "points") == 0) {
+            view_model.show_points_page();
         }
     }
 

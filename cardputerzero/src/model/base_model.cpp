@@ -32,7 +32,7 @@ void BaseModel::set_current_page(AppPage page) {
     current_page_ = page;
 }
 
-/* Key 8: the map and the receiver page; from downloads, the map. */
+/* Key 8: the map and the receiver page; from downloads or points, the map. */
 void BaseModel::toggle_page() {
     current_page_ = current_page_ == AppPage::Map ? AppPage::Info : AppPage::Map;
 }

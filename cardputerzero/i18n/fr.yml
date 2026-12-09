@@ -7,14 +7,30 @@
 
 fr:
   singular:
+    # app/points_page.cpp
+    "%s   %.1f km   %03d deg": "%s   %.1f km   %03d°"
+    # app/points_page.cpp
+    "%s   %d m   %03d deg": "%s   %d m   %03d°"
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": "%s %d visibles, SNR %d-%d"
+    # app/points_page.cpp
+    "%s kept until exit: could not write the file": "%s gardé jusqu'à la sortie : fichier non écrit"
     # app/map_downloader.cpp
     "%s of %s": "%s sur %s"
+    # app/points_page.cpp
+    "%s removed until exit: could not write the file": "%s retiré jusqu'à la sortie : fichier non écrit"
     # app/map_controller.cpp
     "%s, power %s": "%s, alimentation %s"
+    # app/points_page.cpp
+    "%s: %.1f km %s": "%s : %.1f km %s"
+    # app/points_page.cpp
+    "%s: %d m %s": "%s : %d m %s"
+    # app/points_page.cpp
+    "%s: here (%d m)": "%s : ici (%d m)"
     # app/map_downloader.cpp
     "(type a country or state)": "(tapez un pays ou un état)"
+    # app/points_page.cpp
+    "7 saves here": "7 enregistre ici"
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": "8 télécharge dans %s. ESC retour."
     # view/widgets/help_popup.cpp
@@ -28,7 +44,11 @@ fr:
     # app/map_downloader.cpp
     "Around here: the 4 nearest pieces": "Autour d'ici : les 4 morceaux les plus proches"
     # view/widgets/help_popup.cpp
+    "BACKSPACE x2": "RETOUR ARR. x2"
+    # view/widgets/help_popup.cpp
     "Back to map": "Retour à la carte"
+    # app/points_page.cpp
+    "Backspace again removes %s": "Retour arrière encore : retire %s"
     # app/map_downloader.cpp
     "Cancelled.": "Annulé."
     # view/widgets/help_popup.cpp
@@ -70,6 +90,8 @@ fr:
     # view/widgets/help_popup.cpp
     "Get maps": "Obtenir des cartes"
     # view/widgets/help_popup.cpp
+    "Guide there / stop": "Guider / arrêter"
+    # view/widgets/help_popup.cpp
     "HELP / ESC  Close   PRSC  Screenshot": "HELP / ESC  Fermer   PRSC  Capture"
     # view/widgets/help_popup.cpp
     "HOLD ESC 3 s": "MAINT. ESC 3 s"
@@ -106,6 +128,8 @@ fr:
     # app/map_controller.cpp
     "PAN": "DÉPL."
     # view/widgets/help_popup.cpp
+    "POINTS": "POINTS"
+    # view/widgets/help_popup.cpp
     "Pan, labels (map)": "Déplacer, noms (carte)"
     # view/widgets/help_popup.cpp
     "Plan, then download": "Préparer, puis télécharger"
@@ -115,14 +139,18 @@ fr:
     "RECEIVER": "RÉCEPTEUR"
     # app/map_downloader.cpp
     "Reading the build's directories...": "Lecture des répertoires de la source..."
-    # view/widgets/help_popup.cpp
-    "Receiver": "Récepteur"
     # app/map_controller.cpp
     "Receiver  %s   Maps  %d": "Récepteur  %s   Cartes  %d"
     # view/widgets/help_popup.cpp
     "Recentre": "Recentrer"
+    # view/widgets/help_popup.cpp
+    "Remove the point": "Retirer le point"
     # app/map_controller.cpp
     "STARTING GNSS...": "DÉMARRAGE DU GNSS..."
+    # view/widgets/help_popup.cpp
+    "Save a point here": "Enregistrer un point ici"
+    # view/widgets/help_popup.cpp
+    "Saved points / receiver": "Points enregistrés / récepteur"
     # app/app.cpp
     "Saved to %s": "Enregistré dans %s"
     # app/map_downloader.cpp
@@ -151,20 +179,40 @@ fr:
     "full": "plein"
     # view/widgets/navbar.cpp
     "go": "go"
+    # app/points_page.cpp
+    "guidance off": "guidage arrêté"
+    # view/widgets/navbar.cpp
+    "guide": "guider"
+    # app/points_page.cpp
+    "list full": "liste pleine"
     # view/widgets/navbar.cpp
     "map": "carte"
     # view/widgets/navbar.cpp
     "maps": "cartes"
     # view/widgets/navbar.cpp
     "night": "nuit"
-    # app/map_controller.cpp
+    # app/map_controller.cpp, app/points_page.cpp
     "no fix": "pas de position"
     # app/map_controller.cpp
     "none": "aucune"
+    # app/points_page.cpp
+    "none yet - save here drops one": "aucun - enregistrer ici en ajoute un"
     # platform/gnss_receiver.cpp
     "not managed": "non gérée"
+    # view/widgets/navbar.cpp
+    "points": "points"
+    # app/points_page.cpp
+    "points (%d)": "points (%d)"
+    # app/points_page.cpp
+    "removed %s": "%s retiré"
+    # view/widgets/navbar.cpp
+    "save": "enreg."
+    # app/points_page.cpp
+    "saved %s": "%s enregistré"
     # platform/gnss_receiver.cpp
     "switched on": "allumée"
+    # app/points_page.cpp
+    "to %s": "vers %s"
     # view/widgets/navbar.cpp
     "up": "haut"
     # app/map_controller.cpp

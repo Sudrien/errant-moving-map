@@ -30,6 +30,16 @@ enum class DownloadKey {
     Go = 5,         /* 8, as Enter: plan, then download */
 };
 
+/* The points page's nav keys, 4 to 8, as intents for app/points_page. */
+enum class PointsKey {
+    None = 0,
+    Back = 1,       /* 4, as ESC: the map */
+    Up = 2,         /* 5 */
+    Down = 3,       /* 6 */
+    Save = 4,       /* 7: a point where the fix is */
+    Guide = 5,      /* 8, as Enter: guide to the chosen one, or stop */
+};
+
 class BaseViewModel {
 public:
     BaseViewModel();
@@ -55,6 +65,11 @@ public:
     lv_subject_t* dl_status_subject();      /* the line under them */
     lv_subject_t* dl_progress_subject();    /* 0..1000, -1 hidden */
     lv_subject_t* dl_key_subject();         /* DownloadKey, set per press, then None */
+    /* The points page (app/points_page.cpp fills them). */
+    lv_subject_t* pt_rows_subject();        /* the visible rows, '\n' between */
+    lv_subject_t* pt_selected_subject();    /* the lit row among them, -1 none */
+    lv_subject_t* pt_status_subject();      /* the line under them */
+    lv_subject_t* pt_key_subject();         /* PointsKey, set per press, then None */
     lv_subject_t* quit_requested_subject();
 
     bool is_dark_mode() const;
@@ -65,6 +80,7 @@ public:
     void show_map_page();
     void show_info_page();
     void show_download_page();
+    void show_points_page();
     void toggle_page();
 
     bool labels() const;
@@ -84,6 +100,8 @@ public:
     void scroll_info(int direction);
     void download_key(DownloadKey key);
     void set_download(const char* query, const char* rows, int selected, const char* status, int progress);
+    void points_key(PointsKey key);
+    void set_points(const char* rows, int selected, const char* status);
 
     void request_quit();
 
@@ -107,6 +125,10 @@ private:
     reactive::StringSubject<384> dl_status_subject_;
     reactive::IntSubject dl_progress_subject_;
     reactive::IntSubject dl_key_subject_;
+    reactive::StringSubject<1024> pt_rows_subject_;
+    reactive::IntSubject pt_selected_subject_;
+    reactive::StringSubject<256> pt_status_subject_;
+    reactive::IntSubject pt_key_subject_;
     reactive::BoolSubject quit_requested_subject_;
 };
 

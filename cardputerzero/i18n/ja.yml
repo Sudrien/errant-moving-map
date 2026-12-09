@@ -7,14 +7,30 @@
 
 ja:
   singular:
+    # app/points_page.cpp
+    "%s   %.1f km   %03d deg": "%s   %.1f km   %03d°"
+    # app/points_page.cpp
+    "%s   %d m   %03d deg": "%s   %d m   %03d°"
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": "%s 見える %d、SNR %d-%d"
+    # app/points_page.cpp
+    "%s kept until exit: could not write the file": "%s は終了まで保持：ファイルに書き込めません"
     # app/map_downloader.cpp
     "%s of %s": "%s / %s"
+    # app/points_page.cpp
+    "%s removed until exit: could not write the file": "%s は終了まで削除：ファイルに書き込めません"
     # app/map_controller.cpp
     "%s, power %s": "%s、電源%s"
+    # app/points_page.cpp
+    "%s: %.1f km %s": "%s: %.1f km %s"
+    # app/points_page.cpp
+    "%s: %d m %s": "%s: %d m %s"
+    # app/points_page.cpp
+    "%s: here (%d m)": "%s: 到着（%d m）"
     # app/map_downloader.cpp
     "(type a country or state)": "（国名または州名を入力）"
+    # app/points_page.cpp
+    "7 saves here": "7 でここを保存"
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": "8 で %s にダウンロード。ESC で戻る。"
     # view/widgets/help_popup.cpp
@@ -28,7 +44,11 @@ ja:
     # app/map_downloader.cpp
     "Around here: the 4 nearest pieces": "周辺：最寄りの 4 ピース"
     # view/widgets/help_popup.cpp
+    "BACKSPACE x2": "BS ×2"
+    # view/widgets/help_popup.cpp
     "Back to map": "地図へ戻る"
+    # app/points_page.cpp
+    "Backspace again removes %s": "もう一度 BS で %s を削除"
     # app/map_downloader.cpp
     "Cancelled.": "キャンセルしました。"
     # view/widgets/help_popup.cpp
@@ -70,6 +90,8 @@ ja:
     # view/widgets/help_popup.cpp
     "Get maps": "地図を入手"
     # view/widgets/help_popup.cpp
+    "Guide there / stop": "案内 / 終了"
+    # view/widgets/help_popup.cpp
     "HELP / ESC  Close   PRSC  Screenshot": "HELP / ESC  閉じる   PRSC  スクリーンショット"
     # view/widgets/help_popup.cpp
     "HOLD ESC 3 s": "ESC 3 秒長押し"
@@ -106,6 +128,8 @@ ja:
     # app/map_controller.cpp
     "PAN": "移動中"
     # view/widgets/help_popup.cpp
+    "POINTS": "地点"
+    # view/widgets/help_popup.cpp
     "Pan, labels (map)": "移動、地名（地図）"
     # view/widgets/help_popup.cpp
     "Plan, then download": "計画してからダウンロード"
@@ -115,14 +139,18 @@ ja:
     "RECEIVER": "受信機"
     # app/map_downloader.cpp
     "Reading the build's directories...": "地図データの目録を読み込み中…"
-    # view/widgets/help_popup.cpp
-    "Receiver": "受信機"
     # app/map_controller.cpp
     "Receiver  %s   Maps  %d": "受信機  %s   地図  %d"
     # view/widgets/help_popup.cpp
     "Recentre": "中央へ"
+    # view/widgets/help_popup.cpp
+    "Remove the point": "地点を削除"
     # app/map_controller.cpp
     "STARTING GNSS...": "GNSS 起動中…"
+    # view/widgets/help_popup.cpp
+    "Save a point here": "ここを地点として保存"
+    # view/widgets/help_popup.cpp
+    "Saved points / receiver": "保存した地点 / 受信機"
     # app/app.cpp
     "Saved to %s": "%s に保存しました"
     # app/map_downloader.cpp
@@ -151,20 +179,40 @@ ja:
     "full": "全画面"
     # view/widgets/navbar.cpp
     "go": "開始"
+    # app/points_page.cpp
+    "guidance off": "案内を終了しました"
+    # view/widgets/navbar.cpp
+    "guide": "案内"
+    # app/points_page.cpp
+    "list full": "リストが満杯"
     # view/widgets/navbar.cpp
     "map": "地図"
     # view/widgets/navbar.cpp
     "maps": "地図"
     # view/widgets/navbar.cpp
     "night": "夜"
-    # app/map_controller.cpp
+    # app/map_controller.cpp, app/points_page.cpp
     "no fix": "未測位"
     # app/map_controller.cpp
     "none": "なし"
+    # app/points_page.cpp
+    "none yet - save here drops one": "まだありません - 「ここを保存」で追加"
     # platform/gnss_receiver.cpp
     "not managed": "管理外"
+    # view/widgets/navbar.cpp
+    "points": "地点"
+    # app/points_page.cpp
+    "points (%d)": "地点（%d）"
+    # app/points_page.cpp
+    "removed %s": "%s を削除"
+    # view/widgets/navbar.cpp
+    "save": "保存"
+    # app/points_page.cpp
+    "saved %s": "%s を保存"
     # platform/gnss_receiver.cpp
     "switched on": "オンにした"
+    # app/points_page.cpp
+    "to %s": "%s へ"
     # view/widgets/navbar.cpp
     "up": "上"
     # app/map_controller.cpp

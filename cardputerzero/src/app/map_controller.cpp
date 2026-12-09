@@ -14,6 +14,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <vector>
 
 #include "lastfix.h"
 #include "sun.h"
@@ -54,6 +55,7 @@ MapController::MapController(viewmodel::BaseViewModel& view_model, const Applica
                              const std::string& state_dir)
     : view_model_(view_model),
       lastfix_path_((std::filesystem::path(state_dir) / "lastfix.dat").string()),
+      points_(state_dir),
       auto_night_(config.auto_night) {
     gnss_fix_init(&fix_);
 
@@ -110,7 +112,42 @@ void MapController::compose(uint16_t* px, int w, int h, int top) {
      * changes: kept in step here, where the size is known. */
     const int dx = view_model_.pan_x() * w / 3, dy = view_model_.pan_y() * h / 3;
     engine_.set_pan_px(dx, dy);
-    engine_.compose(px, w, h, top, marker_);
+    const auto& l = points_.list();
+    std::vector<errant::Pin> pins(static_cast<size_t>(l.n));
+    for (int i = 0; i < l.n; ++i) {
+        pins[i].lat = l.p[i].lat;
+        pins[i].lon = l.p[i].lon;
+        pins[i].name = l.p[i].name;
+        pins[i].target = i == points_.target();
+    }
+    points_drawn_ = points_.serial();
+    engine_.compose(px, w, h, top, marker_, pins);
+}
+
+int64_t MapController::utc_now() const {
+    /* RMC's ddmmyy and hhmmss[.ss]: the receiver's clock is the one that
+     * is right in the field, where the system's may never have been set. */
+    const char* d = fix_.date;
+    const char* t = fix_.utc;
+    if (std::strlen(d) >= 6 && std::strlen(t) >= 6) {
+        auto two = [](const char* p) { return (p[0] - '0') * 10 + (p[1] - '0'); };
+        std::tm tm{};
+        tm.tm_mday = two(d);
+        tm.tm_mon = two(d + 2) - 1;
+        tm.tm_year = 100 + two(d + 4);
+        tm.tm_hour = two(t);
+        tm.tm_min = two(t + 2);
+        tm.tm_sec = two(t + 4);
+        if (tm.tm_mday >= 1 && tm.tm_mon >= 0 && tm.tm_mon < 12) {
+            const std::time_t v = timegm(&tm);
+            if (v > 0) {
+                return static_cast<int64_t>(v);
+            }
+        }
+    }
+    /* src: chosen, 2024-01-01: before it the clock was never set. */
+    const std::time_t now = std::time(nullptr);
+    return now > 1704067200 ? static_cast<int64_t>(now) : 0;
 }
 
 bool MapController::here(double& lat, double& lon) const {
@@ -135,7 +172,8 @@ void MapController::add_archive(const std::string& path, double lat, double lon)
 bool MapController::take_dirty() {
     const bool moved = marker_moved_;
     marker_moved_ = false;
-    return engine_.take_dirty() || moved;
+    const bool pins = points_drawn_ != points_.serial();
+    return engine_.take_dirty() || moved || pins;
 }
 
 void MapController::open_gnss() {
@@ -232,8 +270,16 @@ void MapController::update_text(const gnss_fix_t& fix) {
                       u, n >= 4 ? u + 2 : "", n >= 6 ? u + 4 : "");
         state = gnss_fine(&fix) ? viewmodel::FixState::Fine : viewmodel::FixState::Coarse;
     }
-    // The pan mark first, so a long line loses the clock's seconds, not it.
-    const std::string status = view_model_.panned() ? std::string(_("PAN")) + "  " + line : std::string(line);
+    // The pan mark first, so a long line loses the clock's seconds, not it;
+    // then the way to the target (main/errant.c's status bar), before the
+    // position it is worked out from.
+    std::string status = view_model_.panned() ? std::string(_("PAN")) + "  " : std::string();
+    if (points_.target() >= 0 && gnss_coarse(&fix) && !trouble) {
+        char nav[96];
+        wp_target_text_tr(&points_.list(), fix.lat, fix.lon, i18n_get, nav, sizeof(nav));
+        status += std::string(nav) + "  ";
+    }
+    status += line;
     view_model_.set_status(status.c_str(), state);
 
     std::string info = tr::format(_("Receiver  %s   Maps  %d"), gnss_note_.c_str(), engine_.archive_count());

@@ -9,6 +9,7 @@
 #include "download_screen.h"
 #include "info_screen.h"
 #include "map_screen.h"
+#include "points_screen.h"
 
 namespace app {
 namespace {
@@ -72,6 +73,12 @@ void ScreenManager::show_download_screen() {
     has_loaded_page_ = true;
 }
 
+void ScreenManager::show_points_screen() {
+    load_screen(std::make_unique<screen::PointsScreen>(view_model_, assets_));
+    loaded_page_ = model::AppPage::Points;
+    has_loaded_page_ = true;
+}
+
 void ScreenManager::request_page(model::AppPage page) {
     requested_page_ = page;
 
@@ -95,6 +102,10 @@ void ScreenManager::flush_requested_page() {
     }
     if (requested_page_ == model::AppPage::Download) {
         show_download_screen();
+        return;
+    }
+    if (requested_page_ == model::AppPage::Points) {
+        show_points_screen();
         return;
     }
 

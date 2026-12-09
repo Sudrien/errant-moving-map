@@ -28,7 +28,7 @@ constexpr std::array<HelpRow, 5> kMapRows = {{
     {"5", N_("Recentre")},
     {"6", N_("Day / night")},
     {"7", N_("Full screen")},
-    {"8", N_("Receiver")},
+    {"4 / 8", N_("Saved points / receiver")},
 }};
 
 constexpr std::array<HelpRow, 4> kInfoRows = {{
@@ -43,6 +43,14 @@ constexpr std::array<HelpRow, 4> kDownloadRows = {{
     {"5 / 6", N_("Choose")},
     {"8", N_("Plan, then download")},
     {"ESC / 4", N_("Clear / cancel / back")},
+}};
+
+constexpr std::array<HelpRow, 5> kPointsRows = {{
+    {"ESC / 4", N_("Back to map")},
+    {"5 / 6", N_("Choose")},
+    {"7", N_("Save a point here")},
+    {"8", N_("Guide there / stop")},
+    {N_("BACKSPACE x2"), N_("Remove the point")},
 }};
 
 } // namespace
@@ -168,15 +176,19 @@ bool HelpPopup::visible() const {
 void HelpPopup::update_rows(model::AppPage page) {
     const bool info = page == model::AppPage::Info;
     const bool download = page == model::AppPage::Download;
-    lv_label_set_text(page_badge_, download ? _("MAPS") : info ? _("RECEIVER") : _("MAP"));
+    const bool points = page == model::AppPage::Points;
+    lv_label_set_text(page_badge_, points ? _("POINTS") : download ? _("MAPS") : info ? _("RECEIVER") : _("MAP"));
     for (std::size_t i = 0; i < rows_.size(); ++i) {
-        const bool row_visible = download ? i < kDownloadRows.size() : info ? i < kInfoRows.size() : i < kMapRows.size();
+        const bool row_visible = points     ? i < kPointsRows.size()
+                                 : download ? i < kDownloadRows.size()
+                                 : info     ? i < kInfoRows.size()
+                                            : i < kMapRows.size();
         if (!row_visible) {
             lv_obj_add_flag(rows_[i].row, LV_OBJ_FLAG_HIDDEN);
             continue;
         }
         lv_obj_remove_flag(rows_[i].row, LV_OBJ_FLAG_HIDDEN);
-        const auto& row = download ? kDownloadRows[i] : info ? kInfoRows[i] : kMapRows[i];
+        const auto& row = points ? kPointsRows[i] : download ? kDownloadRows[i] : info ? kInfoRows[i] : kMapRows[i];
         lv_label_set_text(rows_[i].key, _(row.key));
         lv_label_set_text(rows_[i].action, _(row.action));
     }

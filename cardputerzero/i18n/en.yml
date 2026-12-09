@@ -7,14 +7,30 @@
 
 en:
   singular:
+    # app/points_page.cpp
+    "%s   %.1f km   %03d deg": ~
+    # app/points_page.cpp
+    "%s   %d m   %03d deg": ~
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": ~
+    # app/points_page.cpp
+    "%s kept until exit: could not write the file": ~
     # app/map_downloader.cpp
     "%s of %s": ~
+    # app/points_page.cpp
+    "%s removed until exit: could not write the file": ~
     # app/map_controller.cpp
     "%s, power %s": ~
+    # app/points_page.cpp
+    "%s: %.1f km %s": ~
+    # app/points_page.cpp
+    "%s: %d m %s": ~
+    # app/points_page.cpp
+    "%s: here (%d m)": ~
     # app/map_downloader.cpp
     "(type a country or state)": ~
+    # app/points_page.cpp
+    "7 saves here": ~
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": ~
     # view/widgets/help_popup.cpp
@@ -28,7 +44,11 @@ en:
     # app/map_downloader.cpp
     "Around here: the 4 nearest pieces": ~
     # view/widgets/help_popup.cpp
+    "BACKSPACE x2": ~
+    # view/widgets/help_popup.cpp
     "Back to map": ~
+    # app/points_page.cpp
+    "Backspace again removes %s": ~
     # app/map_downloader.cpp
     "Cancelled.": ~
     # view/widgets/help_popup.cpp
@@ -70,6 +90,8 @@ en:
     # view/widgets/help_popup.cpp
     "Get maps": ~
     # view/widgets/help_popup.cpp
+    "Guide there / stop": ~
+    # view/widgets/help_popup.cpp
     "HELP / ESC  Close   PRSC  Screenshot": ~
     # view/widgets/help_popup.cpp
     "HOLD ESC 3 s": ~
@@ -106,6 +128,8 @@ en:
     # app/map_controller.cpp
     "PAN": ~
     # view/widgets/help_popup.cpp
+    "POINTS": ~
+    # view/widgets/help_popup.cpp
     "Pan, labels (map)": ~
     # view/widgets/help_popup.cpp
     "Plan, then download": ~
@@ -115,14 +139,18 @@ en:
     "RECEIVER": ~
     # app/map_downloader.cpp
     "Reading the build's directories...": ~
-    # view/widgets/help_popup.cpp
-    "Receiver": ~
     # app/map_controller.cpp
     "Receiver  %s   Maps  %d": ~
     # view/widgets/help_popup.cpp
     "Recentre": ~
+    # view/widgets/help_popup.cpp
+    "Remove the point": ~
     # app/map_controller.cpp
     "STARTING GNSS...": ~
+    # view/widgets/help_popup.cpp
+    "Save a point here": ~
+    # view/widgets/help_popup.cpp
+    "Saved points / receiver": ~
     # app/app.cpp
     "Saved to %s": ~
     # app/map_downloader.cpp
@@ -151,20 +179,40 @@ en:
     "full": ~
     # view/widgets/navbar.cpp
     "go": ~
+    # app/points_page.cpp
+    "guidance off": ~
+    # view/widgets/navbar.cpp
+    "guide": ~
+    # app/points_page.cpp
+    "list full": ~
     # view/widgets/navbar.cpp
     "map": ~
     # view/widgets/navbar.cpp
     "maps": ~
     # view/widgets/navbar.cpp
     "night": ~
-    # app/map_controller.cpp
+    # app/map_controller.cpp, app/points_page.cpp
     "no fix": ~
     # app/map_controller.cpp
     "none": ~
+    # app/points_page.cpp
+    "none yet - save here drops one": ~
     # platform/gnss_receiver.cpp
     "not managed": ~
+    # view/widgets/navbar.cpp
+    "points": ~
+    # app/points_page.cpp
+    "points (%d)": ~
+    # app/points_page.cpp
+    "removed %s": ~
+    # view/widgets/navbar.cpp
+    "save": ~
+    # app/points_page.cpp
+    "saved %s": ~
     # platform/gnss_receiver.cpp
     "switched on": ~
+    # app/points_page.cpp
+    "to %s": ~
     # view/widgets/navbar.cpp
     "up": ~
     # app/map_controller.cpp

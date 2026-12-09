@@ -398,8 +398,8 @@ endif()
 # ====================================================
 # The map: the Tab5's pipeline, from ../m5tab5, unchanged
 # ====================================================
-# mapcore and main/'s maptile, maplabel, mapset, mapview, lastfix and sun
-# -- the files `make -C m5tab5/test` builds on a PC -- with the engine and
+# mapcore and main/'s maptile, maplabel, mapset, mapview, lastfix, sun and
+# waypoints -- the files `make -C m5tab5/test` builds on a PC -- with the engine and
 # the overlay drawing of src/map. SUBTILE_PX 512, not the Tab5's 1280: a
 # 320 px window over 1280 px tiles is 570 m of ground at z14, at 512 about
 # 1.1 km (mapconfig.h's own m/px table). Four subtiles and two overviews
@@ -423,6 +423,7 @@ add_library(errant_map_engine STATIC
     "${ERRANT_TAB5_MAIN}/mapview.c"
     "${ERRANT_TAB5_MAIN}/lastfix.c"
     "${ERRANT_TAB5_MAIN}/sun.c"
+    "${ERRANT_TAB5_MAIN}/waypoints.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/draw.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/font5x7.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/map_engine.cpp"

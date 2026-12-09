@@ -41,24 +41,31 @@ lastfix, sun and the NMEA parser.
   the next one, with no marker.
 - Panning, full screen, and a receiver page: fix, HDOP, altitude,
   satellites and signal per constellation (up and down scroll it).
+- Saved points, as on the Tab5: a point dropped where the fix is, a
+  list of them with how far and which way each is, and one to be
+  guided to -- a pin on the map, an arrow from the marker towards it
+  wherever it is, and "car: 1.4 km NE" in the status line. Not
+  turn-by-turn, for the Tab5's reason: the maps hold drawing, not a
+  road network. The file is the Tab5's own (below).
 - The Tab5's seven languages -- English, 简体中文, 日本語, Español,
   Português, Français, Italiano -- chosen by `LANG` as the app was
   started (`ja_JP.UTF-8`, `pt_BR`, ...; `C` or anything else is English),
   with the Tab5's own words where the two say the same thing.
 
 Not yet: tiles fetched while you move (the Tab5's network tiles),
-waypoints, Wi-Fi positioning, zoom levels other than 14. AssistNow is u-blox's and does not apply to
+Wi-Fi positioning, zoom levels other than 14. AssistNow is u-blox's and does not apply to
 this receiver. The LoRa radio on the Cap is not used.
 
 ## Keys
 
 Along the bottom of the map, each key's word sits over it, in the
-screen's language: *exit, recentre, night* (or *day*), *full screen,
+screen's language: *points, recentre, night* (or *day*), *full screen,
 receiver* for 4 to 8.
 
 | Key | Map page |
 | --- | --- |
 | Hold ESC 3 s | Exit |
+| 4 | Saved points |
 | 5, Enter | Follow the position again |
 | 6 | Day / night |
 | 7 | Full screen (title and nav bars hidden; keys still work) |
@@ -67,13 +74,15 @@ receiver* for 4 to 8.
 | L | Labels on and off |
 
 Every page has its own words, each centred over its key, 4 to 8; no key
-names. On the map 4 has none.
+names.
 
-| Key | Receiver page | Download page |
-| --- | --- | --- |
-| ESC / 4 | Back to the map | Clear, cancel, back |
-| 5 / 6 | Scroll | Choose |
-| 8 | Maps | Plan, then download |
+| Key | Receiver page | Download page | Points page |
+| --- | --- | --- | --- |
+| ESC / 4 | Back to the map | Clear, cancel, back | Back to the map |
+| 5 / 6 | Scroll | Choose | Choose |
+| 7 | | | Save a point where the fix is |
+| 8 | Maps | Plan, then download | Guide to the chosen point; on the target, stop |
+| Backspace | | Delete a letter | Twice: remove the chosen point |
 | HELP | The keys, on screen |
 | PrtSc | Screenshot to `~/Pictures/Screenshots` |
 
@@ -154,7 +163,11 @@ source=                     # empty: the Source Cooperative mirror
 regions=                    # empty: the published maps page's regions/
 ```
 
-The last fix is kept in `~/.local/state/errant-map/lastfix.dat`.
+The last fix is kept in `~/.local/state/errant-map/lastfix.dat`, and
+the saved points in `waypoints.dat` beside it. That is the Tab5's
+`.aimless.waypoints.dat` byte for byte (m5tab5/main/waypoints.h), so
+the same 32 points can be copied from a Tab5's card to here and back.
+Which point is being guided to is not kept, as on the Tab5.
 
 In the simulator, `ERRANT_MAPS=<path>` adds an archive,
 `ERRANT_GNSS_DEVICE=<tty>` reads a receiver (a USB GPS on a PC, or a

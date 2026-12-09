@@ -39,6 +39,17 @@ const uint16_t kColFine   = RGB(30, 120, 230);
 const uint16_t kColCoarse = RGB(130, 130, 130);
 const uint16_t kColRing   = RGB(255, 255, 255);
 
+/* src: main/errant.c draw_pins_on_map()'s COL_PIN and COL_PIN_TARGET,
+ * and its pin -- a stem whose foot is the point, a head above it, the
+ * target ringed -- at the marker's scale: the Tab5's 8 px head over a
+ * 16 px stem is 3 over 6 here. The guide arrow is main/errant.c
+ * draw_guide()'s, GUIDE_R scaled to 28 px. */
+const uint16_t kColPin       = RGB(200, 40, 140);
+const uint16_t kColPinTarget = RGB(230, 80, 40);
+constexpr int    kPinStem   = 6;
+constexpr int    kPinHead   = 3;
+constexpr double kGuideLen  = 28.0;
+
 /* One archive: the file, read by the render thread alone once open. */
 struct Archive {
     std::ifstream file;
@@ -402,7 +413,8 @@ void MapEngine::render_all() {
     m.dirty = true;
 }
 
-void MapEngine::compose(uint16_t* px, int w, int h, int top, const Marker& marker) {
+void MapEngine::compose(uint16_t* px, int w, int h, int top, const Marker& marker,
+                        const std::vector<Pin>& pins) {
     auto& m = *impl_;
     canvas_t c{px, w, h};
     int nl = 0;
@@ -441,13 +453,75 @@ void MapEngine::compose(uint16_t* px, int w, int h, int top, const Marker& marke
         draw_text_halo(&c, p->tx, p->ty + (th - FONT_H) / 2, p->text, 1, ink, halo);
     }
 
+    auto to_screen = [&](double lat, double lon, double& sx, double& sy) {
+        const merc_pt_t q = merc_from_ll(lat, lon, kViewZoom);
+        sx = w / 2.0 + (q.x - vx) * SUBTILE_PX;
+        sy = h / 2.0 + (q.y - vy) * SUBTILE_PX;
+    };
+
+    /* The saved points, under the marker: the position is the one thing
+     * that must always be findable (main/errant.c draw_pins_on_map()).
+     * The target last, so a neighbour's name cannot cover it. */
+    const Pin* target = nullptr;
+    for (int pass = 0; pass < 2; ++pass) {
+        for (const auto& pin : pins) {
+            if (pin.target != (pass == 1)) continue;
+            if (pin.target) target = &pin;
+            double fx, fy;
+            to_screen(pin.lat, pin.lon, fx, fy);
+            const int sx = static_cast<int>(std::lround(fx)), sy = static_cast<int>(std::lround(fy));
+            if (sx < -40 || sx > w + 40 || sy < top || sy > h + kPinStem + kPinHead * 2) continue;
+            const uint16_t ink = pin.target ? kColPinTarget : kColPin;
+            const int hy = sy - kPinStem - kPinHead;
+            draw_rect(&c, sx - 1, sy - kPinStem, 3, kPinStem + 1, halo);
+            if (pin.target) draw_disc(&c, sx, hy, kPinHead + 3, ink);
+            draw_disc(&c, sx, hy, kPinHead + 1, halo);
+            draw_disc(&c, sx, hy, kPinHead, ink);
+            draw_rect(&c, sx, sy - kPinStem + 1, 1, kPinStem - 1, ink);
+            if (!pin.name.empty()) {
+                const int tw = text_w(pin.name.c_str(), 1);
+                draw_text_halo(&c, sx - tw / 2, hy - kPinHead - 4 - FONT_H, pin.name.c_str(), 1, ink, halo);
+            }
+        }
+    }
+
     /* The marker where the fix is; off the window not drawn. None without
      * a fix -- a remembered position is a claim, not a placeholder
      * (original/mapengine.cpp). */
     if (!marker.show) return;
-    const merc_pt_t p = merc_from_ll(marker.lat, marker.lon, kViewZoom);
-    const double sx = w / 2.0 + (p.x - vx) * SUBTILE_PX;
-    const double sy = h / 2.0 + (p.y - vy) * SUBTILE_PX;
+    double sx, sy;
+    to_screen(marker.lat, marker.lon, sx, sy);
+
+    /* A fixed-length arrow from the marker toward the target, wherever it
+     * is, on screen or not (main/errant.c draw_guide()). Nothing when it
+     * is under the marker: a bearing from receiver noise spins. */
+    if (target) {
+        double tx, ty;
+        to_screen(target->lat, target->lon, tx, ty);
+        double dx = tx - sx, dy = ty - sy;
+        const double len = std::sqrt(dx * dx + dy * dy);
+        if (len >= kGuideLen * 0.5) {
+            dx /= len;
+            dy /= len;
+            const double r0 = kMarkerR + 3, r1 = kGuideLen - 6;
+            const double x0 = sx + dx * r0, y0 = sy + dy * r0;
+            const double x1 = sx + dx * r1, y1 = sy + dy * r1;
+            const double hx = sx + dx * kGuideLen, hy = sy + dy * kGuideLen;
+            const double px = -dy, py = dx;
+            draw_line(&c, x0, y0, x1, y1, 2.0, halo);
+            draw_line(&c, x0, y0, x1, y1, 1.0, kColPinTarget);
+            /* The head as three strokes from the tip: draw.h has no
+             * polygon fill, and at 5 px a stroked head is solid. */
+            for (int pass = 0; pass < 2; ++pass) {
+                const double half = pass ? 1.0 : 2.0;
+                const uint16_t col = pass ? kColPinTarget : halo;
+                draw_line(&c, hx, hy, x1 + px * 5, y1 + py * 5, half, col);
+                draw_line(&c, hx, hy, x1 - px * 5, y1 - py * 5, half, col);
+                draw_line(&c, hx, hy, x1, y1, half + 1.0, col);
+            }
+        }
+    }
+
     if (sx < -kMarkerR || sx > w + kMarkerR || sy < -kMarkerR || sy > h + kMarkerR) return;
     const uint16_t col = marker.fine ? kColFine : kColCoarse;
     if (marker.speed_kmh > kNeedleKmh) {

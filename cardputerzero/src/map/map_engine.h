@@ -34,6 +34,14 @@ struct Marker {
     double speed_kmh{0}, course{0};
 };
 
+/* A saved point on the map (m5tab5/main/waypoints.h): a pin with its
+ * name over it, orange and ringed when it is the one being guided to. */
+struct Pin {
+    double      lat{0}, lon{0};
+    std::string name;
+    bool        target{false};
+};
+
 class MapEngine {
 public:
     MapEngine();
@@ -70,8 +78,10 @@ public:
     int  pending();
 
     /* The w x h window into px (stride w): map, labels clear of the top
-     * `top` rows (a status strip over it), then the marker. */
-    void compose(uint16_t* px, int w, int h, int top, const Marker& marker);
+     * `top` rows (a status strip over it), the saved points' pins, the
+     * arrow to the target from the marker, then the marker. */
+    void compose(uint16_t* px, int w, int h, int top, const Marker& marker,
+                 const std::vector<Pin>& pins = {});
 
     /* Every queued tile drawn now, on this thread -- for the check tool,
      * with start() not called. */

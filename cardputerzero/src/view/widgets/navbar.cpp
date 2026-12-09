@@ -98,15 +98,15 @@ void NavBar::create_icon_buttons() {
 }
 
 /* Every page: a word over each of keys 4 to 8, in the screen's
- * language; no key names. On the receiver and download pages 4 does
- * what ESC does. */
+ * language; no key names. On the receiver, download and points pages 4
+ * does what ESC does. */
 void NavBar::update_icon_buttons() {
     const auto page = view_model_.current_page();
     const bool is_dark_mode = view_model_.is_dark_mode();
     /* 6 names what it switches to, as the sun and moon icons did. */
     const char* theme_word = is_dark_mode ? _("day") : _("night");
     const std::array<IconSpec, 5> map_keys = {{
-        {"", nullptr},     /* 4: none; ESC held 3 s exits */
+        {_("points"), show_points_cb},     /* ESC held 3 s exits */
         {_("centre"), recentre_cb},
         {theme_word, toggle_theme_cb},
         {_("full"), toggle_fullscreen_cb},
@@ -126,8 +126,16 @@ void NavBar::update_icon_buttons() {
         {"", nullptr},
         {_("go"), download_go_cb},
     }};
+    const std::array<IconSpec, 5> points_keys = {{
+        {_("map"), points_back_cb},
+        {_("up"), points_up_cb},
+        {_("down"), points_down_cb},
+        {_("save"), points_save_cb},
+        {_("guide"), points_guide_cb},
+    }};
     const auto& keys = page == model::AppPage::Info       ? info_keys
                        : page == model::AppPage::Download ? download_keys
+                       : page == model::AppPage::Points   ? points_keys
                                                           : map_keys;
 
     platform::set_nav_shortcut_mode(false);
@@ -135,7 +143,8 @@ void NavBar::update_icon_buttons() {
     static const lv_event_cb_t kAll[] = {toggle_theme_cb,   toggle_page_cb,   recentre_cb,       toggle_fullscreen_cb,
                                          request_quit_cb,   show_map_cb,      scroll_up_cb,      scroll_down_cb,
                                          show_download_cb,  download_back_cb, download_up_cb,    download_down_cb,
-                                         download_go_cb};
+                                         download_go_cb,    show_points_cb,   points_save_cb,    points_guide_cb,
+                                         points_up_cb,      points_down_cb,   points_back_cb};
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         auto& button = icon_buttons_[i];
         if (!button || !button->root()) {
@@ -227,6 +236,30 @@ void NavBar::download_down_cb(lv_event_t* event) {
 
 void NavBar::download_go_cb(lv_event_t* event) {
     if (auto* vm = vm_of(event)) vm->download_key(viewmodel::DownloadKey::Go);
+}
+
+void NavBar::show_points_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->show_points_page();
+}
+
+void NavBar::points_back_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->points_key(viewmodel::PointsKey::Back);
+}
+
+void NavBar::points_up_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->points_key(viewmodel::PointsKey::Up);
+}
+
+void NavBar::points_down_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->points_key(viewmodel::PointsKey::Down);
+}
+
+void NavBar::points_save_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->points_key(viewmodel::PointsKey::Save);
+}
+
+void NavBar::points_guide_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->points_key(viewmodel::PointsKey::Guide);
 }
 
 void NavBar::update_icons_cb(lv_observer_t* observer, lv_subject_t* subject) {

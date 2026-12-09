@@ -43,6 +43,12 @@ private:
     static void download_down_cb(lv_event_t* event);
     static void download_go_cb(lv_event_t* event);
     static void request_quit_cb(lv_event_t* event);
+    static void show_points_cb(lv_event_t* event);
+    static void points_save_cb(lv_event_t* event);
+    static void points_guide_cb(lv_event_t* event);
+    static void points_up_cb(lv_event_t* event);
+    static void points_down_cb(lv_event_t* event);
+    static void points_back_cb(lv_event_t* event);
     static void update_icons_cb(lv_observer_t* observer, lv_subject_t* subject);
 
     viewmodel::BaseViewModel& view_model_;
