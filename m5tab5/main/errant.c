@@ -87,6 +87,7 @@
 #include "sun.h"
 #include "netremote.h"
 #include "portal.h"
+#include "feckless_keyboard.h"   /* u-errant-0015: the form on the glass */
 #include "tilesrc.h"
 #include "uirow.h"
 #include "waypoints.h"
@@ -675,7 +676,7 @@ static bool setup_lines(char a[SETUP_A_N], char b[SETUP_B_N], char c[SETUP_A_N])
             break;
         }
         }
-        snprintf(c, SETUP_A_N, "%s", _("Tap here to close Wi-Fi setup"));
+        snprintf(c, SETUP_A_N, "%s", _("Tap here to close Wi-Fi setup"));   /* the button sits at its right */
         return true;
     }
     if (s_setup_note[0] && esp_timer_get_time() < s_setup_note_until) {
@@ -1733,6 +1734,305 @@ static void fonts_step(void)
     }
 }
 
+/* ---- Wi-Fi on the glass (u-errant-0015) ---- */
+
+/*
+ * The phone's setup form, typed on the screen: Avoidant's wifiui.c
+ * add_form() and pick_network() (avoidant-launcher-for-m5tab5), as a
+ * panel over the map rather than a loop that owns the screen -- here the
+ * main loop draws and reads touch, and the portal's task joins. Opened
+ * from the setup box while the portal waits; the portal's own checks,
+ * join and save (portal_submit()), so the phone's form and this one
+ * cannot disagree. Every buffer static (CLAUDE.md's stack rule).
+ */
+#define WF_NETS     24
+#define WF_PAD      24
+#define WF_SCALE    3
+#define WF_TEXT_H   GFX_GLYPH_H(WF_SCALE)
+#define WF_HEAD_H   120
+#define WF_ROW_H    88
+#define WF_FOOT_H   110
+#define WF_FOOT_Y   (gfx_h() - WF_FOOT_H)
+#define WF_BOX_H    84
+#define WF_LBL_NET  (WF_HEAD_H + 16)
+#define WF_NET_Y    (WF_LBL_NET + WF_TEXT_H + 10)
+#define WF_LBL_OTH  (WF_NET_Y + WF_BOX_H + 18)
+#define WF_OTH_Y    (WF_LBL_OTH + WF_TEXT_H + 10)
+#define WF_LBL_PW   (WF_OTH_Y + WF_BOX_H + 18)
+#define WF_PW_Y     (WF_LBL_PW + WF_TEXT_H + 10)
+#define WF_NOTE_Y   (WF_PW_Y + WF_BOX_H + 14)
+#define WF_SHOW_W   150
+#define WF_KEY_H    80
+#define WF_SPACE_H  76
+#define WF_SPACE_Y  (WF_FOOT_Y - 10 - WF_SPACE_H)
+#define WF_KBD_Y    (WF_SPACE_Y - 10 - KBD_ROWS * WF_KEY_H)
+#define WF_OTHER    (-2)
+#define COL_WF_BG    RGB(16, 18, 24)
+#define COL_WF_FIELD RGB(26, 29, 38)
+#define COL_WF_RULE  RGB(44, 48, 60)
+#define COL_WF_GO    RGB(40, 130, 70)
+#define COL_WF_BAD   RGB(220, 90, 80)
+#define COL_WF_ON    RGB(120, 96, 40)
+#define COL_WF_DIR   RGB(120, 190, 255)
+
+enum { WF_OFF, WF_PICK, WF_FORM };
+enum { WF_F_OTHER, WF_F_PASS };
+
+static int  s_wf;                                   /* WF_* */
+static char s_wf_nets[WF_NETS][PORTAL_SSID_MAX + 1];
+static int  s_wf_n, s_wf_pick = WF_OTHER, s_wf_page, s_wf_focus;
+static char s_wf_other[PORTAL_SSID_MAX + 1];
+static char s_wf_pass[65];
+static bool s_wf_reveal;
+static bool s_wf_from_form;                       /* the list was opened from the form */
+static char s_wf_note[256];
+static kbd_t s_wf_kb;
+
+static bool wf_hit(int x, int y, int bx, int by, int bw, int bh)
+{
+    return x >= bx && x < bx + bw && y >= by && y < by + bh;
+}
+
+static void wf_text(int x, int y, const char *s, int max_w, uint16_t col)
+{
+    gfx_draw_text(x, y, s, WF_SCALE, max_w, col);
+}
+
+static void wf_button(int x, int y, int w, int h, const char *label, uint16_t bg)
+{
+    gfx_fill_rect(x, y, w, h, bg);
+    int tw = gfx_text_w(label, WF_SCALE);
+    if (tw > w - 16) tw = w - 16;
+    wf_text(x + (w - tw) / 2, y + (h - WF_TEXT_H) / 2, label, w - 16, COL_STATUS_FG);
+}
+
+static void wf_header(const char *title)
+{
+    gfx_fill_rect(0, 0, gfx_w(), gfx_h(), COL_WF_BG);
+    gfx_fill_rect(0, 0, gfx_w(), WF_HEAD_H - 16, COL_SETUP_BG);
+    wf_text(WF_PAD, (WF_HEAD_H - 16 - WF_TEXT_H) / 2, title, gfx_w() - 2 * WF_PAD, COL_STATUS_FG);
+}
+
+/* Two buttons along the foot: a at the left, b at the right. */
+static void wf_two(const char *a, uint16_t ca, const char *b, uint16_t cb)
+{
+    const int bw = (gfx_w() - 3 * WF_PAD) / 2;
+    wf_button(WF_PAD, WF_FOOT_Y, bw, WF_FOOT_H - 20, a, ca);
+    wf_button(2 * WF_PAD + bw, WF_FOOT_Y, bw, WF_FOOT_H - 20, b, cb);
+}
+
+static int wf_two_hit(int x, int y)
+{
+    const int bw = (gfx_w() - 3 * WF_PAD) / 2;
+    if (y < WF_FOOT_Y || y >= WF_FOOT_Y + WF_FOOT_H - 20) return -1;
+    if (x >= WF_PAD && x < WF_PAD + bw) return 0;
+    if (x >= 2 * WF_PAD + bw && x < 2 * WF_PAD + 2 * bw) return 1;
+    return -1;
+}
+
+static void wf_close(void)
+{
+    s_wf = WF_OFF;
+    memset(s_wf_pass, 0, sizeof(s_wf_pass));
+}
+
+/* From the setup box: the scan's list first, as the page opens on its
+ * <select>. A failed try comes back with the name kept. */
+static void wf_open(void)
+{
+    s_wf_n = portal_networks(s_wf_nets, WF_NETS);
+    s_wf_page = 0;
+    s_wf_reveal = false;
+    s_wf_note[0] = '\0';
+    memset(s_wf_pass, 0, sizeof(s_wf_pass));
+    s_wf_kb = (kbd_t){ .x = 0, .y = WF_KBD_Y, .w = gfx_w(), .key_h = WF_KEY_H, .scale = WF_SCALE,
+                       .key = COL_BTN, .text = COL_STATUS_FG, .on = COL_WF_ON };
+    s_wf = WF_PICK;
+    s_wf_from_form = false;
+    portal_keepalive();
+    ESP_LOGI(TAG, "setup: the form on the screen, %d networks heard", s_wf_n);
+}
+
+static int wf_rows(void) { return (WF_FOOT_Y - WF_HEAD_H) / WF_ROW_H; }
+
+static void draw_wf_pick(void)
+{
+    const int rows = wf_rows(), n = s_wf_n + 1;     /* row 0: other or hidden */
+    const int pages = (n + rows - 1) / rows;
+    if (s_wf_page >= pages) s_wf_page = pages - 1;
+    wf_header(_("Choose a network"));
+    for (int r = 0; r < rows; r++) {
+        const int i = s_wf_page * rows + r - 1;
+        if (i >= s_wf_n) break;
+        const int y = WF_HEAD_H + r * WF_ROW_H, ty = y + (WF_ROW_H - WF_TEXT_H) / 2;
+        wf_text(WF_PAD, ty, i < 0 ? _("Other or hidden network") : s_wf_nets[i],
+                gfx_w() - 2 * WF_PAD, i < 0 ? COL_WF_DIR : COL_STATUS_FG);
+        gfx_fill_rect(0, y + WF_ROW_H - 2, gfx_w(), 2, COL_WF_RULE);
+    }
+    const int bw = (gfx_w() - 4 * WF_PAD) / 3;
+    const char *labels[3] = { _("Back"), _("Prev"), _("Next") };
+    const bool on[3] = { true, s_wf_page > 0, s_wf_page < pages - 1 };
+    for (int b = 0; b < 3; b++)
+        wf_button(WF_PAD + b * (bw + WF_PAD), WF_FOOT_Y, bw, WF_FOOT_H - 20, labels[b],
+                  on[b] ? COL_BTN : COL_WF_RULE);
+}
+
+static void wf_pick_tap(int x, int y)
+{
+    const int rows = wf_rows();
+    if (y >= WF_FOOT_Y) {
+        const int bw = (gfx_w() - 4 * WF_PAD) / 3;
+        const int b = (x - WF_PAD) / (bw + WF_PAD);
+        const int pages = (s_wf_n + 1 + rows - 1) / rows;
+        if (b == 0) {           /* back to the form, or out if it was never open */
+            if (s_wf_from_form) s_wf = WF_FORM;
+            else wf_close();
+        }
+        else if (b == 1 && s_wf_page > 0) s_wf_page--;
+        else if (b == 2 && s_wf_page < pages - 1) s_wf_page++;
+        return;
+    }
+    if (y < WF_HEAD_H || y >= WF_HEAD_H + rows * WF_ROW_H) return;
+    const int i = s_wf_page * rows + (y - WF_HEAD_H) / WF_ROW_H - 1;
+    if (i >= s_wf_n) return;
+    s_wf_pick = i < 0 ? WF_OTHER : i;
+    s_wf_focus = i < 0 ? WF_F_OTHER : WF_F_PASS;
+    s_wf_note[0] = '\0';
+    s_wf = WF_FORM;
+}
+
+/* A text field; the focused one has a caret and a lit edge. */
+static void wf_field(int y, int w, const char *s, bool masked, bool focus, const char *placeholder)
+{
+    static char shown[68];
+    gfx_fill_rect(WF_PAD, y, w, WF_BOX_H, focus ? COL_WF_GO : COL_WF_RULE);
+    gfx_fill_rect(WF_PAD + 3, y + 3, w - 6, WF_BOX_H - 6, COL_WF_FIELD);
+    const size_t n = strlen(s);
+    if (masked) { memset(shown, '*', n); shown[n] = '\0'; }
+    else snprintf(shown, sizeof(shown), "%s", s);
+    if (focus) strcat(shown, "_");
+    const int ty = y + (WF_BOX_H - WF_TEXT_H) / 2;
+    if (!n && !focus && placeholder) wf_text(WF_PAD + 16, ty, placeholder, w - 32, COL_NOTE);
+    else gfx_draw_text_tail(WF_PAD + 16, ty, shown, WF_SCALE, w - 32, COL_STATUS_FG);
+}
+
+static void draw_wf_form(void)
+{
+    const int W = gfx_w();
+    const bool typed = s_wf_pick == WF_OTHER;
+    if (!typed && s_wf_focus == WF_F_OTHER) s_wf_focus = WF_F_PASS;
+    wf_header(_("Add a network"));
+
+    wf_text(WF_PAD, WF_LBL_NET, _("Network"), W - 2 * WF_PAD, COL_STATUS_FG);
+    gfx_fill_rect(WF_PAD, WF_NET_Y, W - 2 * WF_PAD, WF_BOX_H, COL_BTN);
+    wf_text(WF_PAD + 16, WF_NET_Y + (WF_BOX_H - WF_TEXT_H) / 2,
+            typed ? _("Other or hidden network") : s_wf_nets[s_wf_pick], W - 2 * WF_PAD - 90, COL_STATUS_FG);
+    {
+        const int cx = W - WF_PAD - 40, cy = WF_NET_Y + WF_BOX_H / 2;
+        const int tri[6] = { cx - 16, cy - 8, cx + 16, cy - 8, cx, cy + 12 };
+        gfx_fill_poly(tri, 3, COL_STATUS_FG);
+    }
+    if (typed) {
+        wf_text(WF_PAD, WF_LBL_OTH, _("Network name"), W - 2 * WF_PAD, COL_STATUS_FG);
+        wf_field(WF_OTH_Y, W - 2 * WF_PAD, s_wf_other, false, s_wf_focus == WF_F_OTHER,
+                 _("as the router spells it"));
+    }
+    wf_text(WF_PAD, WF_LBL_PW, _("Password"), W - 2 * WF_PAD, COL_STATUS_FG);
+    wf_field(WF_PW_Y, W - 3 * WF_PAD - WF_SHOW_W, s_wf_pass, !s_wf_reveal, s_wf_focus == WF_F_PASS, NULL);
+    wf_button(W - WF_PAD - WF_SHOW_W, WF_PW_Y, WF_SHOW_W, WF_BOX_H,
+              s_wf_reveal ? _("Hide") : _("Show"), s_wf_reveal ? COL_WF_ON : COL_BTN);
+    if (s_wf_note[0])
+        gfx_draw_para(WF_PAD, WF_NOTE_Y, s_wf_note, TEXT_SCALE, W - 2 * WF_PAD,
+                      GFX_GLYPH_H(TEXT_SCALE) + 6, 3, COL_WF_BAD);
+
+    kbd_draw(&s_wf_kb);
+    wf_button(W / 4, WF_SPACE_Y, W / 2, WF_SPACE_H, _("space"), COL_BTN);
+    wf_two(_("Cancel"), COL_BTN, _("Join and save"), COL_WF_GO);
+}
+
+static void wf_form_tap(int x, int y)
+{
+    const int W = gfx_w();
+    const bool typed = s_wf_pick == WF_OTHER;
+    char *buf = s_wf_focus == WF_F_OTHER ? s_wf_other : s_wf_pass;
+    const size_t cap = s_wf_focus == WF_F_OTHER ? sizeof(s_wf_other) : sizeof(s_wf_pass);
+    portal_keepalive();
+
+    const int k = kbd_hit(&s_wf_kb, x, y);
+    if (k != KBD_NONE) {
+        /* an SSID is up to 32 bytes; a secret up to 64 */
+        if (!(k > 0 && strlen(buf) + 1 >= cap)) kbd_edit(buf, cap, k);
+        return;
+    }
+    if (wf_hit(x, y, W / 4, WF_SPACE_Y, W / 2, WF_SPACE_H)) {
+        if (strlen(buf) + 1 < cap) kbd_edit(buf, cap, ' ');
+        return;
+    }
+    if (wf_hit(x, y, WF_PAD, WF_NET_Y, W - 2 * WF_PAD, WF_BOX_H)) {
+        s_wf_n = portal_networks(s_wf_nets, WF_NETS);
+        if (s_wf_pick >= s_wf_n) s_wf_pick = WF_OTHER;
+        s_wf = WF_PICK;
+        s_wf_from_form = true;
+        return;
+    }
+    if (typed && wf_hit(x, y, WF_PAD, WF_OTH_Y, W - 2 * WF_PAD, WF_BOX_H)) { s_wf_focus = WF_F_OTHER; return; }
+    if (wf_hit(x, y, WF_PAD, WF_PW_Y, W - 3 * WF_PAD - WF_SHOW_W, WF_BOX_H)) { s_wf_focus = WF_F_PASS; return; }
+    if (wf_hit(x, y, W - WF_PAD - WF_SHOW_W, WF_PW_Y, WF_SHOW_W, WF_BOX_H)) { s_wf_reveal = !s_wf_reveal; return; }
+
+    const int b = wf_two_hit(x, y);
+    if (b == 0) { wf_close(); return; }
+    if (b != 1) return;
+
+    const char *ssid = typed ? s_wf_other : s_wf_nets[s_wf_pick];
+    switch (portal_submit(ssid, s_wf_pass)) {
+    case PORTAL_SUBMIT_OK:
+        wf_close();             /* the setup box says how the try goes */
+        return;
+    case PORTAL_SUBMIT_BUSY:
+        snprintf(s_wf_note, sizeof(s_wf_note), "%s", _("Wi-Fi setup is busy; try again in a moment."));
+        return;
+    case PORTAL_SUBMIT_BAD_SSID:
+        snprintf(s_wf_note, sizeof(s_wf_note), "%s", _("A network name is 1 to 32 characters."));
+        s_wf_focus = WF_F_OTHER;
+        return;
+    case PORTAL_SUBMIT_NO_SECRET:
+        snprintf(s_wf_note, sizeof(s_wf_note), "%s", _("Networks with no password are not kept."));
+        return;
+    default:
+        snprintf(s_wf_note, sizeof(s_wf_note), _("A password is 8 to 63 characters, or a key of exactly "
+                 "64 hex digits. This is %u."), (unsigned)strlen(s_wf_pass));
+        return;
+    }
+}
+
+static void draw_wifi_form(void)
+{
+    if (s_wf == WF_PICK) draw_wf_pick();
+    else if (s_wf == WF_FORM) draw_wf_form();
+}
+
+/* Once a pass: the form goes with the portal. */
+static void wf_step(void)
+{
+    if (s_wf != WF_OFF && s_setup != SETUP_ACTIVE) { wf_close(); s_dirty = true; }
+}
+
+/* The setup box's "type it here" button: while the portal waits. */
+static bool setup_type_rect(int *x, int *y, int *w, int *h)
+{
+    if (s_setup != SETUP_ACTIVE) return false;
+    portal_state_t ps;
+    portal_state(&ps);
+    if (ps.status != PORTAL_WAITING && ps.status != PORTAL_FAILED) return false;
+    int bx, by, bw, bh;
+    setup_box_rect(&bx, &by, &bw, &bh);
+    *w = 340;
+    *h = SETUP_LINE + 8;
+    *x = bx + bw - SETUP_PAD - *w;
+    *y = by + SETUP_PAD + 2 * SETUP_LINE - 8;
+    return true;
+}
+
 static void draw(const gnss_fix_t *fix)
 {
     if (s_screen_off) return;
@@ -1791,6 +2091,14 @@ static void draw(const gnss_fix_t *fix)
     draw_pins_panel(fix);
     draw_about();
     draw_fonts_prompt();     /* 0063 */
+    {
+        int tx, ty, tw, th;
+        if (s_wf == WF_OFF && setup_type_rect(&tx, &ty, &tw, &th)) {
+            box(tx, ty, tw, th, COL_BTN_LIT, COL_BTN_EDGE);
+            text_centred(tx + tw / 2, ty + th / 2, _("Type it here"), tw - 10, COL_STATUS_FG);
+        }
+    }
+    draw_wifi_form();        /* u-errant-0015: over everything */
     gfx_blit(0, gfx_h());
 }
 
@@ -2501,6 +2809,20 @@ static void ui_touch(const gnss_fix_t *fix)
         return;
     }
     s_dirty = true;
+    if (s_wf != WF_OFF) {       /* u-errant-0015: the form takes every tap */
+        if (s_wf == WF_PICK) wf_pick_tap(x, y);
+        else wf_form_tap(x, y);
+        touch_swallow();
+        return;
+    }
+    {
+        int tx, ty, tw, th;
+        if (setup_type_rect(&tx, &ty, &tw, &th) && x >= tx && x < tx + tw && y >= ty && y < ty + th) {
+            wf_open();
+            touch_swallow();
+            return;
+        }
+    }
     if (s_fonts_ask) {          /* 0063: it takes every tap until answered */
         fonts_tap(x, y);
         touch_swallow();
@@ -3097,6 +3419,7 @@ void app_main(void)
 
         sentence_rate();
         setup_step();
+        wf_step();            /* u-errant-0015 */
         ui_touch(&fix);
         motion_step(&fix);
         trust_step(&fix);

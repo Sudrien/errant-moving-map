@@ -118,6 +118,13 @@ dependencies:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_launcher
     version: "main"
+  # u-errant-0015: the on-screen keyboard, for typing a network's password
+  # on the glass (Avoidant's wifiui.c form). Plain code over gfx, linked
+  # into the ELF.
+  feckless_keyboard:
+    git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
+    path: components/feckless_keyboard
+    version: "main"
   feckless_shim_import:
     git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
     path: components/feckless_shim_import

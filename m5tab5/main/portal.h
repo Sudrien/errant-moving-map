@@ -110,6 +110,33 @@ esp_err_t portal_stop(void);
  * when nothing has run. */
 void portal_state(portal_state_t *out);
 
+/*
+ * The screen's own way in (u-errant-0015): the same form as the phone's,
+ * typed on the glass with feckless_keyboard -- Avoidant's wifiui.c
+ * add_form(), as a panel over the map.
+ */
+
+/* The scan's names, strongest first, into out; how many. 0 until the AP
+ * is up (PORTAL_WAITING or after). */
+int portal_networks(char out[][PORTAL_SSID_MAX + 1], int max);
+
+/* What portal_submit() made of a submission. */
+typedef enum {
+    PORTAL_SUBMIT_OK = 0,       /* queued; the state goes to TRYING        */
+    PORTAL_SUBMIT_BUSY,         /* not running, or a join already under way */
+    PORTAL_SUBMIT_BAD_SSID,     /* 1 to 32 bytes                            */
+    PORTAL_SUBMIT_NO_SECRET,    /* open networks are not kept               */
+    PORTAL_SUBMIT_BAD_SECRET,   /* 8 to 63 characters, or 64 hex digits     */
+} portal_submit_t;
+
+/* A network and password, checked as the phone's form checks them and
+ * joined and saved the same way (wifijoin_try()). The password is copied;
+ * the caller clears its own. */
+portal_submit_t portal_submit(const char *ssid, const char *pass);
+
+/* Push the five minutes back: someone is typing at the screen. */
+void portal_keepalive(void);
+
 #ifdef __cplusplus
 }
 #endif

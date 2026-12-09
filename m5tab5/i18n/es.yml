@@ -23,11 +23,19 @@ es:
     # errant.c
     "%u:%02u left": "quedan %u:%02u"
     # errant.c
+    "A network name is 1 to 32 characters.": ~
+    # errant.c
+    "A password is 8 to 63 characters, or a key of exactly 64 hex digits. This is %u.": "Una contraseña tiene de 8 a 63 caracteres, o es una clave de exactamente 64 dígitos hex. Esta tiene %u."
+    # errant.c
     "About %u KB, saved to the SD card.": "Unos %u KB, guardados en la tarjeta SD."
+    # errant.c
+    "Add a network": "Añadir red"
     # batttext.c
     "BATT": "BAT"
     # batttext.c
     "BATT %d%%": "BAT %d%%"
+    # errant.c
+    "Back": "Atrás"
     # errant.c
     "Battery flat": "Batería agotada"
     # batttext.c
@@ -36,6 +44,10 @@ es:
     "CHECK: %s": "REVISAR: %s"
     # batttext.c
     "CHRG %d%%": "CARG %d%%"
+    # errant.c
+    "Cancel": "Cancelar"
+    # errant.c
+    "Choose a network": "Elige una red"
     # errant.c
     "Download": "Descargar"
     # errant.c
@@ -48,8 +60,20 @@ es:
     "Fonts: no memory to start the download": "Fuentes: sin memoria para empezar la descarga"
     # fonts.c
     "Fonts: not all downloaded (%s)": "Fuentes: no se descargaron todas (%s)"
+    # errant.c
+    "Hide": "Ocultar"
+    # errant.c
+    "Join and save": "Unirse y guardar"
     # batttext.c
     "NO BATT": "SIN BAT"
+    # errant.c
+    "Network": "Red"
+    # errant.c
+    "Network name": "Nombre de la red"
+    # errant.c
+    "Networks with no password are not kept.": "Las redes sin contraseña no se guardan."
+    # errant.c
+    "Next": "Sig."
     # errant.c
     "No maps on the card": "No hay mapas en la tarjeta"
     # errant.c
@@ -57,9 +81,17 @@ es:
     # errant.c
     "Open http://%s/ if no page appears.": "Abre http://%s/ si no aparece ninguna página."
     # errant.c
+    "Other or hidden network": "Otra red u oculta"
+    # errant.c
     "Out of memory": "Sin memoria"
     # errant.c
+    "Password": "Contraseña"
+    # errant.c
     "Powering off. Charge the Tab5 to go on.": "Apagando. Carga la Tab5 para seguir."
+    # errant.c
+    "Prev": "Ant."
+    # errant.c
+    "Show": "Mostrar"
     # errant.c
     "Some names on the map need fonts from the internet.": "Algunos nombres del mapa necesitan fuentes de internet."
     # errant.c
@@ -73,7 +105,11 @@ es:
     # errant.c
     "Touch the screen now to set up Wi-Fi.": "Toca la pantalla ahora para configurar el Wi-Fi."
     # errant.c
+    "Type it here": ~
+    # errant.c
     "Wi-Fi setup closed": "Configuración Wi-Fi cerrada"
+    # errant.c
+    "Wi-Fi setup is busy; try again in a moment.": ~
     # errant.c
     "Wi-Fi setup stopped: the radio failed": "Configuración Wi-Fi detenida: falló la radio"
     # errant.c
@@ -94,6 +130,8 @@ es:
     "Wi-Fi: saved %s": "Wi-Fi: %s guardada"
     # trust.c
     "altitude": "altitud"
+    # errant.c
+    "as the router spells it": "como lo escribe el router"
     # errant.c
     "auto": "auto"
     # errant.c
@@ -190,6 +228,8 @@ es:
     "settings": "ajustes"
     # errant.c
     "show": "ver"
+    # errant.c
+    "space": "espacio"
     # trust.c
     "speed": "velocidad"
     # errant.c

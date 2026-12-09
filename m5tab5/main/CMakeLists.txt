@@ -144,6 +144,7 @@ idf_component_register(
              feckless_abi_nvs feckless_nvs_handler   # 0061: the language, kept
              feckless_box_libc           # u-errant-0005: linked into the ELF
              feckless_launcher           # 0047: the settings' way back; linked into the ELF
+             feckless_keyboard           # u-errant-0015: Wi-Fi typed on the screen; linked into the ELF
              esp_driver_uart esp_driver_gpio esp_driver_i2c esp_timer fatfs esp_app_format esp_http_client mbedtls nvs_flash
              esp_http_server lwip app_update spi_flash ${ERRANT_JSON}
 )

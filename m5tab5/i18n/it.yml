@@ -23,11 +23,19 @@ it:
     # errant.c
     "%u:%02u left": "restano %u:%02u"
     # errant.c
+    "A network name is 1 to 32 characters.": ~
+    # errant.c
+    "A password is 8 to 63 characters, or a key of exactly 64 hex digits. This is %u.": "Una password ha da 8 a 63 caratteri, o è una chiave di esattamente 64 cifre esadecimali. Questa ne ha %u."
+    # errant.c
     "About %u KB, saved to the SD card.": "Circa %u KB, salvati sulla scheda SD."
+    # errant.c
+    "Add a network": "Aggiungi rete"
     # batttext.c
     "BATT": "BATT"
     # batttext.c
     "BATT %d%%": "BATT %d%%"
+    # errant.c
+    "Back": "Torna"
     # errant.c
     "Battery flat": "Batteria scarica"
     # batttext.c
@@ -36,6 +44,10 @@ it:
     "CHECK: %s": "CONTROLLO: %s"
     # batttext.c
     "CHRG %d%%": "CARIC %d%%"
+    # errant.c
+    "Cancel": "Annulla"
+    # errant.c
+    "Choose a network": "Scegli una rete"
     # errant.c
     "Download": "Scarica"
     # errant.c
@@ -48,8 +60,20 @@ it:
     "Fonts: no memory to start the download": "Font: memoria insufficiente per scaricare"
     # fonts.c
     "Fonts: not all downloaded (%s)": "Font: non tutti scaricati (%s)"
+    # errant.c
+    "Hide": "Celare"
+    # errant.c
+    "Join and save": "Collegati e salva"
     # batttext.c
     "NO BATT": "NO BATT"
+    # errant.c
+    "Network": "Rete"
+    # errant.c
+    "Network name": "Nome della rete"
+    # errant.c
+    "Networks with no password are not kept.": "Le reti senza password non vengono salvate."
+    # errant.c
+    "Next": "Succ."
     # errant.c
     "No maps on the card": "Nessuna mappa sulla scheda"
     # errant.c
@@ -57,9 +81,17 @@ it:
     # errant.c
     "Open http://%s/ if no page appears.": "Apri http://%s/ se non appare nessuna pagina."
     # errant.c
+    "Other or hidden network": "Altra rete o nascosta"
+    # errant.c
     "Out of memory": "Memoria esaurita"
     # errant.c
+    "Password": "Password"
+    # errant.c
     "Powering off. Charge the Tab5 to go on.": "Spegnimento. Ricarica il Tab5 per continuare."
+    # errant.c
+    "Prev": "Prec."
+    # errant.c
+    "Show": "Mostra"
     # errant.c
     "Some names on the map need fonts from the internet.": "Alcuni nomi sulla mappa richiedono font da internet."
     # errant.c
@@ -73,7 +105,11 @@ it:
     # errant.c
     "Touch the screen now to set up Wi-Fi.": "Tocca lo schermo ora per configurare il Wi-Fi."
     # errant.c
+    "Type it here": ~
+    # errant.c
     "Wi-Fi setup closed": "Configurazione Wi-Fi chiusa"
+    # errant.c
+    "Wi-Fi setup is busy; try again in a moment.": ~
     # errant.c
     "Wi-Fi setup stopped: the radio failed": "Configurazione Wi-Fi interrotta: la radio non funziona"
     # errant.c
@@ -94,6 +130,8 @@ it:
     "Wi-Fi: saved %s": "Wi-Fi: %s salvata"
     # trust.c
     "altitude": "altitudine"
+    # errant.c
+    "as the router spells it": "come la scrive il router"
     # errant.c
     "auto": "auto"
     # errant.c
@@ -190,6 +228,8 @@ it:
     "settings": "impostazioni"
     # errant.c
     "show": "mostra"
+    # errant.c
+    "space": "spazio"
     # trust.c
     "speed": "velocità"
     # errant.c

@@ -622,6 +622,55 @@ static void portal_task(void *arg)
     }
 }
 
+/* ---- the screen's form (u-errant-0015) --------------------------------- */
+
+int portal_networks(char out[][PORTAL_SSID_MAX + 1], int max)
+{
+    if (!s_running || !s_mu) return 0;
+    int n = 0;
+    xSemaphoreTake(s_mu, portMAX_DELAY);
+    /* bring_up() fills s_seen before it leaves STARTING */
+    if (s_st.status != PORTAL_OFF && s_st.status != PORTAL_STARTING)
+        for (; n < s_seen_n && n < max; n++)
+            snprintf(out[n], PORTAL_SSID_MAX + 1, "%.32s", s_seen[n].ssid);
+    xSemaphoreGive(s_mu);
+    return n;
+}
+
+portal_submit_t portal_submit(const char *ssid, const char *pass)
+{
+    if (!s_running || !s_mu) return PORTAL_SUBMIT_BUSY;
+    switch (portalweb_check(ssid, pass)) {
+    case PORTALWEB_OK_PASSPHRASE:
+    case PORTALWEB_OK_PSK:      break;
+    case PORTALWEB_BAD_SSID:    return PORTAL_SUBMIT_BAD_SSID;
+    case PORTALWEB_NO_SECRET:   return PORTAL_SUBMIT_NO_SECRET;
+    default:                    return PORTAL_SUBMIT_BAD_SECRET;   /* NON_ASCII: no key types one */
+    }
+    ESP_LOGI(TAG, "submitted %.32s on the screen", ssid);
+
+    xSemaphoreTake(s_mu, portMAX_DELAY);
+    const bool busy = s_pending || s_st.status == PORTAL_TRYING ||
+                      s_st.status == PORTAL_SAVED || s_st.status == PORTAL_STARTING;
+    if (!busy) {
+        snprintf(s_pend_ssid, sizeof(s_pend_ssid), "%.32s", ssid);
+        snprintf(s_pend_pass, sizeof(s_pend_pass), "%s", pass);
+        s_pending = true;
+        s_st.status = PORTAL_TRYING;
+        snprintf(s_st.last_ssid, sizeof(s_st.last_ssid), "%.32s", s_pend_ssid);
+    }
+    xSemaphoreGive(s_mu);
+    if (busy) return PORTAL_SUBMIT_BUSY;
+    xSemaphoreGive(s_kick);
+    return PORTAL_SUBMIT_OK;
+}
+
+void portal_keepalive(void)
+{
+    /* One word; the portal task reads it once a pass. */
+    if (s_running) s_deadline = xTaskGetTickCount() + pdMS_TO_TICKS(PORTAL_TIMEOUT_S * 1000u);
+}
+
 void portal_init(void)
 {
     s_mu = xSemaphoreCreateMutex();

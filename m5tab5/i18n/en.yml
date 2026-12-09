@@ -23,11 +23,19 @@ en:
     # errant.c
     "%u:%02u left": ~
     # errant.c
+    "A network name is 1 to 32 characters.": ~
+    # errant.c
+    "A password is 8 to 63 characters, or a key of exactly 64 hex digits. This is %u.": ~
+    # errant.c
     "About %u KB, saved to the SD card.": ~
+    # errant.c
+    "Add a network": ~
     # batttext.c
     "BATT": ~
     # batttext.c
     "BATT %d%%": ~
+    # errant.c
+    "Back": ~
     # errant.c
     "Battery flat": ~
     # batttext.c
@@ -36,6 +44,10 @@ en:
     "CHECK: %s": ~
     # batttext.c
     "CHRG %d%%": ~
+    # errant.c
+    "Cancel": ~
+    # errant.c
+    "Choose a network": ~
     # errant.c
     "Download": ~
     # errant.c
@@ -48,8 +60,20 @@ en:
     "Fonts: no memory to start the download": ~
     # fonts.c
     "Fonts: not all downloaded (%s)": ~
+    # errant.c
+    "Hide": ~
+    # errant.c
+    "Join and save": ~
     # batttext.c
     "NO BATT": ~
+    # errant.c
+    "Network": ~
+    # errant.c
+    "Network name": ~
+    # errant.c
+    "Networks with no password are not kept.": ~
+    # errant.c
+    "Next": ~
     # errant.c
     "No maps on the card": ~
     # errant.c
@@ -57,9 +81,17 @@ en:
     # errant.c
     "Open http://%s/ if no page appears.": ~
     # errant.c
+    "Other or hidden network": ~
+    # errant.c
     "Out of memory": ~
     # errant.c
+    "Password": ~
+    # errant.c
     "Powering off. Charge the Tab5 to go on.": ~
+    # errant.c
+    "Prev": ~
+    # errant.c
+    "Show": ~
     # errant.c
     "Some names on the map need fonts from the internet.": ~
     # errant.c
@@ -73,7 +105,11 @@ en:
     # errant.c
     "Touch the screen now to set up Wi-Fi.": ~
     # errant.c
+    "Type it here": ~
+    # errant.c
     "Wi-Fi setup closed": ~
+    # errant.c
+    "Wi-Fi setup is busy; try again in a moment.": ~
     # errant.c
     "Wi-Fi setup stopped: the radio failed": ~
     # errant.c
@@ -94,6 +130,8 @@ en:
     "Wi-Fi: saved %s": ~
     # trust.c
     "altitude": ~
+    # errant.c
+    "as the router spells it": ~
     # errant.c
     "auto": ~
     # errant.c
@@ -190,6 +228,8 @@ en:
     "settings": ~
     # errant.c
     "show": ~
+    # errant.c
+    "space": ~
     # trust.c
     "speed": ~
     # errant.c

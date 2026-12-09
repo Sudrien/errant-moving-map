@@ -23,11 +23,19 @@ ja:
     # errant.c
     "%u:%02u left": "残り %u:%02u"
     # errant.c
+    "A network name is 1 to 32 characters.": ~
+    # errant.c
+    "A password is 8 to 63 characters, or a key of exactly 64 hex digits. This is %u.": "パスワードは8〜63文字、またはちょうど64桁の16進キー。これは %u。"
+    # errant.c
     "About %u KB, saved to the SD card.": "約 %u KB、SD カードに保存します。"
+    # errant.c
+    "Add a network": "ネットワーク追加"
     # batttext.c
     "BATT": "電池"
     # batttext.c
     "BATT %d%%": "電池 %d%%"
+    # errant.c
+    "Back": "戻る"
     # errant.c
     "Battery flat": "電池切れ"
     # batttext.c
@@ -36,6 +44,10 @@ ja:
     "CHECK: %s": "確認: %s"
     # batttext.c
     "CHRG %d%%": "充電 %d%%"
+    # errant.c
+    "Cancel": "キャンセル"
+    # errant.c
+    "Choose a network": "ネットワークを選択"
     # errant.c
     "Download": "ダウンロード"
     # errant.c
@@ -48,8 +60,20 @@ ja:
     "Fonts: no memory to start the download": "フォント: メモリ不足でダウンロードできません"
     # fonts.c
     "Fonts: not all downloaded (%s)": "フォント: 一部未取得（%s）"
+    # errant.c
+    "Hide": "隠す"
+    # errant.c
+    "Join and save": "接続して保存"
     # batttext.c
     "NO BATT": "電池なし"
+    # errant.c
+    "Network": "ネットワーク"
+    # errant.c
+    "Network name": "ネットワーク名"
+    # errant.c
+    "Networks with no password are not kept.": "パスワードのないネットワークは保存しません。"
+    # errant.c
+    "Next": "次へ"
     # errant.c
     "No maps on the card": "カードに地図がありません"
     # errant.c
@@ -57,9 +81,17 @@ ja:
     # errant.c
     "Open http://%s/ if no page appears.": "ページが出ない時は http://%s/ を開く"
     # errant.c
+    "Other or hidden network": "その他・非公開ネットワーク"
+    # errant.c
     "Out of memory": "メモリ不足"
     # errant.c
+    "Password": "パスワード"
+    # errant.c
     "Powering off. Charge the Tab5 to go on.": "電源を切ります。Tab5 を充電してください。"
+    # errant.c
+    "Prev": "前へ"
+    # errant.c
+    "Show": "表示"
     # errant.c
     "Some names on the map need fonts from the internet.": "地図上の一部の名前にはネットのフォントが必要です。"
     # errant.c
@@ -73,7 +105,11 @@ ja:
     # errant.c
     "Touch the screen now to set up Wi-Fi.": "今画面に触れると Wi-Fi を設定できます。"
     # errant.c
+    "Type it here": ~
+    # errant.c
     "Wi-Fi setup closed": "Wi-Fi 設定を閉じました"
+    # errant.c
+    "Wi-Fi setup is busy; try again in a moment.": ~
     # errant.c
     "Wi-Fi setup stopped: the radio failed": "Wi-Fi 設定中止: 無線の故障"
     # errant.c
@@ -94,6 +130,8 @@ ja:
     "Wi-Fi: saved %s": "Wi-Fi: %s を保存しました"
     # trust.c
     "altitude": "高度"
+    # errant.c
+    "as the router spells it": "ルーターの表記どおり"
     # errant.c
     "auto": "自動"
     # errant.c
@@ -190,6 +228,8 @@ ja:
     "settings": "設定"
     # errant.c
     "show": "表示"
+    # errant.c
+    "space": "スペース"
     # trust.c
     "speed": "速度"
     # errant.c

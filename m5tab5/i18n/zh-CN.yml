@@ -23,11 +23,19 @@ zh-CN:
     # errant.c
     "%u:%02u left": "剩余 %u:%02u"
     # errant.c
+    "A network name is 1 to 32 characters.": ~
+    # errant.c
+    "A password is 8 to 63 characters, or a key of exactly 64 hex digits. This is %u.": "密码为 8 到 63 个字符，或正好 64 位十六进制密钥。这是 %u 个。"
+    # errant.c
     "About %u KB, saved to the SD card.": "约 %u KB，保存到存储卡。"
+    # errant.c
+    "Add a network": "添加网络"
     # batttext.c
     "BATT": "电池"
     # batttext.c
     "BATT %d%%": "电池 %d%%"
+    # errant.c
+    "Back": "返回"
     # errant.c
     "Battery flat": "电池耗尽"
     # batttext.c
@@ -36,6 +44,10 @@ zh-CN:
     "CHECK: %s": "检查：%s"
     # batttext.c
     "CHRG %d%%": "充电 %d%%"
+    # errant.c
+    "Cancel": "取消"
+    # errant.c
+    "Choose a network": "选择网络"
     # errant.c
     "Download": "下载"
     # errant.c
@@ -48,8 +60,20 @@ zh-CN:
     "Fonts: no memory to start the download": "字体：内存不足，无法开始下载"
     # fonts.c
     "Fonts: not all downloaded (%s)": "字体：未全部下载（%s）"
+    # errant.c
+    "Hide": "隐藏"
+    # errant.c
+    "Join and save": "连接并保存"
     # batttext.c
     "NO BATT": "无电池"
+    # errant.c
+    "Network": "网络"
+    # errant.c
+    "Network name": "网络名称"
+    # errant.c
+    "Networks with no password are not kept.": "不保存没有密码的网络。"
+    # errant.c
+    "Next": "下一首"
     # errant.c
     "No maps on the card": "存储卡上没有地图"
     # errant.c
@@ -57,9 +81,17 @@ zh-CN:
     # errant.c
     "Open http://%s/ if no page appears.": "如果没有页面出现，请打开 http://%s/"
     # errant.c
+    "Other or hidden network": "其他或隐藏网络"
+    # errant.c
     "Out of memory": "内存不足"
     # errant.c
+    "Password": "密码"
+    # errant.c
     "Powering off. Charge the Tab5 to go on.": "正在关机。请给 Tab5 充电后再用。"
+    # errant.c
+    "Prev": "上一页"
+    # errant.c
+    "Show": "显示"
     # errant.c
     "Some names on the map need fonts from the internet.": "地图上的部分名称需要从网络下载字体。"
     # errant.c
@@ -73,7 +105,11 @@ zh-CN:
     # errant.c
     "Touch the screen now to set up Wi-Fi.": "现在触摸屏幕可设置 Wi-Fi。"
     # errant.c
+    "Type it here": ~
+    # errant.c
     "Wi-Fi setup closed": "Wi-Fi 设置已关闭"
+    # errant.c
+    "Wi-Fi setup is busy; try again in a moment.": ~
     # errant.c
     "Wi-Fi setup stopped: the radio failed": "Wi-Fi 设置中止：无线电故障"
     # errant.c
@@ -94,6 +130,8 @@ zh-CN:
     "Wi-Fi: saved %s": "Wi-Fi：已保存 %s"
     # trust.c
     "altitude": "海拔"
+    # errant.c
+    "as the router spells it": "与路由器上的拼写一致"
     # errant.c
     "auto": "自动"
     # errant.c
@@ -190,6 +228,8 @@ zh-CN:
     "settings": "设置"
     # errant.c
     "show": "查看"
+    # errant.c
+    "space": "空格"
     # trust.c
     "speed": "速度"
     # errant.c
