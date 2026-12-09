@@ -320,7 +320,7 @@ zh-CN:
     "waiting": ~
     # errant.c
     "waiting for a fix": "等待定位"
-    # errant.c
+    # not in the source any more
     "what the GNSS is saying, and maps around here": ~
     # trust.c
     "wifi disagrees": "Wi-Fi 位置不符"

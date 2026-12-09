@@ -28,7 +28,7 @@ extern "C" {
 typedef struct { int x, y, w, h; } ui_rect_t;
 
 /* src: original/tab5_map.cpp's enum, in its order. */
-enum { UI_BTN_HOME = 0, UI_BTN_PINS, UI_BTN_CACHE, UI_BTN_SET, UI_BTN_SLEEP, UI_BTN_COUNT };
+enum { UI_BTN_HOME = 0, UI_BTN_PINS, UI_BTN_CACHE, UI_BTN_RX, UI_BTN_SET, UI_BTN_SLEEP, UI_BTN_COUNT };
 
 /* src: original/tab5_map.cpp BTN_H, BTN_M: 54 px tall, 12 px apart. */
 #define UI_BTN_H        (54)
@@ -72,7 +72,7 @@ bool ui_wake_zone(int px, int py, int sw, int sh);
  * is not a setting, and is the one row nobody reaches for while moving.
  * The language (0061) first: it is the row someone who cannot read the
  * rest has to find, and the top is where a lost reader looks. */
-enum { UI_SET_LANG = 0, UI_SET_THEME, UI_SET_BRIGHT, UI_SET_LABELS, UI_SET_WIFILOC, UI_SET_WIFI, UI_SET_RECEIVER, UI_SET_ABOUT, UI_SET_COUNT };
+enum { UI_SET_LANG = 0, UI_SET_THEME, UI_SET_BRIGHT, UI_SET_LABELS, UI_SET_WIFILOC, UI_SET_WIFI, UI_SET_ABOUT, UI_SET_COUNT };
 
 /* src: original/tab5_map.cpp SP_ROW_H, SP_HEAD_H, SP_FOOT_H. */
 #define UI_SP_ROW_H     (62)

@@ -320,7 +320,7 @@ fr:
     "waiting": ~
     # errant.c
     "waiting for a fix": "en attente de position"
-    # errant.c
+    # not in the source any more
     "what the GNSS is saying, and maps around here": ~
     # trust.c
     "wifi disagrees": "Wi-Fi en désaccord"

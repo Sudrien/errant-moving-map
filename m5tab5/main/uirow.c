@@ -7,13 +7,14 @@
 
 bool ui_button_present(int i)
 {
-    /* All five since 0026. */
+    /* All of them: five since 0026, six with the receiver (u-errant-0021). */
     return i >= 0 && i < UI_BTN_COUNT;
 }
 
 void ui_button_rect(int i, int sw, int sh, ui_rect_t *r)
 {
-    /* src: original buttonRect(): the whole width in five, 12 px between
+    /* src: original buttonRect(): the whole width in equal parts (five
+     * there, six here since u-errant-0021), 12 px between
      * and at either end. */
     const int total = sw - UI_BTN_M * (UI_BTN_COUNT + 1);
     r->w = total / UI_BTN_COUNT;

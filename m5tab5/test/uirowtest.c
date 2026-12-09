@@ -18,13 +18,13 @@ static int checks, failures;
 
 int main(void)
 {
-    printf("the row: five slots across, 54 px tall, 12 px from the bottom\n");
+    printf("the row: six slots across (u-errant-0021), 54 px tall, 12 px from the bottom\n");
     {
         ui_rect_t r0, r4;
         ui_button_rect(0, SW, SH, &r0);
         ui_button_rect(UI_BTN_COUNT - 1, SW, SH, &r4);
         CHECK(r0.x == 12 && r0.y == SH - 54 - 12 && r0.h == 54, "first at %d,%d", r0.x, r0.y);
-        CHECK(r0.w == (SW - 12 * 6) / 5, "width %d", r0.w);
+        CHECK(UI_BTN_COUNT == 6 && r0.w == (SW - 12 * 7) / 6, "width %d", r0.w);
         CHECK(r4.x + r4.w <= SW - 12 + 4 && r4.x + r4.w >= SW - 12 - 4, "last ends at %d", r4.x + r4.w);
         for (int i = 1; i < UI_BTN_COUNT; i++) {
             ui_rect_t a, b;

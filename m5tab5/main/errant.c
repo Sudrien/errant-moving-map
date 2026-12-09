@@ -1205,6 +1205,7 @@ static void draw_footer(void)
             bg = st.phase == DLRUN_RUNNING ? COL_BTN : s_online ? COL_CHIP_NET : COL_BTN;
             break;
         }
+        case UI_BTN_RX:    label = _("receiver");   break;   /* u-errant-0021 */
         case UI_BTN_SET:   label = _("settings");   break;
         case UI_BTN_SLEEP: label = _("screen off"); break;
         default: break;
@@ -1301,13 +1302,6 @@ static void row_text(int i, char *name, char *value, char *note, uint16_t *chip)
         }
         break;
     }
-    case UI_SET_RECEIVER:
-        /* u-errant-0018: the receiver page, and maps from it */
-        snprintf(name, ROW_NAME_N, "%s", _("receiver"));
-        snprintf(value, ROW_VALUE_N, "%s", _("show"));
-        snprintf(note, ROW_NOTE_N, "%s", _("what the GNSS is saying, and maps around here"));
-        *chip = COL_BTN;
-        break;
     case UI_SET_ABOUT: {
         const esp_app_desc_t *d = esp_app_get_description();
         snprintf(name, ROW_NAME_N, "%s", _("licences"));
@@ -3010,10 +3004,6 @@ static void row_tap(int row)
             setup_want(true);
         }
         break;
-    case UI_SET_RECEIVER:
-        s_panel = false;
-        s_rx = true;
-        break;
     case UI_SET_ABOUT:
         /* The page in the panel's place, from its first line. */
         s_panel = false;
@@ -3173,6 +3163,10 @@ static void ui_touch(const gnss_fix_t *fix)
     switch (ui_button_at(x, y, W, H)) {
     case UI_BTN_CACHE:
         s_maps = true;          /* u-errant-0020: offline maps, the download page */
+        touch_swallow();
+        break;
+    case UI_BTN_RX:
+        s_rx = true;            /* u-errant-0021: the receiver page */
         touch_swallow();
         break;
     case UI_BTN_HOME:
