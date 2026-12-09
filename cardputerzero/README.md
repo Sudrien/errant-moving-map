@@ -242,10 +242,10 @@ REMOTE_USER=<user> REMOTE_HOST=<device-ip> ./deploy.sh
 
 The cross build downloads the template's BSP sysroot on first configure.
 
-Or let GitHub build it: `.github/workflows/cardputerzero.yml` tests and
-packages every push and pull request that touches this app (the `.deb`
-is the run's artifact, under Actions), and a `v*` tag adds it to that
-tag's release beside the Tab5 firmware. Actions → *Build the
+Or let GitHub build it: `.github/workflows/cardputerzero.yml` runs on a
+`v*` tag only -- not on commits to main or pull requests -- testing and
+packaging the app and adding the `.deb` to that tag's release beside
+the Tab5 firmware (and as the run's artifact, under Actions). Actions → *Build the
 CardputerZero package* → *Run workflow* builds any ref, and adds to a
 tag's release if asked. Each package is attested:
 `gh attestation verify <file> --repo Sudrien/errant-moving-map`.

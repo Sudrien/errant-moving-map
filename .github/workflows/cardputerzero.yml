@@ -3,31 +3,16 @@ name: Build the CardputerZero package
 
 # The CardputerZero app (cardputerzero/, 0065) as an arm64 .deb, with the
 # template's own cross build: `cmake --workflow --preset cp0-cross-package`,
-# which downloads the CardputerZero BSP sysroot on first configure. Every
-# push or pull request that touches it is tested and packaged, the .deb
-# kept as an artifact; a v* tag adds it to that tag's release, beside the
-# Tab5 firmware main.yml puts there. A manual run builds any ref, and
+# which downloads the CardputerZero BSP sysroot on first configure. Only
+# a v* tag builds it -- not commits to main or pull requests -- tested,
+# packaged, kept as an artifact and added to that tag's release beside
+# the Tab5 firmware main.yml puts there. A manual run builds any ref, and
 # releases only when asked, as main.yml does.
 
 on:
   push:
-    branches:
-      - main
     tags:
       - 'v*'
-    paths:
-      - 'cardputerzero/**'
-      - 'm5tab5/main/**'
-      - 'm5tab5/components/mapcore/**'
-      - 'm5tab5/test/fixture.pmtiles'
-      - '.github/workflows/cardputerzero.yml'
-  pull_request:
-    paths:
-      - 'cardputerzero/**'
-      - 'm5tab5/main/**'
-      - 'm5tab5/components/mapcore/**'
-      - 'm5tab5/test/fixture.pmtiles'
-      - '.github/workflows/cardputerzero.yml'
   workflow_dispatch:
     inputs:
       git_ref:
@@ -202,7 +187,6 @@ jobs:
       # Not on a pull request from a fork, which cannot be given the
       # permissions.
       - name: Attest build provenance
-        if: github.event_name != 'pull_request'
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: ${{ steps.deb.outputs.path }}
