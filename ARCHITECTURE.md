@@ -2414,6 +2414,21 @@ The CardputerZero's key 7 (the square's size) and its word are gone;
 the download page's row says "the 4 nearest pieces". errant_map_fetch
 --around takes LAT,LON.
 
+### 0080 -- a piece is the same bytes whichever run made it
+
+A file already there at exactly its size is kept (0075, 0076). But
+every file's metadata had the time it was made and the region asked
+for, gzipped with the rest: a second run a second later made a file a
+byte or two different, and fetched it all again -- CI's runs are seconds
+apart and caught it; the tests here had run within one second. And
+Michigan's border pieces would have been fetched again for Ohio.
+
+Now no file says when it was made (the name has the data's date), and a
+piece's metadata says only its source; the names file keeps its region.
+The same in plan_extracts.py, map_fetch.cpp and the page's
+extractMeta(). planextractstest.py and errant_map_check run the second
+download 1.1 s after the first.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

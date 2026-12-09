@@ -810,9 +810,11 @@ def main(argv=None):
         cells = grid_cells(polys, a.south, a.north)
     count = sum(len(ys) for ys in cells.values())
     print("# %d pieces in %d column folders, dated %s" % (count, len(cells), date))
-    extra = {"errant:extract": {
-        "region": label, "source": a.src, "by": "errant-moving-map plan_extracts.py",
-        "made": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}}
+    # No time made, and in a piece no region: the same piece is then the
+    # same bytes whichever run or region made it, and a second run's size
+    # check keeps it (write_archive). The names file says its region.
+    extra = {"errant:extract": {"region": label, "source": a.src}}
+    piece_extra = {"errant:extract": {"source": a.src}}
 
     def progress(n):
         print("\r  %.1f MB read" % (n / 1e6), end="", file=sys.stderr)
@@ -855,7 +857,7 @@ def main(argv=None):
             print("%s  %d tiles, %.1f MB" % (os.path.join(piece_dir(x), name), len(by_cell[y]), size / 1e6))
             if a.run:
                 skipped = write_archive(index, by_cell[y], os.path.join(a.out, piece_dir(x), name),
-                                        OVERVIEW_ZOOM, MAP_ZOOM, cell_bounds(x, y), extra)
+                                        OVERVIEW_ZOOM, MAP_ZOOM, cell_bounds(x, y), piece_extra)
                 kept += skipped
                 made += not skipped
     # src: the tiles' own sizes; a shared tile counted each time, so an

@@ -29,6 +29,7 @@
 #include <fstream>
 #include <set>
 #include <sstream>
+#include <thread>
 #include <vector>
 
 #include "draw.h"
@@ -269,8 +270,9 @@ void extracting(const char* fixture, const std::string& workdir) {
     ex::Archive cut;
     ex::FileSource cut_src(path);
     CHECK(ex::open_archive(cut_src, cut, err), "the piece opens: %s", err.c_str());
-    CHECK(cut.h.min_zoom == 12 && cut.h.max_zoom == 14 && cut.meta.find("Test box") != std::string::npos,
-          "the piece's header and metadata");
+    CHECK(cut.h.min_zoom == 12 && cut.h.max_zoom == 14 && cut.meta.find("errant:extract") != std::string::npos &&
+              cut.meta.find("Test box") == std::string::npos && cut.meta.find("made") == std::string::npos,
+          "the piece's header; its metadata the source, no region, no time");
 
     // around here: the 2 x 2 block whose middle is nearest. The fixture's
     // tile is 14/4823/6160, in 8/75/96 at (0.36, 0.25) of it: the block
@@ -282,7 +284,8 @@ void extracting(const char* fixture, const std::string& workdir) {
         CHECK(e.size() == 4 && (e[0] >> 8) == 0 && (e[3] >> 8) == 255, "around, at the antimeridian: 255 and 0");
     }
 
-    // again: the same file, kept, nothing fetched
+    // again, a second later: the same file, kept, nothing fetched
+    std::this_thread::sleep_for(std::chrono::milliseconds(1100));
     ft::Fetch g;
     CHECK(g.plan(http, fixture, job, info, nullptr, err), "plan again: %s", err.c_str());
     size_t again = 0;

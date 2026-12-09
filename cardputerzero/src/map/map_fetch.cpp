@@ -408,14 +408,14 @@ bool Fetch::download(const std::string& out_dir, const extract::Progress& progre
     }
     std::error_code ec;
     fs::create_directories(out_dir, ec);
-    char made[32];
-    const std::time_t now = std::time(nullptr);
-    std::strftime(made, sizeof(made), "%Y-%m-%dT%H:%M:%SZ", std::gmtime(&now));
-    // the page's extractMeta(), from here
+    // No time made, and in a piece no region: the same piece is the same
+    // bytes whichever download made it, so write_archive's size check
+    // keeps it. The names file says its region.
+    const std::string source = "\"source\":\"" + json_escape(src_->url()) + "\"";
     std::string meta = "\"errant:extract\":{\"region\":\"" + json_escape(job_.name) + "\"";
     if (!job_.code.empty()) meta += ",\"code\":\"" + json_escape(job_.code) + "\"";
-    meta += ",\"source\":\"" + json_escape(src_->url()) + "\",\"made\":\"" + made +
-            "\",\"by\":\"errant-moving-map cardputerzero\"}";
+    meta += "," + source + "}";
+    const std::string piece_meta = "\"errant:extract\":{" + source + "}";
     skipped = 0;
     uint64_t base = 0;
     for (const auto& p : pieces_) {
@@ -432,7 +432,8 @@ bool Fetch::download(const std::string& out_dir, const extract::Progress& progre
         const std::string path = (dir / p.name).string();
         extract::WriteResult r;
         const auto step = [&](uint64_t done, uint64_t) { return progress(base + std::min(done, p.plan.bytes), info_.bytes); };
-        if (!extract::write_archive(*src_, arch_, p.tiles, p.plan, p.min_zoom, p.max_zoom, meta, path, step, r, err))
+        if (!extract::write_archive(*src_, arch_, p.tiles, p.plan, p.min_zoom, p.max_zoom,
+                                    p.min_zoom >= kGridZoom ? piece_meta : meta, path, step, r, err))
             return false;
         if (r.skipped) skipped++;
         if (on_file) on_file(path);

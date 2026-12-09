@@ -18,6 +18,7 @@ import os
 import struct
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
@@ -315,6 +316,9 @@ def plan(d):
             del h
         check(misplaced == 0, "%d tiles in the wrong piece or missing" % misplaced)
         check(bad == 0 and seen > 1000, "%d of the checked tiles differ (%d in pieces)" % (bad, seen))
+        # a second later, as CI's runs are: nothing in a file may depend on
+        # when it was made, or its size changes and it is fetched again
+        time.sleep(1.1)
         with contextlib.redirect_stdout(io.StringIO()) as o, \
                 contextlib.redirect_stderr(io.StringIO()):
             pe.main(args + ["--run"])

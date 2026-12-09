@@ -1290,11 +1290,12 @@ function showPlan() {
   $('out').hidden = false;
 }
 
-function extractMeta() {
-  return { 'errant:extract': {
-    region: ui.region.name, code: ui.region.code || undefined, source: ui.plan.src.url,
-    made: new Date().toISOString(), by: 'errant-moving-map web/index.html',
-  } };
+// No time made, and in a piece no region: the same piece is the same
+// bytes whichever download made it, so the size check keeps it. The
+// names file says its region.
+function extractMeta(f) {
+  if (f && f.dir) return { 'errant:extract': { source: ui.plan.src.url } };
+  return { 'errant:extract': { region: ui.region.name, code: ui.region.code || undefined, source: ui.plan.src.url } };
 }
 
 async function runOne(i, sink, skip) {
@@ -1302,7 +1303,7 @@ async function runOne(i, sink, skip) {
   p.src.signal = ui.abort.signal;
   p.src.onWait = ms => setStatus(`The source asked to wait; trying again in ${Math.round(ms / 1000)} s…`, 'warn');
   return writeArchive(p.src, p.arch, p.t, f, sink, {
-    minZoom: f.minZoom, maxZoom: f.maxZoom, meta: extractMeta(), signal: ui.abort.signal, skip,
+    minZoom: f.minZoom, maxZoom: f.maxZoom, meta: extractMeta(f), signal: ui.abort.signal, skip,
     progress: (d, tot) => { progress(d, tot); setStatus(`${f.name}: ${fmtBytes(d)} of ${fmtBytes(tot)}`); },
   });
 }
