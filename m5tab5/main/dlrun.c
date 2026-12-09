@@ -24,7 +24,7 @@
 #include "freertos/task.h"
 
 #include "dlpiece.h"
-#include "feckless_net.h"
+#include "ethernet.h"           /* net_online() */
 #include "sdkconfig.h"
 #include "storage.h"
 
