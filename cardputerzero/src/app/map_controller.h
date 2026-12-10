@@ -74,11 +74,13 @@ private:
     std::unique_ptr<platform::GnssReceiver> gnss_;
     std::string gnss_note_;
     std::string gnss_device_, gnss_power_;
+    int gnss_linger_{0};
     int gnss_baud_{115200};
     platform::GnssOpenStatus gnss_status_{platform::GnssOpenStatus::UNSUPPORTED};
     uint32_t gnss_opened_ms_{0};
     platform::GnssCounts counts_{};
     std::string lastfix_path_;
+    std::string linger_pidfile_;    /* state_dir/gnss-linger.pid */
     SavedPoints points_;
     uint32_t points_drawn_{0};      /* points_.serial() last composed */
     bool auto_night_;

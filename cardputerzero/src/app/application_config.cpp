@@ -105,6 +105,14 @@ bool load_application_config(const std::string& path,
             config.gnss_device = value;
         } else if (section == "map" && key == "gnss_power") {
             config.gnss_power = value;
+        } else if (section == "map" && key == "gnss_linger") {
+            char* end = nullptr;
+            const long v = std::strtol(value.c_str(), &end, 10);
+            if (value.empty() || *end || v < 0 || v > 86400) {
+                error = "invalid gnss_linger value at line " + std::to_string(line_number);
+                return false;
+            }
+            config.gnss_linger = static_cast<int>(v);
         } else if (section == "map" && key == "gnss_baud") {
             config.gnss_baud = std::atoi(value.c_str());
             if (config.gnss_baud <= 0) {

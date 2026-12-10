@@ -210,6 +210,8 @@ fr:
     # app/points_page.cpp
     "saved %s": "%s enregistré"
     # platform/gnss_receiver.cpp
+    "still on": "encore allumée"
+    # platform/gnss_receiver.cpp
     "switched on": "allumée"
     # app/points_page.cpp
     "to %s": "vers %s"

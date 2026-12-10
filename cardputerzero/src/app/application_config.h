@@ -20,6 +20,7 @@ struct ApplicationConfig {
     std::string gnss_device;            /* gnss_device=; empty for none */
     int gnss_baud = 115200;             /* gnss_baud= */
     std::string gnss_power;             /* gnss_power=: the Cap's EXT5V switch; empty leaves it */
+    int gnss_linger = 0;                /* gnss_linger=: seconds the Cap stays on after the map */
     bool auto_night = true;             /* auto_night=: the palette follows the sun */
 
     /* [download] -- read only, as [map]. Empty: map_fetch.h's defaults. */

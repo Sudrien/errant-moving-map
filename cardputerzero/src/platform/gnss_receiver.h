@@ -15,6 +15,16 @@
  *   5. whether a receiver is there is then told by what arrives: no bytes,
  *      bytes but no valid sentence, sentences.
  *
+ * LINGER. With linger seconds set, the map does not switch the Cap off
+ * as it ends but leaves that to a small process forked for it, which
+ * waits that long and then writes 0 -- so a map started again meanwhile
+ * finds the receiver still running and fixes in seconds, not a cold
+ * start's half minute. That map finds the process by its pid file,
+ * cancels it (SIGUSR1) and takes the power over as its own. Any other
+ * signal to it -- a systemd stop, a logout -- switches the Cap off at
+ * once rather than leave it on. Only after a receiver that opened: a
+ * failed open puts the power back at once, as before.
+ *
  * Unlike that app this does not run as root: the package's udev rule lets
  * the gpio group write ext_5v_out (packaging/60-errant-map-ext5v.rules),
  * and the port is the dialout group's.
@@ -45,13 +55,20 @@ struct GnssCounts {
     uint64_t rejected{0};       /* a line that was not */
 };
 
+/* How long the Cap stays powered after the map ends (above). */
+struct GnssLinger {
+    int seconds{0};             /* 0: switched off as the map ends */
+    std::string pidfile;        /* the waiting process's pid; empty: no linger */
+};
+
 class GnssReceiver {
 public:
     /* Powers the Cap through `power_path` (empty: leave the power alone),
      * then opens `path` and starts reading. An empty path is UNSUPPORTED:
      * the desktop simulator has no receiver unless one is configured. */
     static std::unique_ptr<GnssReceiver> open(const std::string& path, int baud, const std::string& power_path,
-                                              GnssOpenStatus& status, std::string& error);
+                                              GnssOpenStatus& status, std::string& error,
+                                              const GnssLinger& linger = {});
     ~GnssReceiver();
 
     GnssReceiver(const GnssReceiver&) = delete;
@@ -75,6 +92,8 @@ private:
     std::string power_path_;
     int power_previous_{0};
     bool power_restore_{false};
+    GnssLinger linger_;
+    bool running_{false};       /* opened and read: what linger needs */
     std::string power_note_;
     std::mutex lock_;
     gnss_fix_t fix_{};

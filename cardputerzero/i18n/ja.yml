@@ -210,6 +210,8 @@ ja:
     # app/points_page.cpp
     "saved %s": "%s を保存"
     # platform/gnss_receiver.cpp
+    "still on": "オンのまま"
+    # platform/gnss_receiver.cpp
     "switched on": "オンにした"
     # app/points_page.cpp
     "to %s": "%s へ"

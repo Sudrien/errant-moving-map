@@ -155,6 +155,7 @@ maps=~/maps                 # repeat for more; files or directories
 gnss_device=/dev/ttyS0      # empty: no receiver (the simulator's default)
 gnss_power=/sys/class/leds/ext_5v_out/brightness   # the Cap's 5 V; empty: leave it
 gnss_baud=115200
+gnss_linger=300             # seconds the Cap stays on after the map; 0: off at once
 auto_night=yes
 
 [download]
@@ -172,7 +173,7 @@ Which point is being guided to is not kept, as on the Tab5.
 In the simulator, `ERRANT_MAPS=<path>` adds an archive,
 `ERRANT_GNSS_DEVICE=<tty>` reads a receiver (a USB GPS on a PC, or a
 pty) and `ERRANT_GNSS_POWER=<file>` stands in for the Cap's power
-switch, `ERRANT_START_PAGE=info|download` starts on that page,
+switch (`ERRANT_GNSS_LINGER=<s>` sets the linger), `ERRANT_START_PAGE=info|download` starts on that page,
 `ERRANT_KEYS` types keys (`\n` Enter, `\e` ESC, `\d` down, `\h` help,
 `\w` a pause, ...), and `ERRANT_SCREENSHOT_AFTER_MS=<ms>` takes a
 screenshot that long after start and quits -- how the screenshots above
@@ -239,6 +240,18 @@ cat /dev/ttyS0        # NMEA lines: $GNRMC,...
 
 `gnss_device=` and `gnss_power=` in the configuration change either;
 an empty `gnss_power=` leaves the 5 V alone.
+
+**Quick restarts.** The receiver keeps what it knows of the satellites
+only while it is powered, so by default the Cap stays on for five
+minutes after the map ends (`gnss_linger=300`): a map started again
+within them fixes in a second or two instead of searching for half a
+minute. A small process forked as the map ends waits, then switches the
+5 V off; the next map cancels it (its pid is in
+`~/.local/state/errant-map/gnss-linger.pid`) and the receiver page says
+the power is *still on*. Stopping that process any other way -- a
+systemd stop, a logout -- switches the Cap off at once. `gnss_linger=0`
+switches it off as the map ends, as before. A 5 V output that was
+already on when the map started is left on, linger or not.
 
 ## Building
 

@@ -210,6 +210,8 @@ zh-CN:
     # app/points_page.cpp
     "saved %s": "已保存 %s"
     # platform/gnss_receiver.cpp
+    "still on": "仍在开启"
+    # platform/gnss_receiver.cpp
     "switched on": "已打开"
     # app/points_page.cpp
     "to %s": "前往 %s"

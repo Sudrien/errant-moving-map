@@ -21,6 +21,7 @@
 #include "theme.h"
 #include "toast.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -426,10 +427,10 @@ int Application::run() {
         }
     }
     view_model.set_dark_mode(config.dark_mode);
-    LOG_INFO("config: dark_mode={} gnss_device={} gnss_power={}",
+    LOG_INFO("config: dark_mode={} gnss_device={} gnss_power={} gnss_linger={}s",
              config.dark_mode ? "yes" : "no",
              config.gnss_device.empty() ? "(none)" : config.gnss_device,
-             config.gnss_power.empty() ? "(none)" : config.gnss_power);
+             config.gnss_power.empty() ? "(none)" : config.gnss_power, config.gnss_linger);
 
 #if USE_DESKTOP
     DesktopSimulatorFrame simulator_frame(assets);
@@ -456,6 +457,9 @@ int Application::run() {
      * Cap's power switch) and ERRANT_MAPS (one path, added). */
     if (const char* dev = std::getenv("ERRANT_GNSS_DEVICE")) {
         config.gnss_device = dev;
+    }
+    if (const char* linger = std::getenv("ERRANT_GNSS_LINGER")) {
+        config.gnss_linger = std::max(0, std::atoi(linger));
     }
     if (const char* power = std::getenv("ERRANT_GNSS_POWER")) {
         config.gnss_power = power;

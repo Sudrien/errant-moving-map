@@ -501,6 +501,15 @@ add_test(NAME map_fixture
     COMMAND errant_map_check "${CMAKE_CURRENT_BINARY_DIR}/map_fixture.ppm"
             "${ERRANT_TAB5_DIR}/test/fixture.pmtiles" "${CMAKE_CURRENT_BINARY_DIR}/extract_test")
 
+# gnss_linger: the Cap kept on after the map, on a pty (PC builds).
+if(USE_DESKTOP)
+    add_executable(gnss_linger_check tools/gnss_linger_check.cpp
+                   "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/gnss_receiver.cpp")
+    target_include_directories(gnss_linger_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/platform")
+    target_link_libraries(gnss_linger_check PRIVATE errant_i18n util Threads::Threads)
+    add_test(NAME gnss_linger COMMAND gnss_linger_check "${CMAKE_CURRENT_BINARY_DIR}")
+endif()
+
 # ====================================================
 # Platform sources
 # ====================================================

@@ -55,6 +55,7 @@ MapController::MapController(viewmodel::BaseViewModel& view_model, const Applica
                              const std::string& state_dir)
     : view_model_(view_model),
       lastfix_path_((std::filesystem::path(state_dir) / "lastfix.dat").string()),
+      linger_pidfile_((std::filesystem::path(state_dir) / "gnss-linger.pid").string()),
       points_(state_dir),
       auto_night_(config.auto_night) {
     gnss_fix_init(&fix_);
@@ -82,6 +83,7 @@ MapController::MapController(viewmodel::BaseViewModel& view_model, const Applica
     gnss_device_ = config.gnss_device;
     gnss_baud_ = config.gnss_baud;
     gnss_power_ = config.gnss_power;
+    gnss_linger_ = config.gnss_linger;
     open_gnss();
 
     observers_[0] = lv_subject_add_observer(view_model_.dark_mode_subject(), dark_cb, this);
@@ -179,7 +181,8 @@ bool MapController::take_dirty() {
 void MapController::open_gnss() {
     std::string error;
     gnss_opened_ms_ = platform::GnssReceiver::now_ms();
-    gnss_ = platform::GnssReceiver::open(gnss_device_, gnss_baud_, gnss_power_, gnss_status_, error);
+    gnss_ = platform::GnssReceiver::open(gnss_device_, gnss_baud_, gnss_power_, gnss_status_, error,
+                                         {gnss_linger_, linger_pidfile_});
     if (gnss_) {
         LOG_INFO("gnss: {} at {}, Cap power {}", gnss_device_, gnss_baud_, gnss_->power_note());
         gnss_note_ = tr::format(_("%s, power %s"), gnss_device_.c_str(), _(gnss_->power_note().c_str()));

@@ -210,6 +210,8 @@ it:
     # app/points_page.cpp
     "saved %s": "%s salvato"
     # platform/gnss_receiver.cpp
+    "still on": "ancora accesa"
+    # platform/gnss_receiver.cpp
     "switched on": "accesa"
     # app/points_page.cpp
     "to %s": "verso %s"
