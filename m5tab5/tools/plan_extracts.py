@@ -6,7 +6,8 @@ here from a Protomaps build read in byte ranges.
 
     plan_extracts.py --region "Oregon"            # what it would make
     plan_extracts.py --region US-OR --run         # make it
-    plan_extracts.py --region my-area.geojson --run --out /media/card
+    plan_extracts.py --region my-area.geojson --run --out /media/card/maps
+    plan_extracts.py --around 45.52,-122.68 --send /dev/ttyACM0  # onto a Tab5
     plan_extracts.py --around 45.52,-122.68 --run # the 4 pieces nearest
     plan_extracts.py --run                        # the world, a column at a time
     plan_extracts.py --list "United States"
@@ -31,6 +32,11 @@ a column of pieces at a time, so memory stays some tens of MB.
 place, so it sits in the middle of them, never near an edge: what the
 CardputerZero and the maps page call around here.
 
+**--send PORT** makes the files (here, or in --out) and then puts them
+on a Tab5's card in maps/ over the USB-C cable, as the maps page's "Send
+to the Tab5" does (tab5_send.py; needs pyserial and the map's own .bin
+running). A file already on the card to the byte is not sent again.
+
 **Resume**: each file is written through <name>.part and renamed when
 whole; a file already there at exactly its size is kept and nothing
 fetched for it, so running the same command again carries on.
@@ -49,7 +55,7 @@ Protomaps build, not Protomaps' own bucket, which they ask not to be
 hotlinked. --src takes any PMTiles URL that answers range requests, or a
 local file.
 
-Standard library only.
+Standard library only, but for --send, which needs pyserial.
 
 SPDX-License-Identifier: MIT
 """
@@ -755,13 +761,19 @@ def main(argv=None):
     ap.add_argument("--south", type=float, default=-MAX_LAT)
     ap.add_argument("--north", type=float, default=MAX_LAT)
     ap.add_argument("--out", default=".",
-                    help="the card's top folder, or the CardputerZero's "
+                    help="the card's maps/ folder, or the CardputerZero's "
                          "~/maps: the names file there, pieces in 8/<x>/")
     ap.add_argument("--ne-base", default=NE_BASE, help=argparse.SUPPRESS)
     ap.add_argument("--run", action="store_true",
                     help="write the files; without it, only say what they "
                          "would be")
+    ap.add_argument("--send", metavar="PORT",
+                    help="write the files, then send them to a Tab5's card "
+                         "(maps/) over USB: /dev/ttyACM0, COM5, ... "
+                         "Needs pyserial")
     a = ap.parse_args(argv)
+    if a.send:
+        a.run = True
 
     if a.list:
         list_states(a.list, a.ne_base)
@@ -820,6 +832,7 @@ def main(argv=None):
         print("\r  %.1f MB read" % (n / 1e6), end="", file=sys.stderr)
 
     total, kept, made = 0, 0, 0
+    written = []        # paths under a.out, for --send
     # region and country names: one file for the area, zoom 6
     if index.min_zoom <= NAME_ZOOM:
         if polys is None:
@@ -836,6 +849,7 @@ def main(argv=None):
         print("%s  %d tiles, %.1f MB" % (name, len(tiles), size / 1e6))
         if a.run and tiles:
             skipped = write_archive(index, tiles, os.path.join(a.out, name), NAME_ZOOM, NAME_ZOOM, box, extra)
+            written.append(name)
             kept += skipped
             made += not skipped
 
@@ -858,6 +872,7 @@ def main(argv=None):
             if a.run:
                 skipped = write_archive(index, by_cell[y], os.path.join(a.out, piece_dir(x), name),
                                         OVERVIEW_ZOOM, MAP_ZOOM, cell_bounds(x, y), piece_extra)
+                written.append(os.path.join(piece_dir(x), name))
                 kept += skipped
                 made += not skipped
     # src: the tiles' own sizes; a shared tile counted each time, so an
@@ -865,6 +880,10 @@ def main(argv=None):
     print("# about %.2f GB at most" % (total / 1e9))
     if a.run:
         print("\n# %d written, %d already there, into %s" % (made, kept, a.out))
+        if a.send and written:
+            import tab5_send
+            print("# to the Tab5 on %s" % a.send)
+            tab5_send.send(a.send, written, a.out)
     else:
         print("# --run to write them")
     return 0

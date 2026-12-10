@@ -1283,9 +1283,9 @@ function showPlan() {
   $('saveall').hidden = !canPickFolder;
   $('sendall').hidden = !canSerial || !canOpfs;
   $('savehint').textContent = canPickFolder
-    ? 'Pick the card\'s top folder (or the CardputerZero\'s ~/maps): the names file goes there, each piece into 8/<x>/, written as it downloads; pieces already there are kept.'
+    ? 'Pick the card\'s maps folder (make one at its top if there is none; or the CardputerZero\'s ~/maps): the names file goes there, each piece into 8/<x>/, written as it downloads; pieces already there are kept.'
     : canOpfs
-      ? 'This browser cannot write to a folder you choose, so each file is built in its private storage first and then downloaded. Do one at a time; copy each to the top folder of the card -- the map finds pieces there too, or tidy them into 8/<x>/ (as the table shows). Chrome or Edge can save to the card directly.'
+      ? 'This browser cannot write to a folder you choose, so each file is built in its private storage first and then downloaded. Do one at a time; copy each to the card\'s maps folder -- the map finds pieces there too, or tidy them into maps/8/<x>/ (as the table shows). Chrome or Edge can save to the card directly.'
       : 'This browser has neither folder access nor private storage; files are built in memory, which may fail for large ones. Chrome or Edge can save to the card directly.';
   $('out').hidden = false;
 }
@@ -1349,7 +1349,7 @@ $('saveall').addEventListener('click', async () => {
 function offer(url, name) {
   const a = document.createElement('a'); a.href = url; a.download = name;
   document.body.append(a); a.click(); a.remove();
-  setStatus(`${name} is downloading. Copy it to the top folder of the card (a piece may go in its 8/<x>/ folder instead).`);
+  setStatus(`${name} is downloading. Copy it to the card\'s maps folder (a piece may go in its maps/8/<x>/ folder instead).`);
 }
 
 // Memory, for a browser with neither: the parts become a Blob.
@@ -1396,7 +1396,7 @@ async function downloadOne(i, button) {
 
 // ---- to the Tab5 over USB-C (0059)
 // Its own .bin runs feckless_console beside the map (0057): "version",
-// then "rb -gf /sd" and YMODEM-G, and "sha256" to check. Web Serial is in
+// then "rb -gf /sd/maps" and YMODEM-G, and "sha256" to check. Web Serial is in
 // Chrome and Edge (89), Firefox (151) and Chrome on Android (138).
 const canSerial = !!(navigator.serial && navigator.serial.requestPort);
 const ESPRESSIF_VID = 0x303A;   // src: the P4's USB-Serial/JTAG (Avoidant's flasher)
@@ -1507,14 +1507,15 @@ async function sendToTab5(name, blob) {
     const free = +((sd.match(/free=(\d+)/) || [])[1]);
     sendSay(`${who.title}. Working out ${name}'s checksum…`);
     const sha = await sha256Blob(blob, sprog, signal);
-    const path = '/sd/' + name;
+    const path = '/sd/maps/' + name;
     // the card reads at a few MB/s through stdio: room for that
     const there = await s.ask('sha256 ' + path, /^(OK|ERR)\b/, 60000 + blob.size / 2000);
     if (there && there.hit === 'OK ' + sha) { sendSay(`${name} is already on the card, the same to the byte.`, ''); offerReboot(); return; }
     if (free && free < blob.size) throw new Error(`The card has ${fmtBytes(free)} free; ${name} is ${fmtBytes(blob.size)}.`);
 
+    await s.ask('mkdir /sd/maps', /^(OK|ERR)\b/, 5000);   // ERR if there already
     s.raw = [];
-    await s.send('rb -gf /sd');
+    await s.send('rb -gf /sd/maps');
     let ready = null;
     for (const end = Date.now() + 10000; !ready && Date.now() < end; ) {
       const l = await s.rawLine(end - Date.now());

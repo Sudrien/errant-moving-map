@@ -337,11 +337,21 @@ static const maptile_alloc_t MEM = { mem_big, mem_fast, heap_caps_free };
 /* ---- archives ---- */
 
 /* mapgrid.h's io: a piece opened by name, on the volume it was found on. */
+/* A grid volume: the storage id, with GRID_IN_MAPS set for pieces under
+ * the volume's maps/ folder rather than its root (the root is still read,
+ * for cards set up before maps/). */
+#define GRID_IN_MAPS 0x80u
+#define MAPS_DIR     "maps"
+
 static void *grid_open(void *ctx, uint8_t vol, const char *path)
 {
     (void)ctx;
-    const int drv = storage_ff_drive((storage_id_t)vol);
-    return drv < 0 ? NULL : ffread_open(drv, path);
+    const int drv = storage_ff_drive((storage_id_t)(vol & ~GRID_IN_MAPS));
+    if (drv < 0) return NULL;
+    if (!(vol & GRID_IN_MAPS)) return ffread_open(drv, path);
+    char full[96];
+    snprintf(full, sizeof(full), MAPS_DIR "/%s", path);
+    return ffread_open(drv, full);
 }
 
 static void grid_close(void *ctx, void *file)
@@ -364,11 +374,11 @@ static mapgrid_t *grid(void)
 }
 
 /* The pieces in <root>8/<x>/ (mapgrid.h: a folder per column). */
-static void scan_grid(storage_id_t id, const char *root)
+static void scan_grid(uint8_t vol, const char *root)
 {
     mapgrid_t *g = grid();
     if (!g) return;
-    char dir[24];
+    char dir[32];
     snprintf(dir, sizeof(dir), "%s%d", root, MAPGRID_Z);
     FF_DIR d, c;
     FILINFO fi, ci;
@@ -379,36 +389,36 @@ static void scan_grid(storage_id_t id, const char *root)
         snprintf(col, sizeof(col), "%s/%.8s", dir, fi.fname);
         if (f_opendir(&c, col) != FR_OK) continue;
         while (f_readdir(&c, &ci) == FR_OK && ci.fname[0])
-            if (!(ci.fattrib & AM_DIR)) mapgrid_add_name(g, (uint8_t)id, ci.fname, false);
+            if (!(ci.fattrib & AM_DIR)) mapgrid_add_name(g, vol, ci.fname, false);
         f_closedir(&c);
     }
     f_closedir(&d);
 }
 
-/* A volume's grid pieces by name, in their folders or flat in the root,
- * and every other *.pmtiles in its root opened. */
-static void scan_volume(storage_id_t id)
+/* One folder's grid pieces by name, in 8/<x>/ or flat, and every other
+ * *.pmtiles in it opened. sub is "" for the root or "maps/". */
+static void scan_folder(storage_id_t id, int drv, const char *sub, uint8_t vol)
 {
-    const int drv = storage_ff_drive(id);
-    if (drv < 0) return;
-    char root[16];   /* "%d:/" for any int: GCC checks the full range */
-    snprintf(root, sizeof(root), "%d:/", drv);
+    char root[24];   /* "%d:/" for any int: GCC checks the full range */
+    snprintf(root, sizeof(root), "%d:/%s", drv, sub);
     FF_DIR d;
     FILINFO fi;
-    scan_grid(id, root);
+    scan_grid(vol, root);
     if (f_opendir(&d, root) != FR_OK) return;
     while (f_readdir(&d, &fi) == FR_OK && fi.fname[0]) {
         if (fi.fattrib & AM_DIR) continue;
         const size_t n = strlen(fi.fname);
         if (n < 9 || strcasecmp(fi.fname + n - 8, ".pmtiles") != 0) continue;
         mapgrid_t *g = grid();
-        if (g && mapgrid_add_name(g, (uint8_t)id, fi.fname, true)) continue;    /* a piece, flat */
+        if (g && mapgrid_add_name(g, vol, fi.fname, true)) continue;    /* a piece, flat */
         if (s_set.n >= MAPSET_MAX) {
             ESP_LOGW(TAG, "%s: left out, %d archives already open", fi.fname, MAPSET_MAX);
             continue;
         }
         const int i = s_set.n;
-        s_file[i] = ffread_open(drv, fi.fname);
+        char path[300];
+        snprintf(path, sizeof(path), "%s%s", sub, fi.fname);
+        s_file[i] = ffread_open(drv, path);
         if (!s_file[i]) { ESP_LOGW(TAG, "%s: will not open", fi.fname); continue; }
         const pmt_err_t e = maparchive_open(&s_arc[i], ffread_read, s_file[i], &MEM);
         if (e != PMT_OK) {
@@ -420,7 +430,7 @@ static void scan_volume(storage_id_t id)
         }
         const pmt_header_t *h = &s_arc[i].pmt.hdr;
         ESP_LOGI(TAG, "%s %s: %.1f MB, z%u-%u, %.2f..%.2f E, %.2f..%.2f N, dated %u",
-                 storage_label(id), fi.fname, ffread_size(s_file[i]) / 1048576.0,
+                 storage_label(id), path, ffread_size(s_file[i]) / 1048576.0,
                  h->min_zoom, h->max_zoom, h->min_lon_e7 / 1e7, h->max_lon_e7 / 1e7,
                  h->min_lat_e7 / 1e7, h->max_lat_e7 / 1e7,
                  (unsigned)mapset_name_date(fi.fname));
@@ -428,6 +438,16 @@ static void scan_volume(storage_id_t id)
         mapset_add_dated(&s_set, &s_arc[i], mapset_name_date(fi.fname));
     }
     f_closedir(&d);
+}
+
+/* A volume's maps: its maps/ folder first, then its root, where the
+ * world file and cards from before maps/ keep theirs. */
+static void scan_volume(storage_id_t id)
+{
+    const int drv = storage_ff_drive(id);
+    if (drv < 0) return;
+    scan_folder(id, drv, MAPS_DIR "/", (uint8_t)(id | GRID_IN_MAPS));
+    scan_folder(id, drv, "", (uint8_t)id);
 }
 
 /* The view's draw callback: every tile through the source chain. The
@@ -2306,7 +2326,7 @@ static void maps_step(void)
     while (dlrun_take_new(name, sizeof(name))) {
         xSemaphoreTake(s_lock, portMAX_DELAY);
         mapgrid_t *g = grid();
-        const bool ok = g && mapgrid_add_name(g, (uint8_t)STORAGE_SD, name, false);
+        const bool ok = g && mapgrid_add_name(g, (uint8_t)(STORAGE_SD | GRID_IN_MAPS), name, false);
         const int redo = ok ? mapview_redo(&s_view, true) : 0;
         xSemaphoreGive(s_lock);
         ESP_LOGI(TAG, "maps: %s %s; %d tiles to draw again", name, ok ? "added" : "not added", redo);

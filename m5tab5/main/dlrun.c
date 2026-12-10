@@ -145,7 +145,7 @@ static void dl_task(void *arg)
 {
     (void)arg;
     static dlpiece_src_t src;
-    /* sized for the longest name: "/sd/" + 63 + ".part" */
+    /* sized for the longest name: "/sd/maps/" + 63 + ".part" */
     static char err[96], path[128], part[136], folder[80], name[64];
     char build[16];
     lock();
@@ -168,7 +168,7 @@ static void dl_task(void *arg)
         s_st.done = s_st.total = 0;
         unlock();
         dlpiece_name(name, sizeof(name), x, y, date);
-        snprintf(path, sizeof(path), STORAGE_SD_MOUNT "/%s", name);
+        snprintf(path, sizeof(path), STORAGE_SD_MOUNT "/maps/%s", name);
         struct stat st;
         if (stat(path, &st) == 0 && st.st_size > 0) {
             ESP_LOGI(TAG, "%s: already on the card", name);
@@ -177,10 +177,10 @@ static void dl_task(void *arg)
             unlock();
             continue;
         }
-        snprintf(folder, sizeof(folder), STORAGE_SD_MOUNT "/8");
-        mkdir(folder, 0775);
+        mkdir(STORAGE_SD_MOUNT "/maps", 0775);
+        mkdir(STORAGE_SD_MOUNT "/maps/8", 0775);
         dlpiece_folder(name, sizeof(name), x);
-        snprintf(folder, sizeof(folder), STORAGE_SD_MOUNT "/%s", name);
+        snprintf(folder, sizeof(folder), STORAGE_SD_MOUNT "/maps/%s", name);
         mkdir(folder, 0775);
         snprintf(part, sizeof(part), "%s.part", path);
         FILE *f = fopen(part, "wb");

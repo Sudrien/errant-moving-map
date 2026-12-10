@@ -67,6 +67,9 @@
 # on the fixture and a made-up archive split into files (0051). Needs
 # node; fetch_worldtile.py reads its result back.
 #
+# tab5sendtest: tools/tab5_send.py's YMODEM sender, plan_extracts.py
+# --send's, against feckless_console's receiver as below.
+#
 # webymodemtest: web/index.html's sending to the Tab5 (0059): its SHA-256
 # against Node's, and its YMODEM sender against feckless_console's
 # receiver (FECKLESS_CONSOLE=<component dir>, or managed_components/
@@ -116,7 +119,7 @@ CORE_SRCS := $(CORE)/src/inflate.c $(CORE)/src/mvt.c $(CORE)/src/pmtiles.c \
 TILE_SRCS := ../main/maptile.c ../main/maplabel.c
 TILE_DEPS := $(TILE_SRCS) ../main/maptile.h ../main/maplabel.h
 
-all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-dlpiece run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-mapgrid run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont
+all: run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-dlpiece run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-mapgrid run-planextracts run-webextract run-webymodem run-tab5send run-trust run-wifiloc run-i18n run-uifont
 
 maptiletest: maptiletest.c $(TILE_DEPS) $(CORE_SRCS) fixture.pmtiles
 	$(CC) $(CFLAGS) -o $@ maptiletest.c $(TILE_SRCS) $(CORE_SRCS) $(LDFLAGS)
@@ -257,6 +260,9 @@ run-planextracts: planextractstest.py ../tools/plan_extracts.py
 run-webextract: webextracttest.js ../../web/index.html ../tools/fetch_worldtile.py
 	node webextracttest.js ../../web/index.html
 
+run-tab5send: tab5sendtest.py ../tools/tab5_send.py
+	python3 tab5sendtest.py
+
 run-webymodem: webymodemtest.js ../../web/index.html
 	node webymodemtest.js ../../web/index.html
 
@@ -287,4 +293,4 @@ run-wifiloc: wifiloctest
 clean:
 	rm -f i18ntest wifiloctest trusttest motiontest placestest maplabeltest areatest lastfixtest maptiletest nmeatest mapviewtest tilesrctest builddatetest portalwebtest launcherkeytest suntest uirowtest waypointstest worldtiletest worldtile.bin aoptest dlpiecetest dlsrc.pmtiles
 
-.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-dlpiece run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-mapgrid run-planextracts run-webextract run-webymodem run-trust run-wifiloc run-i18n run-uifont clean
+.PHONY: all run-maptile run-nmea run-mapview run-tilesrc run-builddate run-portalweb run-launcherkey run-sun run-uirow run-waypoints run-worldtile run-dlpiece run-lastfix run-area run-aop run-maplabel run-places run-motion run-bmi270tool run-batttext run-mapset run-mapgrid run-planextracts run-webextract run-webymodem run-tab5send run-trust run-wifiloc run-i18n run-uifont clean
