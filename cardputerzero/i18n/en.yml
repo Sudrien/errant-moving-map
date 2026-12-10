@@ -35,6 +35,8 @@ en:
     "8 downloads to %s. ESC back.": ~
     # view/widgets/help_popup.cpp
     "ARROWS ; , . /  L": ~
+    # view/widgets/help_popup.cpp
+    "ARROWS ; .": ~
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": ~
     # app/map_downloader.cpp
@@ -71,6 +73,8 @@ en:
     "ESC cancels; finished pieces are kept.": ~
     # view/widgets/help_popup.cpp
     "Exit": ~
+    # view/widgets/help_popup.cpp
+    "FN + ARROWS": ~
     # app/map_downloader.cpp
     "Fetching its outline...": ~
     # view/widgets/help_popup.cpp
@@ -85,8 +89,10 @@ en:
     "GNSS DATA STALE": ~
     # app/map_controller.cpp
     "GNSS: NO VALID NMEA YET": ~
-    # view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
     "GPS": ~
+    # app/map_controller.cpp
+    "GPS  %s   Maps  %d": ~
     # view/widgets/help_popup.cpp
     "Get maps": ~
     # view/widgets/help_popup.cpp
@@ -135,12 +141,8 @@ en:
     "Plan, then download": ~
     # app/map_controller.cpp
     "Position  %.6f, %.6f  altitude %.0f m": ~
-    # view/widgets/help_popup.cpp
-    "RECEIVER": ~
     # app/map_downloader.cpp
     "Reading the build's directories...": ~
-    # app/map_controller.cpp
-    "Receiver  %s   Maps  %d": ~
     # view/widgets/help_popup.cpp
     "Recentre": ~
     # view/widgets/help_popup.cpp
@@ -150,7 +152,7 @@ en:
     # view/widgets/help_popup.cpp
     "Save a point here": ~
     # view/widgets/help_popup.cpp
-    "Saved points / receiver": ~
+    "Saved points / GPS": ~
     # app/app.cpp
     "Saved to %s": ~
     # app/map_downloader.cpp
@@ -173,8 +175,6 @@ en:
     "centre": ~
     # view/widgets/navbar.cpp
     "day": ~
-    # view/widgets/navbar.cpp
-    "down": ~
     # view/widgets/navbar.cpp
     "full": ~
     # view/widgets/navbar.cpp
@@ -215,8 +215,6 @@ en:
     "switched on": ~
     # app/points_page.cpp
     "to %s": ~
-    # view/widgets/navbar.cpp
-    "up": ~
     # app/map_controller.cpp
     "valid": ~
   plural:

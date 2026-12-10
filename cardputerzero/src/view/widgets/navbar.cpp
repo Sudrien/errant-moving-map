@@ -114,22 +114,22 @@ void NavBar::update_icon_buttons() {
     }};
     const std::array<IconSpec, 5> info_keys = {{
         {_("map"), show_map_cb},
-        {_("up"), scroll_up_cb},
-        {_("down"), scroll_down_cb},
+        {"", nullptr},      /* up and down: the arrows, in the title bar */
+        {"", nullptr},
         {"", nullptr},
         {_("maps"), show_download_cb},
     }};
     const std::array<IconSpec, 5> download_keys = {{
         {_("back"), download_back_cb},
-        {_("up"), download_up_cb},
-        {_("down"), download_down_cb},
+        {"", nullptr},      /* Fn + arrows choose: ; , . type here */
+        {"", nullptr},
         {"", nullptr},
         {_("go"), download_go_cb},
     }};
     const std::array<IconSpec, 5> points_keys = {{
         {_("map"), points_back_cb},
-        {_("up"), points_up_cb},
-        {_("down"), points_down_cb},
+        {"", nullptr},
+        {"", nullptr},
         {_("save"), points_save_cb},
         {_("guide"), points_guide_cb},
     }};

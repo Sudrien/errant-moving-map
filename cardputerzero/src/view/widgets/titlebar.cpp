@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdio>
 #include <ctime>
+#include <string>
 
 #include "asset_manager.h"
 #include "bindings.h"
@@ -79,6 +80,10 @@ TitleBar::TitleBar(lv_obj_t* parent, viewmodel::BaseViewModel& view_model, app::
     : BaseWidgets(parent), view_model_(view_model), assets_(assets) {}
 
 TitleBar::~TitleBar() {
+    if (page_observer_) {
+        lv_observer_remove(page_observer_);
+        page_observer_ = nullptr;
+    }
     if (refresh_timer_) {
         lv_timer_delete(refresh_timer_);
         refresh_timer_ = nullptr;
@@ -97,14 +102,35 @@ void TitleBar::build() {
     lv_obj_clear_flag(core_obj_, LV_OBJ_FLAG_SCROLLABLE);
     reactive::bind_theme(core_obj_, view_model_.dark_mode_subject(), reactive::ThemeRole::Bar);
 
-    auto* title = lv_label_create(core_obj_);
+    /* The title, and after it the arrows that do something on this page
+     * without Fn (refresh_arrows()), in the 142 px left of the status. */
+    auto* left = lv_obj_create(core_obj_);
+    lv_obj_remove_style_all(left);
+    lv_obj_set_size(left, 142, LV_PCT(100));
+    lv_obj_align(left, LV_ALIGN_LEFT_MID, 8, 0);
+    lv_obj_set_flex_flow(left, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(left, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(left, 6, 0);
+    lv_obj_clear_flag(left, LV_OBJ_FLAG_SCROLLABLE);
+
+    auto* title = lv_label_create(left);
+    title_label_ = title;
     lv_label_bind_text(title, view_model_.title_subject(), nullptr);
     lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(title, 142);
+    lv_obj_set_width(title, LV_SIZE_CONTENT);
+    lv_obj_set_style_max_width(title, 142, 0);
+    lv_obj_set_flex_grow(title, 0);
     const lv_font_t* title_font = assets_.load_standard_font(14);
     lv_obj_set_style_text_font(title, title_font ? title_font : &lv_font_montserrat_14, 0);
-    lv_obj_align(title, LV_ALIGN_LEFT_MID, 8, 0);
     reactive::bind_theme(title, view_model_.dark_mode_subject(), reactive::ThemeRole::Text);
+
+    arrows_label_ = lv_label_create(left);
+    const lv_font_t* arrow_font = assets_.load_font("Phosphor-Fill.ttf", 12);
+    if (arrow_font) {
+        lv_obj_set_style_text_font(arrows_label_, arrow_font, 0);
+    }
+    reactive::bind_theme(arrows_label_, view_model_.dark_mode_subject(), reactive::ThemeRole::Text);
+    page_observer_ = reactive::observe_obj(core_obj_, view_model_.current_page_subject(), page_cb, this);
 
     auto* status = lv_obj_create(core_obj_);
     lv_obj_remove_style_all(status);
@@ -135,9 +161,51 @@ void TitleBar::build() {
     time_label_ = lv_label_create(status);
     configure_label(time_label_, view_model_.dark_mode_subject(), status_font, 42);
 
+    refresh_arrows();
     refresh_time();
     refresh_device_status();
     refresh_timer_ = lv_timer_create(refresh_timer_cb, 1000, this);
+}
+
+/*
+ * The arrows that do something here without Fn: on the CardputerZero
+ * ; , . / are the arrow keys unshifted, except where they would be typed.
+ *
+ *   map       all four pan
+ *   GPS       ; . scroll
+ *   points    ; . choose
+ *   download  none: ; , . are typed into the search (Fn + arrows choose)
+ */
+void TitleBar::refresh_arrows() {
+    if (!arrows_label_) {
+        return;
+    }
+    std::string text;
+    switch (view_model_.current_page()) {
+        case model::AppPage::Map:
+            text = std::string(ICON_CARET_LEFT) + ICON_CARET_UP + ICON_CARET_DOWN + ICON_CARET_RIGHT;
+            break;
+        case model::AppPage::Info:
+        case model::AppPage::Points:
+            text = std::string(ICON_CARET_UP) + ICON_CARET_DOWN;
+            break;
+        default:
+            break;
+    }
+    lv_label_set_text(arrows_label_, text.c_str());
+    set_visible(arrows_label_, !text.empty());
+    /* The title gives way to the arrows, not the other way round. */
+    lv_obj_update_layout(arrows_label_);
+    const int32_t room = 142 - (text.empty() ? 0 : lv_obj_get_width(arrows_label_) + 6);
+    lv_obj_set_style_max_width(title_label_, room, 0);
+}
+
+void TitleBar::page_cb(lv_observer_t* observer, lv_subject_t* subject) {
+    LV_UNUSED(subject);
+    auto* title_bar = static_cast<TitleBar*>(lv_observer_get_user_data(observer));
+    if (title_bar) {
+        title_bar->refresh_arrows();
+    }
 }
 
 void TitleBar::refresh_time() {

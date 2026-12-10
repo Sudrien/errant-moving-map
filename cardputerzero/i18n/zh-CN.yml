@@ -35,6 +35,8 @@ zh-CN:
     "8 downloads to %s. ESC back.": "按 8 下载到 %s。ESC 返回。"
     # view/widgets/help_popup.cpp
     "ARROWS ; , . /  L": "方向键 ; , . /  L"
+    # view/widgets/help_popup.cpp
+    "ARROWS ; .": "方向键 ; ."
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": "任意键：返回列表；再按 ESC 回到地图。"
     # app/map_downloader.cpp
@@ -71,6 +73,8 @@ zh-CN:
     "ESC cancels; finished pieces are kept.": "ESC 取消；已完成的块会保留。"
     # view/widgets/help_popup.cpp
     "Exit": "退出"
+    # view/widgets/help_popup.cpp
+    "FN + ARROWS": "FN + 方向键"
     # app/map_downloader.cpp
     "Fetching its outline...": "正在获取边界…"
     # view/widgets/help_popup.cpp
@@ -85,8 +89,10 @@ zh-CN:
     "GNSS DATA STALE": "GNSS 数据过时"
     # app/map_controller.cpp
     "GNSS: NO VALID NMEA YET": "GNSS：尚无有效 NMEA"
-    # view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
     "GPS": "GPS"
+    # app/map_controller.cpp
+    "GPS  %s   Maps  %d": "GPS  %s   地图  %d"
     # view/widgets/help_popup.cpp
     "Get maps": "获取地图"
     # view/widgets/help_popup.cpp
@@ -135,12 +141,8 @@ zh-CN:
     "Plan, then download": "规划，然后下载"
     # app/map_controller.cpp
     "Position  %.6f, %.6f  altitude %.0f m": "位置  %.6f, %.6f  海拔 %.0f m"
-    # view/widgets/help_popup.cpp
-    "RECEIVER": "接收机"
     # app/map_downloader.cpp
     "Reading the build's directories...": "正在读取地图源的目录…"
-    # app/map_controller.cpp
-    "Receiver  %s   Maps  %d": "接收机  %s   地图  %d"
     # view/widgets/help_popup.cpp
     "Recentre": "回到中心"
     # view/widgets/help_popup.cpp
@@ -150,7 +152,7 @@ zh-CN:
     # view/widgets/help_popup.cpp
     "Save a point here": "在此保存地点"
     # view/widgets/help_popup.cpp
-    "Saved points / receiver": "保存的地点 / 接收机"
+    "Saved points / GPS": "保存的地点 / GPS"
     # app/app.cpp
     "Saved to %s": "已保存到 %s"
     # app/map_downloader.cpp
@@ -173,8 +175,6 @@ zh-CN:
     "centre": "居中"
     # view/widgets/navbar.cpp
     "day": "白天"
-    # view/widgets/navbar.cpp
-    "down": "下"
     # view/widgets/navbar.cpp
     "full": "全屏"
     # view/widgets/navbar.cpp
@@ -215,8 +215,6 @@ zh-CN:
     "switched on": "已打开"
     # app/points_page.cpp
     "to %s": "前往 %s"
-    # view/widgets/navbar.cpp
-    "up": "上"
     # app/map_controller.cpp
     "valid": "有效"
   plural:

@@ -35,6 +35,8 @@ ja:
     "8 downloads to %s. ESC back.": "8 で %s にダウンロード。ESC で戻る。"
     # view/widgets/help_popup.cpp
     "ARROWS ; , . /  L": "矢印 ; , . /  L"
+    # view/widgets/help_popup.cpp
+    "ARROWS ; .": "矢印 ; ."
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": "任意のキーで一覧へ。ESC で地図へ。"
     # app/map_downloader.cpp
@@ -71,6 +73,8 @@ ja:
     "ESC cancels; finished pieces are kept.": "ESC でキャンセル。完了したピースは残ります。"
     # view/widgets/help_popup.cpp
     "Exit": "終了"
+    # view/widgets/help_popup.cpp
+    "FN + ARROWS": "FN + 矢印"
     # app/map_downloader.cpp
     "Fetching its outline...": "境界を取得中…"
     # view/widgets/help_popup.cpp
@@ -85,8 +89,10 @@ ja:
     "GNSS DATA STALE": "GNSS データが古い"
     # app/map_controller.cpp
     "GNSS: NO VALID NMEA YET": "GNSS：有効な NMEA なし"
-    # view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
     "GPS": "GPS"
+    # app/map_controller.cpp
+    "GPS  %s   Maps  %d": "GPS  %s   地図  %d"
     # view/widgets/help_popup.cpp
     "Get maps": "地図を入手"
     # view/widgets/help_popup.cpp
@@ -135,12 +141,8 @@ ja:
     "Plan, then download": "計画してからダウンロード"
     # app/map_controller.cpp
     "Position  %.6f, %.6f  altitude %.0f m": "位置  %.6f, %.6f  高度 %.0f m"
-    # view/widgets/help_popup.cpp
-    "RECEIVER": "受信機"
     # app/map_downloader.cpp
     "Reading the build's directories...": "地図データの目録を読み込み中…"
-    # app/map_controller.cpp
-    "Receiver  %s   Maps  %d": "受信機  %s   地図  %d"
     # view/widgets/help_popup.cpp
     "Recentre": "中央へ"
     # view/widgets/help_popup.cpp
@@ -150,7 +152,7 @@ ja:
     # view/widgets/help_popup.cpp
     "Save a point here": "ここを地点として保存"
     # view/widgets/help_popup.cpp
-    "Saved points / receiver": "保存した地点 / 受信機"
+    "Saved points / GPS": "保存した地点 / GPS"
     # app/app.cpp
     "Saved to %s": "%s に保存しました"
     # app/map_downloader.cpp
@@ -173,8 +175,6 @@ ja:
     "centre": "中央"
     # view/widgets/navbar.cpp
     "day": "昼"
-    # view/widgets/navbar.cpp
-    "down": "下"
     # view/widgets/navbar.cpp
     "full": "全画面"
     # view/widgets/navbar.cpp
@@ -215,8 +215,6 @@ ja:
     "switched on": "オンにした"
     # app/points_page.cpp
     "to %s": "%s へ"
-    # view/widgets/navbar.cpp
-    "up": "上"
     # app/map_controller.cpp
     "valid": "有効"
   plural:

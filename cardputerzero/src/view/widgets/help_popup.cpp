@@ -28,26 +28,26 @@ constexpr std::array<HelpRow, 5> kMapRows = {{
     {"5", N_("Recentre")},
     {"6", N_("Day / night")},
     {"7", N_("Full screen")},
-    {"4 / 8", N_("Saved points / receiver")},
+    {"4 / 8", N_("Saved points / GPS")},
 }};
 
 constexpr std::array<HelpRow, 4> kInfoRows = {{
     {"ESC / 4", N_("Back to map")},
-    {"5 / 6", N_("Scroll")},
+    {N_("ARROWS ; ."), N_("Scroll")},
     {"8", N_("Get maps")},
     {N_("ARROWS ; , . /  L"), N_("Pan, labels (map)")},
 }};
 
 constexpr std::array<HelpRow, 4> kDownloadRows = {{
     {N_("TYPE"), N_("Find a country or state")},
-    {"5 / 6", N_("Choose")},
+    {N_("FN + ARROWS"), N_("Choose")},
     {"8", N_("Plan, then download")},
     {"ESC / 4", N_("Clear / cancel / back")},
 }};
 
 constexpr std::array<HelpRow, 5> kPointsRows = {{
     {"ESC / 4", N_("Back to map")},
-    {"5 / 6", N_("Choose")},
+    {N_("ARROWS ; ."), N_("Choose")},
     {"7", N_("Save a point here")},
     {"8", N_("Guide there / stop")},
     {N_("BACKSPACE x2"), N_("Remove the point")},
@@ -177,7 +177,7 @@ void HelpPopup::update_rows(model::AppPage page) {
     const bool info = page == model::AppPage::Info;
     const bool download = page == model::AppPage::Download;
     const bool points = page == model::AppPage::Points;
-    lv_label_set_text(page_badge_, points ? _("POINTS") : download ? _("MAPS") : info ? _("RECEIVER") : _("MAP"));
+    lv_label_set_text(page_badge_, points ? _("POINTS") : download ? _("MAPS") : info ? _("GPS") : _("MAP"));
     for (std::size_t i = 0; i < rows_.size(); ++i) {
         const bool row_visible = points     ? i < kPointsRows.size()
                                  : download ? i < kDownloadRows.size()

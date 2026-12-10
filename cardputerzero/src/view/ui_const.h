@@ -30,6 +30,11 @@ constexpr const char* ICON_BAT_MEDIUM         = "\uE7C0";
 constexpr const char* ICON_BAT_LOW            = "\uE7BE";
 constexpr const char* ICON_BAT_EMPTY          = "\uE7C6";
 constexpr const char* ICON_BAT_CHARGING       = "\uE0BC";
+/* Phosphor's caret-up, -down, -left and -right, filled. */
+constexpr const char* ICON_CARET_UP           = "\uE13C";
+constexpr const char* ICON_CARET_DOWN         = "\uE136";
+constexpr const char* ICON_CARET_LEFT         = "\uE138";
+constexpr const char* ICON_CARET_RIGHT        = "\uE13A";
 
 namespace color {
 

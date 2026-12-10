@@ -35,6 +35,8 @@ it:
     "8 downloads to %s. ESC back.": "8 scarica in %s. ESC indietro."
     # view/widgets/help_popup.cpp
     "ARROWS ; , . /  L": "FRECCE ; , . /  L"
+    # view/widgets/help_popup.cpp
+    "ARROWS ; .": "FRECCE ; ."
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": "Un tasto: torna all'elenco; poi ESC per la mappa."
     # app/map_downloader.cpp
@@ -71,6 +73,8 @@ it:
     "ESC cancels; finished pieces are kept.": "ESC annulla; i pezzi finiti restano."
     # view/widgets/help_popup.cpp
     "Exit": "Esci"
+    # view/widgets/help_popup.cpp
+    "FN + ARROWS": "FN + FRECCE"
     # app/map_downloader.cpp
     "Fetching its outline...": "Recupero del contorno..."
     # view/widgets/help_popup.cpp
@@ -85,8 +89,10 @@ it:
     "GNSS DATA STALE": "DATI GNSS VECCHI"
     # app/map_controller.cpp
     "GNSS: NO VALID NMEA YET": "GNSS: ANCORA NESSUN NMEA VALIDO"
-    # view/widgets/navbar.cpp
+    # view/widgets/help_popup.cpp, view/widgets/navbar.cpp
     "GPS": "GPS"
+    # app/map_controller.cpp
+    "GPS  %s   Maps  %d": "GPS  %s   Mappe  %d"
     # view/widgets/help_popup.cpp
     "Get maps": "Scarica mappe"
     # view/widgets/help_popup.cpp
@@ -135,12 +141,8 @@ it:
     "Plan, then download": "Pianifica, poi scarica"
     # app/map_controller.cpp
     "Position  %.6f, %.6f  altitude %.0f m": "Posizione  %.6f, %.6f  altitudine %.0f m"
-    # view/widgets/help_popup.cpp
-    "RECEIVER": "RICEVITORE"
     # app/map_downloader.cpp
     "Reading the build's directories...": "Lettura delle directory della fonte..."
-    # app/map_controller.cpp
-    "Receiver  %s   Maps  %d": "Ricevitore  %s   Mappe  %d"
     # view/widgets/help_popup.cpp
     "Recentre": "Ricentra"
     # view/widgets/help_popup.cpp
@@ -150,7 +152,7 @@ it:
     # view/widgets/help_popup.cpp
     "Save a point here": "Salva un punto qui"
     # view/widgets/help_popup.cpp
-    "Saved points / receiver": "Punti salvati / ricevitore"
+    "Saved points / GPS": "Punti salvati / GPS"
     # app/app.cpp
     "Saved to %s": "Salvato in %s"
     # app/map_downloader.cpp
@@ -173,8 +175,6 @@ it:
     "centre": "centra"
     # view/widgets/navbar.cpp
     "day": "giorno"
-    # view/widgets/navbar.cpp
-    "down": "giù"
     # view/widgets/navbar.cpp
     "full": "pieno"
     # view/widgets/navbar.cpp
@@ -215,8 +215,6 @@ it:
     "switched on": "accesa"
     # app/points_page.cpp
     "to %s": "verso %s"
-    # view/widgets/navbar.cpp
-    "up": "su"
     # app/map_controller.cpp
     "valid": "valida"
   plural:

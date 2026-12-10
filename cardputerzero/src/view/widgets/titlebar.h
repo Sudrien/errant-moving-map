@@ -24,11 +24,16 @@ public:
 
 private:
     void refresh_time();
+    void refresh_arrows();
+    static void page_cb(lv_observer_t* observer, lv_subject_t* subject);
     void refresh_device_status();
     static void refresh_timer_cb(lv_timer_t* timer);
 
     viewmodel::BaseViewModel& view_model_;
     app::AssetManager& assets_;
+    lv_obj_t* title_label_{nullptr};
+    lv_obj_t* arrows_label_{nullptr};
+    lv_observer_t* page_observer_{nullptr};
     lv_obj_t* time_label_{nullptr};
     lv_obj_t* wifi_label_{nullptr};
     lv_obj_t* ethernet_label_{nullptr};

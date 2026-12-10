@@ -25,7 +25,7 @@ lastfix, sun and the NMEA parser.
 - Every `.pmtiles` in `~/maps` (or wherever `maps=` says) opened, newest
   first by the date in its name, as on the Tab5; grid pieces in
   `~/maps/8/<x>/` found by name (below).
-- Maps downloaded on the device itself (8 on the receiver page): a country or state, or the
+- Maps downloaded on the device itself (8 on the GPS page): a country or state, or the
   four map pieces round you, cut from a Protomaps build the way the maps page
   cuts them, and on the map as soon as they land. No browser needed.
 - The position from the Cap LoRa-1262's ATGM336H (AT6668), NMEA at
@@ -39,7 +39,7 @@ lastfix, sun and the NMEA parser.
   fix.
 - The last good fix kept (the Tab5's `lastfix` format) and shown before
   the next one, with no marker.
-- Panning, full screen, and a receiver page: fix, HDOP, altitude,
+- Panning, full screen, and a GPS page: fix, HDOP, altitude,
   satellites and signal per constellation (up and down scroll it).
 - Saved points, as on the Tab5: a point dropped where the fix is, a
   list of them with how far and which way each is, and one to be
@@ -59,8 +59,12 @@ this receiver. The LoRa radio on the Cap is not used.
 ## Keys
 
 Along the bottom of the map, each key's word sits over it, in the
-screen's language: *points, recentre, night* (or *day*), *full screen,
-receiver* for 4 to 8.
+screen's language: *points, centre, night* (or *day*), *full, GPS* for
+4 to 8. The number keys are never up and down: where the arrow keys do
+something without Fn, carets after the title say which -- all four on
+the map, up and down on the GPS and points pages, none on the download
+page, where `;` `,` `.` `/` are typed into the search (Fn + arrows
+choose there).
 
 | Key | Map page |
 | --- | --- |
@@ -69,17 +73,17 @@ receiver* for 4 to 8.
 | 5, Enter | Follow the position again |
 | 6 | Day / night |
 | 7 | Full screen (title and nav bars hidden; keys still work) |
-| 8 | Receiver page |
+| 8 | GPS page |
 | Arrows, `;` `,` `.` `/` | Pan a third of the map |
 | L | Labels on and off |
 
 Every page has its own words, each centred over its key, 4 to 8; no key
 names.
 
-| Key | Receiver page | Download page | Points page |
+| Key | GPS page | Download page | Points page |
 | --- | --- | --- | --- |
 | ESC / 4 | Back to the map | Clear, cancel, back | Back to the map |
-| 5 / 6 | Scroll | Choose | Choose |
+| Up / down | Scroll (`;` `.`) | Choose (Fn + arrows only) | Choose (`;` `.`) |
 | 7 | | | Save a point where the fix is |
 | 8 | Maps | Plan, then download | Guide to the chosen point; on the target, stop |
 | Backspace | | Delete a letter | Twice: remove the chosen point |
@@ -88,7 +92,7 @@ names.
 
 ## Getting maps
 
-Press **8** on the map, then **8** on the receiver page. The page offers
+Press **8** on the map, then **8** on the GPS page. The page offers
 **around here** -- the four pieces nearest where you are (the fix, or
 the middle of the map), the 2 x 2 block whose middle is closest, so you
 are never at an edge or corner of it -- and, as you type, the countries and states that match: the maps page's
@@ -221,7 +225,7 @@ The map finds the receiver as M5Stack's own GPS app does
    it: turn serial login off with `sudo raspi-config` → Interface
    Options → Serial Port: login shell *no*, hardware *yes*.
 3. **What arrives** says what is wrong, on the status line and the
-   receiver page (8), which also counts bytes and sentences:
+   GPS page (8), which also counts bytes and sentences:
    *NO GNSS: CAP NOT POWERED* (the switch would not take it; the receiver
    page says why), *NO GNSS DATA: IS THE CAP ON?* (nothing in 3 s),
    *GNSS: NO VALID NMEA YET* (bytes, but no sentence: a wrong speed or
@@ -247,7 +251,7 @@ minutes after the map ends (`gnss_linger=300`): a map started again
 within them fixes in a second or two instead of searching for half a
 minute. A small process forked as the map ends waits, then switches the
 5 V off; the next map cancels it (its pid is in
-`~/.local/state/errant-map/gnss-linger.pid`) and the receiver page says
+`~/.local/state/errant-map/gnss-linger.pid`) and the GPS page says
 the power is *still on*. Stopping that process any other way -- a
 systemd stop, a logout -- switches the Cap off at once. `gnss_linger=0`
 switches it off as the map ends, as before. A 5 V output that was
