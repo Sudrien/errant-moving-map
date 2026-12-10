@@ -12,6 +12,7 @@
 #include "map_controller.h"
 #include "map_downloader.h"
 #include "points_page.h"
+#include "licences.h"
 #include "settings_page.h"
 #include "tr.h"
 #include "logger.h"
@@ -259,6 +260,18 @@ private:
             return true;
         }
 
+        if (view_model_.current_page() == model::AppPage::Licences) {
+            if (key >= '4' && key <= '8') {
+                return false;   /* the nav bar's, on every page */
+            }
+            if (!long_pressed && (key == LV_KEY_UP || key == LV_KEY_DOWN || key == ';' || key == '.')) {
+                view_model_.scroll_info(key == LV_KEY_DOWN || key == '.' ? 1 : -1);
+            } else if (!long_pressed && key == LV_KEY_ESC) {
+                view_model_.show_settings_page();
+            }
+            return true;
+        }
+
         if (!long_pressed && view_model_.current_page() == model::AppPage::Map && handle_map_key(key)) {
             return true;
         }
@@ -450,6 +463,7 @@ int Application::run() {
     }
     view_model.set_dark_mode(config.dark_mode);
     view_model.set_labels(config.labels);
+    view_model.set_licences(licences_text().c_str());
     LOG_INFO("config: dark_mode={} gnss_device={} gnss_power={} gnss_linger={}s",
              config.dark_mode ? "yes" : "no",
              config.gnss_device.empty() ? "(none)" : config.gnss_device,
@@ -500,7 +514,7 @@ int Application::run() {
     screen_manager.start();
     ShortcutController shortcuts(view_model, assets, downloader, points, settings);
 
-    /* ERRANT_START_PAGE=info|download|points|settings: start there -- for screenshots. */
+    /* ERRANT_START_PAGE=info|download|points|settings|licences: start there -- for screenshots. */
     if (const char* page = std::getenv("ERRANT_START_PAGE")) {
         if (std::strcmp(page, "info") == 0) {
             view_model.show_info_page();
@@ -510,6 +524,8 @@ int Application::run() {
             view_model.show_points_page();
         } else if (std::strcmp(page, "settings") == 0) {
             view_model.show_settings_page();
+        } else if (std::strcmp(page, "licences") == 0) {
+            view_model.show_licences_page();
         }
     }
 

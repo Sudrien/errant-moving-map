@@ -42,6 +42,7 @@ BaseViewModel::BaseViewModel()
       st_selected_subject_(-1),
       st_status_subject_(""),
       st_key_subject_(0),
+      licences_subject_(""),
       quit_requested_subject_(false) {}
 
 BaseViewModel::~BaseViewModel() = default;
@@ -70,6 +71,7 @@ lv_subject_t* BaseViewModel::st_rows_subject() { return st_rows_subject_.native(
 lv_subject_t* BaseViewModel::st_selected_subject() { return st_selected_subject_.native(); }
 lv_subject_t* BaseViewModel::st_status_subject() { return st_status_subject_.native(); }
 lv_subject_t* BaseViewModel::st_key_subject() { return st_key_subject_.native(); }
+lv_subject_t* BaseViewModel::licences_subject() { return licences_subject_.native(); }
 lv_subject_t* BaseViewModel::quit_requested_subject() { return quit_requested_subject_.native(); }
 
 bool BaseViewModel::is_dark_mode() const {
@@ -112,6 +114,11 @@ void BaseViewModel::show_points_page() {
 
 void BaseViewModel::show_settings_page() {
     model_.set_current_page(model::AppPage::Settings);
+    publish_all();
+}
+
+void BaseViewModel::show_licences_page() {
+    model_.set_current_page(model::AppPage::Licences);
     publish_all();
 }
 
@@ -220,6 +227,10 @@ void BaseViewModel::set_settings(const char* rows, int selected, const char* sta
 void BaseViewModel::settings_key(SettingsKey key) {
     st_key_subject_.set(static_cast<int>(key));
     st_key_subject_.set(static_cast<int>(SettingsKey::None));
+}
+
+void BaseViewModel::set_licences(const char* text) {
+    licences_subject_.set(text);
 }
 
 void BaseViewModel::request_quit() {

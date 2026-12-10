@@ -52,6 +52,7 @@ private:
     static void show_settings_cb(lv_event_t* event);
     static void settings_back_cb(lv_event_t* event);
     static void settings_change_cb(lv_event_t* event);
+    static void licences_back_cb(lv_event_t* event);
     static void update_icons_cb(lv_observer_t* observer, lv_subject_t* subject);
 
     viewmodel::BaseViewModel& view_model_;

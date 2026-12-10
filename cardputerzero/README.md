@@ -41,6 +41,12 @@ lastfix, sun and the NMEA parser.
   long the Cap stays on after the map (`gnss_linger`). All but full
   screen are written to `~/.config/errant-map/errant-map.conf` as they
   change, so they hold across restarts.
+- Licences, the settings page's last row: the map data's credit
+  (© OpenStreetMap contributors, ODbL), and every library, font and
+  data set the app is built from or draws with, each with its version
+  and licence. The full texts are installed in the package's doc
+  directory, which the page names. The GPS page carries the
+  OpenStreetMap credit too, one key from the map.
 - The last good fix kept (the Tab5's `lastfix` format) and shown before
   the next one, with no marker.
 - Panning, full screen, and a GPS page: fix, HDOP, altitude,
@@ -89,7 +95,7 @@ there).
 | ESC / 4 | Back to the map | Clear, cancel, back | Back to the map | Back to the map |
 | Up / down | Scroll (`;` `.`) | Choose (Fn + arrows only) | Choose (`;` `.`) | Choose (`;` `.`) |
 | 7 | | | Save a point where the fix is | |
-| 8 | | Plan, then download | Guide to the chosen point; on the target, stop | Change the chosen setting |
+| 8 | | Plan, then download | Guide to the chosen point; on the target, stop | Change the chosen setting; on licences, open them |
 | Backspace | | Delete a letter | Twice: remove the chosen point | |
 | HELP | The keys, on screen |
 | PrtSc | Screenshot to `~/Pictures/Screenshots` |
@@ -182,7 +188,7 @@ Which point is being guided to is not kept, as on the Tab5.
 In the simulator, `ERRANT_MAPS=<path>` adds an archive,
 `ERRANT_GNSS_DEVICE=<tty>` reads a receiver (a USB GPS on a PC, or a
 pty) and `ERRANT_GNSS_POWER=<file>` stands in for the Cap's power
-switch (`ERRANT_GNSS_LINGER=<s>` sets the linger), `ERRANT_START_PAGE=info|download|points|settings` starts on that page,
+switch (`ERRANT_GNSS_LINGER=<s>` sets the linger), `ERRANT_START_PAGE=info|download|points|settings|licences` starts on that page,
 `ERRANT_KEYS` types keys (`\n` Enter, `\e` ESC, `\d` down, `\h` help,
 `\w` a pause, ...), and `ERRANT_SCREENSHOT_AFTER_MS=<ms>` takes a
 screenshot that long after start and quits -- how the screenshots above

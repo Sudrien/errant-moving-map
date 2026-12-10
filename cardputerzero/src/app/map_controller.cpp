@@ -6,6 +6,8 @@
 
 #include "map_controller.h"
 
+#include "licences.h"
+
 #include "logger.h"
 #include "tr.h"
 #include "theme.h"
@@ -286,6 +288,11 @@ void MapController::update_text(const gnss_fix_t& fix) {
     view_model_.set_status(status.c_str(), state);
 
     std::string info = tr::format(_("GPS  %s   Maps  %d"), gnss_note_.c_str(), engine_.archive_count());
+    /* The map data's credit, which the ODbL asks for where the map is
+     * shown: here, one key from it, without scrolling, and on the
+     * licences page. */
+    info += "\n";
+    info += osm_attribution();
     info += "\n" + tr::format(_("Data  %llu bytes, %llu sentences, %llu rejected"),
                               static_cast<unsigned long long>(counts_.bytes),
                               static_cast<unsigned long long>(counts_.sentences),

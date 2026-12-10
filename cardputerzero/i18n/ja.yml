@@ -7,6 +7,12 @@
 
 ja:
   singular:
+    # app/licences.cpp
+    "  Noto Sans CJK (the system's), OFL 1.1": "  Noto Sans CJK（システムのもの）、OFL 1.1"
+    # app/licences.cpp
+    "  region outlines: Natural Earth, public domain": "  地域の境界: Natural Earth、パブリックドメイン"
+    # app/licences.cpp
+    "  tiles: Protomaps basemap, from OpenStreetMap": "  タイル: Protomaps basemap（OpenStreetMap から）"
     # app/settings_page.cpp
     "%d min": "%d 分"
     # app/settings_page.cpp
@@ -59,6 +65,8 @@ ja:
     "BACKSPACE x2": "BS ×2"
     # view/widgets/help_popup.cpp
     "Back to map": "地図へ戻る"
+    # view/widgets/help_popup.cpp
+    "Back to settings": "設定へ戻る"
     # app/points_page.cpp
     "Backspace again removes %s": "もう一度 BS で %s を削除"
     # app/map_downloader.cpp
@@ -95,6 +103,8 @@ ja:
     "Find: %s_": "検索：%s_"
     # app/map_controller.cpp
     "Fix  %s, %s  HDOP %.2f": "測位  %s、%s  HDOP %.2f"
+    # app/licences.cpp
+    "Fonts and icons": "フォントとアイコン"
     # app/settings_page.cpp
     "Full screen: %s": "全画面: %s"
     # app/map_controller.cpp
@@ -123,14 +133,22 @@ ja:
     "Keyboard help": "キーボードヘルプ"
     # app/settings_page.cpp
     "L on the map as well.": "地図では L でも。"
+    # view/widgets/help_popup.cpp
+    "LICENCES": "ライセンス"
     # app/settings_page.cpp
     "Labels: %s": "地名: %s"
+    # app/settings_page.cpp
+    "Licences": "ライセンス"
     # app/map_downloader.cpp
     "Loading the list of countries and states...": "国と州の一覧を読み込み中…"
     # view/widgets/help_popup.cpp
     "MAP": "地図"
     # view/widgets/help_popup.cpp
     "MAPS": "地図の入手"
+    # app/licences.cpp
+    "Map data": "地図データ"
+    # app/settings_page.cpp
+    "Map data, software and fonts, and their licences.": "地図データ、ソフトウェア、フォントとそのライセンス。"
     # app/map_controller.cpp
     "NO GNSS DATA: IS THE CAP ON?": "GNSS データなし：Cap の電源は？"
     # app/map_controller.cpp
@@ -181,12 +199,16 @@ ja:
     "Screenshot failed: %s": "スクリーンショット失敗：%s"
     # view/widgets/help_popup.cpp
     "Scroll": "スクロール"
+    # app/licences.cpp
+    "Software": "ソフトウェア"
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": "速度  %.1f km/h  進路 %.0f"
     # view/widgets/help_popup.cpp
     "TYPE": "入力"
     # app/settings_page.cpp
     "The Cap stays on this long after the map ends.": "終了後、Cap をこの時間オンのままにします。"
+    # app/licences.cpp
+    "The full texts: %s": "全文: %s"
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": "サーバーが待機を要求。%d 秒後に再試行…"
     # app/settings_page.cpp

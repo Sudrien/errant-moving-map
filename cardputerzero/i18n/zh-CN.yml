@@ -7,6 +7,12 @@
 
 zh-CN:
   singular:
+    # app/licences.cpp
+    "  Noto Sans CJK (the system's), OFL 1.1": "  Noto Sans CJK（系统自带），OFL 1.1"
+    # app/licences.cpp
+    "  region outlines: Natural Earth, public domain": "  区域轮廓：Natural Earth，公有领域"
+    # app/licences.cpp
+    "  tiles: Protomaps basemap, from OpenStreetMap": "  瓦片：Protomaps basemap，来自 OpenStreetMap"
     # app/settings_page.cpp
     "%d min": "%d 分钟"
     # app/settings_page.cpp
@@ -59,6 +65,8 @@ zh-CN:
     "BACKSPACE x2": "退格 ×2"
     # view/widgets/help_popup.cpp
     "Back to map": "返回地图"
+    # view/widgets/help_popup.cpp
+    "Back to settings": "返回设置"
     # app/points_page.cpp
     "Backspace again removes %s": "再按退格删除 %s"
     # app/map_downloader.cpp
@@ -95,6 +103,8 @@ zh-CN:
     "Find: %s_": "查找：%s_"
     # app/map_controller.cpp
     "Fix  %s, %s  HDOP %.2f": "定位  %s，%s  HDOP %.2f"
+    # app/licences.cpp
+    "Fonts and icons": "字体和图标"
     # app/settings_page.cpp
     "Full screen: %s": "全屏: %s"
     # app/map_controller.cpp
@@ -123,14 +133,22 @@ zh-CN:
     "Keyboard help": "键盘帮助"
     # app/settings_page.cpp
     "L on the map as well.": "地图上也可按 L。"
+    # view/widgets/help_popup.cpp
+    "LICENCES": "许可"
     # app/settings_page.cpp
     "Labels: %s": "地名: %s"
+    # app/settings_page.cpp
+    "Licences": "许可"
     # app/map_downloader.cpp
     "Loading the list of countries and states...": "正在加载国家和省/州列表…"
     # view/widgets/help_popup.cpp
     "MAP": "地图"
     # view/widgets/help_popup.cpp
     "MAPS": "地图下载"
+    # app/licences.cpp
+    "Map data": "地图数据"
+    # app/settings_page.cpp
+    "Map data, software and fonts, and their licences.": "地图数据、软件和字体及其许可。"
     # app/map_controller.cpp
     "NO GNSS DATA: IS THE CAP ON?": "无 GNSS 数据：Cap 已通电吗？"
     # app/map_controller.cpp
@@ -181,12 +199,16 @@ zh-CN:
     "Screenshot failed: %s": "截图失败：%s"
     # view/widgets/help_popup.cpp
     "Scroll": "滚动"
+    # app/licences.cpp
+    "Software": "软件"
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": "速度  %.1f km/h  航向 %.0f"
     # view/widgets/help_popup.cpp
     "TYPE": "输入"
     # app/settings_page.cpp
     "The Cap stays on this long after the map ends.": "退出后 Cap 保持供电这么久。"
+    # app/licences.cpp
+    "The full texts: %s": "完整文本：%s"
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": "服务器要求等待；%d 秒后重试…"
     # app/settings_page.cpp

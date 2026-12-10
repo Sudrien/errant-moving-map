@@ -16,6 +16,7 @@ enum class AppPage {
     Download = 2,
     Points   = 3,
     Settings = 4,
+    Licences = 5,   /* from settings, and back to it */
 };
 
 class BaseModel {

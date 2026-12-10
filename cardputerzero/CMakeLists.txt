@@ -710,6 +710,12 @@ target_compile_definitions(${PROJECT_NAME}_core
         APP_DRM_CONNECTOR_ID=${APP_DRM_CONNECTOR_ID}
 )
 
+# The licences page's version and where the package puts the texts.
+include(GNUInstallDirs)
+target_compile_definitions(${PROJECT_NAME}_core PRIVATE
+    ERRANT_MAP_VERSION="${PROJECT_VERSION}"
+    ERRANT_DOC_DIR="/usr/${CMAKE_INSTALL_DOCDIR}")
+
 target_link_libraries(${PROJECT_NAME}_core
     PUBLIC
         lvgl

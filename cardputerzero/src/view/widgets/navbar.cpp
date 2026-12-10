@@ -126,6 +126,13 @@ void NavBar::update_icon_buttons() {
         {"", nullptr},
         {"", nullptr},
     }};
+    const std::array<IconSpec, 5> licences_keys = {{
+        {_("back"), licences_back_cb},
+        {"", nullptr},
+        {"", nullptr},
+        {"", nullptr},
+        {"", nullptr},
+    }};
     const std::array<IconSpec, 5> settings_keys = {{
         {_("map"), settings_back_cb},
         {"", nullptr},
@@ -151,6 +158,7 @@ void NavBar::update_icon_buttons() {
                        : page == model::AppPage::Download ? download_keys
                        : page == model::AppPage::Points   ? points_keys
                        : page == model::AppPage::Settings ? settings_keys
+                       : page == model::AppPage::Licences ? licences_keys
                                                           : map_keys;
 
     platform::set_nav_shortcut_mode(false);
@@ -160,7 +168,8 @@ void NavBar::update_icon_buttons() {
                                          show_download_cb,  download_back_cb, download_up_cb,    download_down_cb,
                                          download_go_cb,    show_points_cb,   points_save_cb,    points_guide_cb,
                                          points_up_cb,      points_down_cb,   points_back_cb,
-                                         show_settings_cb,  settings_back_cb, settings_change_cb};
+                                         show_settings_cb,  settings_back_cb, settings_change_cb,
+                                         licences_back_cb};
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         auto& button = icon_buttons_[i];
         if (!button || !button->root()) {
@@ -288,6 +297,10 @@ void NavBar::settings_back_cb(lv_event_t* event) {
 
 void NavBar::settings_change_cb(lv_event_t* event) {
     if (auto* vm = vm_of(event)) vm->settings_key(viewmodel::SettingsKey::Change);
+}
+
+void NavBar::licences_back_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->show_settings_page();
 }
 
 void NavBar::update_icons_cb(lv_observer_t* observer, lv_subject_t* subject) {

@@ -7,6 +7,12 @@
 
 pt:
   singular:
+    # app/licences.cpp
+    "  Noto Sans CJK (the system's), OFL 1.1": "  Noto Sans CJK (do sistema), OFL 1.1"
+    # app/licences.cpp
+    "  region outlines: Natural Earth, public domain": "  contornos das regiões: Natural Earth, domínio público"
+    # app/licences.cpp
+    "  tiles: Protomaps basemap, from OpenStreetMap": "  blocos: Protomaps basemap, do OpenStreetMap"
     # app/settings_page.cpp
     "%d min": "%d min"
     # app/settings_page.cpp
@@ -59,6 +65,8 @@ pt:
     "BACKSPACE x2": "BACKSPACE x2"
     # view/widgets/help_popup.cpp
     "Back to map": "Voltar ao mapa"
+    # view/widgets/help_popup.cpp
+    "Back to settings": "Voltar aos ajustes"
     # app/points_page.cpp
     "Backspace again removes %s": "Backspace de novo remove %s"
     # app/map_downloader.cpp
@@ -95,6 +103,8 @@ pt:
     "Find: %s_": "Buscar: %s_"
     # app/map_controller.cpp
     "Fix  %s, %s  HDOP %.2f": "Posição  %s, %s  HDOP %.2f"
+    # app/licences.cpp
+    "Fonts and icons": "Fontes e ícones"
     # app/settings_page.cpp
     "Full screen: %s": "Tela cheia: %s"
     # app/map_controller.cpp
@@ -123,14 +133,22 @@ pt:
     "Keyboard help": "Ajuda do teclado"
     # app/settings_page.cpp
     "L on the map as well.": "Também L no mapa."
+    # view/widgets/help_popup.cpp
+    "LICENCES": "LICENÇAS"
     # app/settings_page.cpp
     "Labels: %s": "Nomes: %s"
+    # app/settings_page.cpp
+    "Licences": "Licenças"
     # app/map_downloader.cpp
     "Loading the list of countries and states...": "Carregando a lista de países e estados..."
     # view/widgets/help_popup.cpp
     "MAP": "MAPA"
     # view/widgets/help_popup.cpp
     "MAPS": "MAPAS"
+    # app/licences.cpp
+    "Map data": "Dados do mapa"
+    # app/settings_page.cpp
+    "Map data, software and fonts, and their licences.": "Dados do mapa, software e fontes, e suas licenças."
     # app/map_controller.cpp
     "NO GNSS DATA: IS THE CAP ON?": "SEM DADOS GNSS: CAP LIGADO?"
     # app/map_controller.cpp
@@ -181,12 +199,16 @@ pt:
     "Screenshot failed: %s": "Falha na captura: %s"
     # view/widgets/help_popup.cpp
     "Scroll": "Rolar"
+    # app/licences.cpp
+    "Software": "Software"
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": "Velocidade  %.1f km/h  rumo %.0f"
     # view/widgets/help_popup.cpp
     "TYPE": "DIGITAR"
     # app/settings_page.cpp
     "The Cap stays on this long after the map ends.": "O Cap fica ligado esse tempo após sair."
+    # app/licences.cpp
+    "The full texts: %s": "Textos completos: %s"
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": "A fonte pediu para esperar; nova tentativa em %d s..."
     # app/settings_page.cpp

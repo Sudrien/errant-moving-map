@@ -7,6 +7,12 @@
 
 en:
   singular:
+    # app/licences.cpp
+    "  Noto Sans CJK (the system's), OFL 1.1": ~
+    # app/licences.cpp
+    "  region outlines: Natural Earth, public domain": ~
+    # app/licences.cpp
+    "  tiles: Protomaps basemap, from OpenStreetMap": ~
     # app/settings_page.cpp
     "%d min": ~
     # app/settings_page.cpp
@@ -59,6 +65,8 @@ en:
     "BACKSPACE x2": ~
     # view/widgets/help_popup.cpp
     "Back to map": ~
+    # view/widgets/help_popup.cpp
+    "Back to settings": ~
     # app/points_page.cpp
     "Backspace again removes %s": ~
     # app/map_downloader.cpp
@@ -95,6 +103,8 @@ en:
     "Find: %s_": ~
     # app/map_controller.cpp
     "Fix  %s, %s  HDOP %.2f": ~
+    # app/licences.cpp
+    "Fonts and icons": ~
     # app/settings_page.cpp
     "Full screen: %s": ~
     # app/map_controller.cpp
@@ -123,14 +133,22 @@ en:
     "Keyboard help": ~
     # app/settings_page.cpp
     "L on the map as well.": ~
+    # view/widgets/help_popup.cpp
+    "LICENCES": ~
     # app/settings_page.cpp
     "Labels: %s": ~
+    # app/settings_page.cpp
+    "Licences": ~
     # app/map_downloader.cpp
     "Loading the list of countries and states...": ~
     # view/widgets/help_popup.cpp
     "MAP": ~
     # view/widgets/help_popup.cpp
     "MAPS": ~
+    # app/licences.cpp
+    "Map data": ~
+    # app/settings_page.cpp
+    "Map data, software and fonts, and their licences.": ~
     # app/map_controller.cpp
     "NO GNSS DATA: IS THE CAP ON?": ~
     # app/map_controller.cpp
@@ -181,12 +199,16 @@ en:
     "Screenshot failed: %s": ~
     # view/widgets/help_popup.cpp
     "Scroll": ~
+    # app/licences.cpp
+    "Software": ~
     # app/map_controller.cpp
     "Speed  %.1f km/h  course %.0f": ~
     # view/widgets/help_popup.cpp
     "TYPE": ~
     # app/settings_page.cpp
     "The Cap stays on this long after the map ends.": ~
+    # app/licences.cpp
+    "The full texts: %s": ~
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": ~
     # app/settings_page.cpp

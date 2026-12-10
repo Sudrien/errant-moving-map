@@ -42,6 +42,11 @@ constexpr std::array<HelpRow, 3> kSettingsRows = {{
     {N_("8 / ENTER"), N_("Change")},
 }};
 
+constexpr std::array<HelpRow, 2> kLicencesRows = {{
+    {"ESC / 4", N_("Back to settings")},
+    {N_("ARROWS ; ."), N_("Scroll")},
+}};
+
 struct HelpPage {
     const char* badge;
     const HelpRow* rows;
@@ -190,6 +195,7 @@ void HelpPopup::update_rows(model::AppPage page) {
         case model::AppPage::Download: p = {N_("MAPS"), kDownloadRows.data(), kDownloadRows.size()}; break;
         case model::AppPage::Points: p = {N_("POINTS"), kPointsRows.data(), kPointsRows.size()}; break;
         case model::AppPage::Settings: p = {N_("SETTINGS"), kSettingsRows.data(), kSettingsRows.size()}; break;
+        case model::AppPage::Licences: p = {N_("LICENCES"), kLicencesRows.data(), kLicencesRows.size()}; break;
         default: break;
     }
     lv_label_set_text(page_badge_, _(p.badge));

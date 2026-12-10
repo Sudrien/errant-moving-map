@@ -175,6 +175,7 @@ void TitleBar::build() {
  *   GPS       ; . scroll
  *   points    ; . choose
  *   settings  ; . choose
+ *   licences  ; . scroll
  *   download  none: ; , . are typed into the search (Fn + arrows choose)
  */
 void TitleBar::refresh_arrows() {
@@ -189,6 +190,7 @@ void TitleBar::refresh_arrows() {
         case model::AppPage::Info:
         case model::AppPage::Points:
         case model::AppPage::Settings:
+        case model::AppPage::Licences:
             text = std::string(ICON_CARET_UP) + ICON_CARET_DOWN;
             break;
         default:

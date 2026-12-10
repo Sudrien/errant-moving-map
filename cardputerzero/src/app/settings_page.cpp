@@ -109,6 +109,9 @@ void SettingsPage::change() {
             map_.set_gnss_linger(next_linger(map_.gnss_linger()));
             save("gnss_linger");
             break;
+        case kLicences:
+            view_model_.show_licences_page();
+            break;
         default:
             break;
     }
@@ -137,6 +140,7 @@ void SettingsPage::publish() {
         tr::format(_("Full screen: %s"), view_model_.fullscreen() ? _("on") : _("off")),
         tr::format(_("Labels: %s"), view_model_.labels() ? _("on") : _("off")),
         tr::format(_("GPS linger: %s"), linger_text(map_.gnss_linger()).c_str()),
+        _("Licences"),
     };
     std::string text;
     for (size_t i = 0; i < rows.size(); ++i) {
@@ -159,6 +163,9 @@ void SettingsPage::publish() {
                 break;
             case kLinger:
                 status = _("The Cap stays on this long after the map ends.");
+                break;
+            case kLicences:
+                status = _("Map data, software and fonts, and their licences.");
                 break;
             default:
                 break;

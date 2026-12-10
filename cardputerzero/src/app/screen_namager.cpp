@@ -10,6 +10,7 @@
 #include "info_screen.h"
 #include "map_screen.h"
 #include "points_screen.h"
+#include "licences_screen.h"
 #include "settings_screen.h"
 
 namespace app {
@@ -86,6 +87,12 @@ void ScreenManager::show_settings_screen() {
     has_loaded_page_ = true;
 }
 
+void ScreenManager::show_licences_screen() {
+    load_screen(std::make_unique<screen::LicencesScreen>(view_model_, assets_));
+    loaded_page_ = model::AppPage::Licences;
+    has_loaded_page_ = true;
+}
+
 void ScreenManager::request_page(model::AppPage page) {
     requested_page_ = page;
 
@@ -117,6 +124,10 @@ void ScreenManager::flush_requested_page() {
     }
     if (requested_page_ == model::AppPage::Settings) {
         show_settings_screen();
+        return;
+    }
+    if (requested_page_ == model::AppPage::Licences) {
+        show_licences_screen();
         return;
     }
 

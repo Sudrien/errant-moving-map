@@ -6,6 +6,7 @@
  *   full screen   off / on            (this run only)
  *   labels        on / off            (L on the map as well)
  *   GPS linger    off / 1 / 5 / 15 min (the Cap kept on after the map)
+ *   licences      8 opens them (app/licences.cpp); 4 comes back here
  *
  *   4 / ESC                    back to the map
  *   up / down, ; / .           choose a row
@@ -41,7 +42,7 @@ public:
     bool handle_key(uint32_t key);
 
 private:
-    enum Row { kTheme = 0, kFullscreen, kLabels, kLinger, kRowCount };
+    enum Row { kTheme = 0, kFullscreen, kLabels, kLinger, kLicences, kRowCount };
 
     void change();
     void save(const char* what);

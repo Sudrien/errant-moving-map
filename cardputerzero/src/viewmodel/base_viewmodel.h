@@ -82,6 +82,7 @@ public:
     lv_subject_t* st_selected_subject();    /* the lit row, -1 none */
     lv_subject_t* st_status_subject();      /* the line under them */
     lv_subject_t* st_key_subject();         /* SettingsKey, set per press, then None */
+    lv_subject_t* licences_subject();       /* the licences page's text, set once */
     lv_subject_t* quit_requested_subject();
 
     bool is_dark_mode() const;
@@ -94,6 +95,7 @@ public:
     void show_download_page();
     void show_points_page();
     void show_settings_page();
+    void show_licences_page();
     void toggle_page();
 
     bool labels() const;
@@ -119,6 +121,7 @@ public:
     void settings_key(SettingsKey key);
     void set_settings(const char* rows, int selected, const char* status);
 
+    void set_licences(const char* text);
     void request_quit();
 
 private:
@@ -149,6 +152,7 @@ private:
     reactive::IntSubject st_selected_subject_;
     reactive::StringSubject<256> st_status_subject_;
     reactive::IntSubject st_key_subject_;
+    reactive::StringSubject<2048> licences_subject_;
     reactive::BoolSubject quit_requested_subject_;
 };
 

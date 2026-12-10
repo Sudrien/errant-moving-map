@@ -91,6 +91,28 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/LICENSE.txt"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}"
     RENAME "third-party-assets-license.txt"
 )
+# The texts the licences page points to: the app's, the template's, and
+# LVGL's (built in). fmt, zlib and libcurl are the system's, with their
+# own packages' copyright files; fmt fetched instead is built in, so its
+# text comes too.
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}"
+    RENAME "LICENSE"
+)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}"
+    RENAME "template-LICENSE"
+)
+install(FILES "${LVGL_SOURCE_DIR}/LICENCE.txt"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}"
+    RENAME "lvgl-LICENCE.txt"
+)
+if(DEFINED fmt_SOURCE_DIR)
+    file(GLOB _fmt_licence "${fmt_SOURCE_DIR}/LICENSE*")
+    if(_fmt_licence)
+        install(FILES ${_fmt_licence} DESTINATION "${CMAKE_INSTALL_DOCDIR}" RENAME "fmt-LICENSE")
+    endif()
+endif()
 
 set(CPACK_GENERATOR "DEB")
 set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
