@@ -378,14 +378,14 @@ static void scan_grid(uint8_t vol, const char *root)
 {
     mapgrid_t *g = grid();
     if (!g) return;
-    char dir[32];
+    char dir[40];   /* root (under 24) and "8" */
     snprintf(dir, sizeof(dir), "%s%d", root, MAPGRID_Z);
     FF_DIR d, c;
     FILINFO fi, ci;
     if (f_opendir(&d, dir) != FR_OK) return;
     while (f_readdir(&d, &fi) == FR_OK && fi.fname[0]) {
         if (!(fi.fattrib & AM_DIR)) continue;
-        char col[40];
+        char col[56];   /* dir, "/", 8 */
         snprintf(col, sizeof(col), "%s/%.8s", dir, fi.fname);
         if (f_opendir(&c, col) != FR_OK) continue;
         while (f_readdir(&c, &ci) == FR_OK && ci.fname[0])
