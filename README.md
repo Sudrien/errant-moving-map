@@ -76,7 +76,8 @@ Releases carry all three; the last is `errant_<version>_moving_map_for_m5tab5_st
 - **`_standalone.bin`**: the whole flash image, written at 0x0 with a web flasher, M5Burner or
   `esptool.py write_flash 0x0`. For a Tab5 with nothing else on it.
 
-Rev 2 Tabs (ST7121 panel) only; see feckless-graphics-handler.
+All three Tab5 panels -- ST7121, ST7123 and the first boards' ILI9881C -- once feckless-libs has
+its 9033; only the ST7121 has been run so far. See feckless_graphics_handler.
 
 ## Tests
 
