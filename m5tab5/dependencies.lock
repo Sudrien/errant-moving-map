@@ -74,36 +74,8 @@ dependencies:
       type: service
     version: 1.1.6
   espressif/esp_hosted:
-    component_hash: 22b08509494d4465f0e2f91ee16973d76fe90d5a930fa3910b7a43615db001bf
+    component_hash: c88052665d8df3c7185cb5e34327d77674599006bbbbe4bfdb43c44f9a2a73a3
     dependencies:
-    - name: cherry-embedded/cherryusb
-      registry_url: https://components.espressif.com
-      require: private
-      rules:
-      - if: target in [esp32p4]
-      - if: $CONFIG{ESP_HOSTED_HOST_USB_CHERRYUSB_MANIFEST} == 1
-      version: '>=1.6.0'
-    - name: espressif/esp_tinyusb
-      registry_url: https://components.espressif.com
-      require: private
-      rules:
-      - if: target in [esp32s2, esp32s3, esp32s31]
-      - if: $CONFIG{ESP_HOSTED_CP_TINYUSB_MANIFEST} == 1
-      version: '*'
-    - name: espressif/iot_usbh_rndis
-      registry_url: https://components.espressif.com
-      require: private
-      rules:
-      - if: target in [esp32p4]
-      - if: $CONFIG{ESP_HOSTED_HOST_USB_RNDIS_MANIFEST} == 1
-      version: ^0.5.2
-    - name: espressif/usb_host_cdc_acm
-      registry_url: https://components.espressif.com
-      require: private
-      rules:
-      - if: target in [esp32p4]
-      - if: $CONFIG{ESP_HOSTED_HOST_USB_CDC_ACM_MANIFEST} == 1
-      version: '*'
     - name: idf
       require: private
       version: '>=5.5'
@@ -112,10 +84,9 @@ dependencies:
       type: service
     targets:
     - esp32
+    - esp32c2
     - esp32s2
     - esp32s3
-    - esp32s31
-    - esp32c2
     - esp32c3
     - esp32c5
     - esp32c6
@@ -124,7 +95,19 @@ dependencies:
     - esp32h4
     - esp32h21
     - esp32p4
-    version: 3.1.0
+    version: 3.0.10
+  espressif/esp_lcd_ili9881c:
+    component_hash: 0288df12755c95d406ccea245a427595f314df0b14a61846286d926ea6f3698e
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.3'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32p4
+    version: 1.1.0
   espressif/esp_lcd_st7121:
     component_hash: 1d78b38f00dd25ff390c446c8d1b8e87cf7b7d95065d32f92cf5ad193ae70f58
     dependencies:
@@ -141,6 +124,22 @@ dependencies:
     targets:
     - esp32p4
     version: 1.0.1
+  espressif/esp_lcd_st7123:
+    component_hash: 067236d959e1b4e51467708242083926d3fe898e071a5a92086c5a94f1c5dac7
+    dependencies:
+    - name: espressif/cmake_utilities
+      registry_url: https://components.espressif.com
+      require: private
+      version: 0.*
+    - name: idf
+      require: private
+      version: '>=5.4'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32p4
+    version: 1.0.2
   espressif/esp_lcd_touch:
     component_hash: 3f85a7d95af876f1a6ecca8eb90a81614890d0f03a038390804e5a77e2caf862
     dependencies:
@@ -322,7 +321,7 @@ dependencies:
       type: service
     version: 0.3.3
   fatfs:
-    component_hash: f76ef0c83d55f79a241295bbe035f4e7ba726081f3e2d1cbe0d7333ceccd2440
+    component_hash: 189735dafb656cb3870fba3dca1717a9d46d9988902faa37ee1844c4d51ae4e1
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -330,9 +329,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/fatfs
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_abi:
-    component_hash: 3ef3699b1766cddf13b0f7f45d59c62a33f851836381ed22d5feffd9512aee17
+    component_hash: e6d3fd0b48a2d1e2f2a0fad7b5fe4d50dfa1d580f0af3bd17611d7af44363c4a
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -342,9 +341,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_abi
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_abi_network:
-    component_hash: f9aab7a925d1cf813d6672692703acfebfe1fc802dd100d40e114d2b0ba4e2e3
+    component_hash: 6c5928cbda7de3fcf7035143c1a4f4dd06d26a47c0f9a6b5d6ad7d444530f1da
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -352,9 +351,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_abi_network
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_abi_nvs:
-    component_hash: e8e522ae2b381563a83923330db9ec755cf22519cc5e608f39bd8886832f190d
+    component_hash: 5603fdf8dfc6bb092c31f21e180ffba2182dffdbb67189d29584ffb2b567146c
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -362,9 +361,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_abi_nvs
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_abi_storage:
-    component_hash: 4c204e3beb5eedfe8c4fbc0a403aaef81f1526ba832ef7344bd22d57910fdac0
+    component_hash: 432fd106489424805eda3b9c9470bb4437c0ae7be2fb285b4da9529a8c04ca4d
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -372,9 +371,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_abi_storage
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_box_calls:
-    component_hash: 7a819b9f98ed05a1522540ee04d75f42a231940893214c15cb5151ee23340237
+    component_hash: 0d984e09b33a115139d8501b34dc0b722e19f83b96e4f92fc127d9be7d1aa04e
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -382,9 +381,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_box_calls
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_box_libc:
-    component_hash: 14d3414b2ef670b767d437ea4d7db5fac571e60c9eceb21c53aa0a9c3b52b3d5
+    component_hash: c033b814e9193c358effaba950494cce2cb2481dd91e0bd83314bb0a2605da9e
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -392,9 +391,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_box_libc
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_console:
-    component_hash: b071dad3feb6c60777ab9aeb46ef8ac77e033aac2c06f6cec15cabc868dd0996
+    component_hash: 018b8b44dbe8c0fba3aa2babf3fa0aba9a43b2c9158422daba7b7dc6944f31db
     dependencies:
     - name: idf
       version: '>=6.1'
@@ -402,9 +401,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_console
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_drivers:
-    component_hash: d287f43241612cdad4a20bb93217031b80926cbb83bd5f6026d5a99bff067e91
+    component_hash: 0ea1b8e14ad71051f4bdd7e12c1a74e01ccca79d0c45543664b549d4064dc8dc
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -416,21 +415,25 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_drivers
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_graphics_handler:
-    component_hash: c44d18eb0ea5d43e7c8f24932ff40300740b67d67ad0a10c69ecdbda5b1c55a0
+    component_hash: a901c3fcbb63d4a8de2a346a80a9fee0891380cd527ea0b0d66c0ed11cf1118f
     dependencies:
     - name: idf
       version: '>=5.4.2'
     - name: espressif/esp_lcd_st7121
       version: ^1.0.0
+    - name: espressif/esp_lcd_ili9881c
+      version: ^1.1.0
+    - name: espressif/esp_lcd_st7123
+      version: '*'
     source:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_graphics_handler
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_keyboard:
-    component_hash: 12275173178c856aab8139d211aa70b584b1619b0ae76efb91a6eab4559fbf69
+    component_hash: 0a38f8108a0c659209485b1f5b84bb307d6435974c1a191951097382990041d7
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -438,9 +441,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_keyboard
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_launcher:
-    component_hash: 5e326a06290316e4ace7be9c70f74358f107d1b355d680b03addc5bf2fae5a59
+    component_hash: 437fdf38d444f259522e81e06cb2f92fa62f9fe1c361a9bb0f2ad0d539a3b467
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -448,9 +451,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_launcher
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_network_handler:
-    component_hash: 4a5743ea8da267e6b19ec5d49e7c9229adcf20063c6890076f475ae37d9e972d
+    component_hash: ac33c9bf60d89a97eb44a88ec362f9b89c080862f0fcd3998c1ee254e0ace247
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -469,9 +472,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_network_handler
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_nvs_handler:
-    component_hash: a72fb31d098970204a79d5753d70c39543b9b8bbfb2f8ad5f44ceb017bafdfa8
+    component_hash: e27af6e253fece96a48948a565e92adbbbe35931d2448f54627f1ad6c238f69d
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -479,9 +482,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_nvs_handler
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_shim_import:
-    component_hash: 59619fe8bba20d2ec943269936dd455568721044d5c9514843f93615665f4582
+    component_hash: ca5032522bbc13b16211d169d46bfd2e2541173a31084b52e7a43333a788e170
     dependencies:
     - name: idf
       version: '>=6.0'
@@ -491,9 +494,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_shim_import
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_storage_handler:
-    component_hash: 03b0772b2a96a9bf37a2b9f92aaec923ceae24bfd431b19d1f6cb75e1ead91ee
+    component_hash: 288b69ee878da6b6576acd4e83103cf2f62a0e725cf7b4e2520bbc20a68beb77
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -501,9 +504,9 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_storage_handler
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   feckless_umode:
-    component_hash: ad39907ca428be412a4f94d8c0c3c2cc7d72278621ef5e2fcb15dfb37a2e87f4
+    component_hash: 43c91a7911f59206646a2c5f8f230abe2661712b830cdecb81a31df493af3780
     dependencies:
     - name: idf
       version: '>=5.4.2'
@@ -513,13 +516,13 @@ dependencies:
       git: https://github.com/Sudrien/feckless-libs-for-m5tab5.git
       path: components/feckless_umode
       type: git
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   idf:
     source:
       type: idf
     version: 6.1.0
   usb_host_msc:
-    component_hash: bdf77c0cfd9851a5f63a26c7cf9401649455ff4e4f977ca38228f7ccfaa231b9
+    component_hash: 256ccfdb5e6e6c52124a3fb637c1389b9f49f2e8c55c72a8c3fb8ef4ddc4fe1a
     dependencies:
     - name: idf
       version: '>=6.1'
@@ -537,9 +540,9 @@ dependencies:
     - esp32h4
     - esp32s31
     - linux
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
   usb_host_uac:
-    component_hash: 1237a453e947f09bc7471904534294d38f1452b54c2b13dff0942bba1121fa51
+    component_hash: d17b36e872e59d2d8dbb9e996af08540be8b0bc224e6bab047eec5814ead5804
     dependencies:
     - name: idf
       version: '>=6.1'
@@ -559,9 +562,10 @@ dependencies:
     - esp32p4
     - esp32h4
     - linux
-    version: da7f0671df1115e5f82e2a8b24820a59ded92e8b
+    version: 483894cdfb61fc2b8cfa090bbd501bfc7c436504
 direct_dependencies:
 - espressif/cjson
+- espressif/esp_hosted
 - fatfs
 - feckless_abi
 - feckless_abi_network
@@ -582,6 +586,6 @@ direct_dependencies:
 - idf
 - usb_host_msc
 - usb_host_uac
-manifest_hash: 2b5c0daedabf7d711d43999663e272f431d7960f6727669667a87eca8513dbba
+manifest_hash: abc3edc028c18c35f8a1335ccd93860a71d985fb7fc023a5a95d4e61ea5b88ba
 target: esp32p4
 version: 3.0.0
