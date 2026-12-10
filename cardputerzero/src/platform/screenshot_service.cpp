@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <ctime>
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -158,6 +159,31 @@ CaptureResult capture_active_screen() {
     if (!snapshot) {
         result.error = "LVGL snapshot failed";
         return result;
+    }
+    /* What is on the top layer -- the help popup, a toast -- over it,
+     * as it is on the glass: the screen's snapshot leaves it out. */
+    lv_obj_t* top = lv_layer_top();
+    bool top_shown = false;
+    for (uint32_t i = 0; top && i < lv_obj_get_child_count(top); ++i) {
+        top_shown = top_shown || !lv_obj_has_flag(lv_obj_get_child(top, static_cast<int32_t>(i)), LV_OBJ_FLAG_HIDDEN);
+    }
+    if (top_shown) {
+        if (lv_draw_buf_t* over = lv_snapshot_take(top, LV_COLOR_FORMAT_ARGB8888)) {
+            const uint32_t w = std::min(snapshot->header.w, over->header.w);
+            const uint32_t h = std::min(snapshot->header.h, over->header.h);
+            for (uint32_t y = 0; y < h; ++y) {
+                uint8_t* d = snapshot->data + y * snapshot->header.stride;
+                const uint8_t* o = over->data + y * over->header.stride;
+                for (uint32_t x = 0; x < w; ++x, d += 4, o += 4) {
+                    const uint32_t a = o[3];
+                    for (int c = 0; c < 3; ++c) {
+                        d[c] = static_cast<uint8_t>((o[c] * a + d[c] * (255 - a)) / 255);
+                    }
+                    d[3] = static_cast<uint8_t>(std::max<uint32_t>(d[3], a));
+                }
+            }
+            lv_draw_buf_destroy(over);
+        }
     }
 
     result.success = write_png(path, snapshot, result.error);

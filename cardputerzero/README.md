@@ -10,7 +10,8 @@ LoRa-1262: vector tiles from Protomaps PMTiles archives in `~/maps`,
 drawn on the device, with your position from the Cap's GNSS receiver.
 
 *The screenshots are the desktop simulator on `m5tab5/test/fixture.pmtiles`
--- made-up streets, not a real place -- with a fix fed through a pty.*
+-- made-up streets, not a real place -- with a fix fed through a pty.
+Every page and state is under [Screenshots](#screenshots).*
 
 It is built on [CardputerZero/template](https://github.com/CardputerZero/template):
 LVGL 9.5, drawn by LVGL's fbdev driver straight into `/dev/fb0` on the
@@ -189,7 +190,7 @@ Which point is being guided to is not kept, as on the Tab5.
 In the simulator, `ERRANT_MAPS=<path>` adds an archive,
 `ERRANT_GNSS_DEVICE=<tty>` reads a receiver (a USB GPS on a PC, or a
 pty) and `ERRANT_GNSS_POWER=<file>` stands in for the Cap's power
-switch (`ERRANT_GNSS_LINGER=<s>` sets the linger), `ERRANT_START_PAGE=info|download|points|settings|licences` starts on that page,
+switch (`ERRANT_GNSS_LINGER=<s>` sets the linger), `ERRANT_START_PAGE=info|download|points|settings|licences` starts on that page, `ERRANT_CONFIG=<file>` reads and writes that config instead of the repository's,
 `ERRANT_KEYS` types keys (`\n` Enter, `\e` ESC, `\d` down, `\h` help,
 `\w` a pause, ...), and `ERRANT_SCREENSHOT_AFTER_MS=<ms>` takes a
 screenshot that long after start and quits -- how the screenshots above
@@ -268,6 +269,29 @@ the power is *still on*. Stopping that process any other way -- a
 systemd stop, a logout -- switches the Cap off at once. `gnss_linger=0`
 switches it off as the map ends, as before. A 5 V output that was
 already on when the map started is left on, linger or not.
+
+## Screenshots
+
+Every page and state, from `tools/screenshots.sh`, which runs the
+simulator once per picture: a scratch home, the fixture as the map and
+as the download source (served on 127.0.0.1 by `tools/range_server.py`),
+a fix from `tools/sim_nmea.py`, and keys typed by `ERRANT_KEYS`. Run it
+after a desktop build to make them again.
+
+| | |
+| --- | --- |
+| <img src="./screenshot/errant-map-light.png" alt="The map, following the fix" width="320" /><br>The map, following the fix | <img src="./screenshot/errant-map-dark.png" alt="At night" width="320" /><br>At night |
+| <img src="./screenshot/errant-map-panned.png" alt="Panned: 4 is centre" width="320" /><br>Panned: 4 is centre | <img src="./screenshot/errant-map-fullscreen.png" alt="Full screen (F)" width="320" /><br>Full screen (F) |
+| <img src="./screenshot/errant-map-guiding.png" alt="Guiding to a saved point" width="320" /><br>Guiding to a saved point | <img src="./screenshot/errant-map-nogps.png" alt="No receiver" width="320" /><br>No receiver |
+| <img src="./screenshot/errant-map-points.png" alt="Saved points" width="320" /><br>Saved points | <img src="./screenshot/errant-map-points-none.png" alt="No saved points yet" width="320" /><br>No saved points yet |
+| <img src="./screenshot/errant-map-gps.png" alt="The GPS page" width="320" /><br>The GPS page | <img src="./screenshot/errant-map-download.png" alt="Getting maps" width="320" /><br>Getting maps |
+| <img src="./screenshot/errant-map-download-search.png" alt="Searching for a region" width="320" /><br>Searching for a region | <img src="./screenshot/errant-map-download-ready.png" alt="Planned: what it will fetch" width="320" /><br>Planned: what it will fetch |
+| <img src="./screenshot/errant-map-download-done.png" alt="Downloaded" width="320" /><br>Downloaded | <img src="./screenshot/errant-map-settings.png" alt="Settings" width="320" /><br>Settings |
+| <img src="./screenshot/errant-map-settings-dark.png" alt="Settings at night" width="320" /><br>Settings at night | <img src="./screenshot/errant-map-licences.png" alt="Licences" width="320" /><br>Licences |
+| <img src="./screenshot/errant-map-help-map.png" alt="Help on the map" width="320" /><br>Help on the map | <img src="./screenshot/errant-map-help-points.png" alt="Help on the points page" width="320" /><br>Help on the points page |
+| <img src="./screenshot/errant-map-help-gps.png" alt="Help on the GPS page" width="320" /><br>Help on the GPS page | <img src="./screenshot/errant-map-help-download.png" alt="Help on the download page" width="320" /><br>Help on the download page |
+| <img src="./screenshot/errant-map-help-settings.png" alt="Help on the settings page" width="320" /><br>Help on the settings page | <img src="./screenshot/errant-map-ja.png" alt="Japanese" width="320" /><br>Japanese |
+| <img src="./screenshot/errant-map-settings-fr.png" alt="Settings in French" width="320" /><br>Settings in French |  |
 
 ## Building
 

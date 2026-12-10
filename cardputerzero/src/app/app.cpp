@@ -443,15 +443,24 @@ int Application::run() {
     /* The installed file first, then the user's over it: the user's holds
      * only what was changed on the device (dark_mode), and read instead
      * of /etc it left the receiver unset -- "NO GNSS RECEIVER". */
-    const std::string user_config_path = writable_config_path();
+    std::string base_config_path = APP_CONFIG_FILE;
+    std::string user_config_path = writable_config_path();
+#if USE_DESKTOP
+    /* ERRANT_CONFIG (simulator only): this file instead of the
+     * repository's, read and written -- so the screenshot script's runs
+     * leave config/ as it is. */
+    if (const char* c = std::getenv("ERRANT_CONFIG")) {
+        base_config_path = user_config_path = c;
+    }
+#endif
     ApplicationConfig config;
     std::string config_error;
-    if (load_application_config(APP_CONFIG_FILE, config, config_error)) {
-        LOG_INFO("loaded config: {}", APP_CONFIG_FILE);
+    if (load_application_config(base_config_path, config, config_error)) {
+        LOG_INFO("loaded config: {}", base_config_path);
     } else {
-        LOG_WARN("failed to load config {}: {}; using defaults", APP_CONFIG_FILE, config_error);
+        LOG_WARN("failed to load config {}: {}; using defaults", base_config_path, config_error);
     }
-    if (user_config_path != APP_CONFIG_FILE) {
+    if (user_config_path != base_config_path) {
         std::error_code filesystem_error;
         if (std::filesystem::is_regular_file(user_config_path, filesystem_error)) {
             if (load_application_config(user_config_path, config, config_error)) {
