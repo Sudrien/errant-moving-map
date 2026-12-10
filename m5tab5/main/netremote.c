@@ -353,6 +353,12 @@ static bool open_build(void)
 
 void netremote_init(const char *dir, const maptile_alloc_t *mem)
 {
+    /* esp_http_client warns of every response header longer than it
+     * keeps (128 bytes), and a CDN's Report-To and NEL are each some
+     * 250: two lines a connection, about nothing this reads -- only the
+     * status, Content-Range and Content-Length matter here. Its errors
+     * still show. dlrun.c's downloads go through the same client. */
+    esp_log_level_set("HTTP_CLIENT", ESP_LOG_ERROR);
     snprintf(s_dir, sizeof(s_dir), "%s", dir);
     s_mem = *mem;
     mkdir(s_dir, 0775);
