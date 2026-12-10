@@ -508,6 +508,7 @@ if(USE_DESKTOP)
     target_include_directories(gnss_linger_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/platform")
     target_link_libraries(gnss_linger_check PRIVATE errant_i18n util Threads::Threads)
     add_test(NAME gnss_linger COMMAND gnss_linger_check "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(gnss_linger PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # ====================================================

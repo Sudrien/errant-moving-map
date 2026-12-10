@@ -334,6 +334,11 @@ GnssReceiver::~GnssReceiver() {
     quit_ = true;
     if (worker_.joinable()) worker_.join();
     if (fd_ >= 0) {
+        // TIOCEXCL outlives this fd while anything else holds the tty
+        // open -- another reader, a pty's master -- and then refuses
+        // every later open but root's: the next map, or this one's
+        // reopen, would find the port busy. Given back first.
+        ::ioctl(fd_, TIOCNXCL);
         ::flock(fd_, LOCK_UN);
         ::close(fd_);
     }
