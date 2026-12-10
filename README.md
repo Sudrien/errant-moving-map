@@ -97,6 +97,10 @@ HTTP (the page cannot fetch them from a file:// URL):
     python3 m5tab5/tools/web_regions.py web/regions
     python3 -m http.server -d web
 
+## Accessories
+
+[Simple M5stack bottom Tab5 + M135 GNSS](https://www.printables.com/model/1805013-simple-m5stack-bottom-tab5-m135-gnss)
+
 ## Licence
 
 MIT. See `LICENSE`. The firmware embeds Bosch Sensortec's BMI270
