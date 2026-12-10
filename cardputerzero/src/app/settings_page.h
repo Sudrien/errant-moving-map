@@ -8,7 +8,7 @@
  *   GPS linger    off / 1 / 5 / 15 min (the Cap kept on after the map)
  *   licences      8 opens them (app/licences.cpp); 4 comes back here
  *
- *   4 / ESC                    back to the map
+ *   ESC                        back to the map
  *   up / down, ; / .           choose a row
  *   8 / Enter                  the row's next value
  *

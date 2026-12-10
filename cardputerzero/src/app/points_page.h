@@ -6,7 +6,7 @@
  * chosen to be guided to, which the map then points at with an arrow
  * and names in its status line.
  *
- *   4 / ESC        back to the map
+ *   ESC            back to the map
  *   up / down, ; / .           choose a row
  *   7              save a point here (none without a fix: saving 0,0
  *                  is the one failure that looks like success)

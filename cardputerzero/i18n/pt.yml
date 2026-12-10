@@ -220,8 +220,6 @@ pt:
     # app/settings_page.cpp
     "auto": "auto"
     # view/widgets/navbar.cpp
-    "back": "voltar"
-    # view/widgets/navbar.cpp
     "centre": "centrar"
     # view/widgets/navbar.cpp
     "centred": "centrado"
@@ -237,8 +235,6 @@ pt:
     "guide": "guiar"
     # app/points_page.cpp
     "list full": "lista cheia"
-    # view/widgets/navbar.cpp
-    "map": "mapa"
     # view/widgets/navbar.cpp
     "maps": "mapas"
     # app/settings_page.cpp

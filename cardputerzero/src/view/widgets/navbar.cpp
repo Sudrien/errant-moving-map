@@ -104,8 +104,8 @@ void NavBar::create_icon_buttons() {
 }
 
 /* Every page: a word over each of keys 4 to 8, in the screen's
- * language; no key names. On every other page 4 does what ESC does:
- * back to the map. On the map, 4 is centre while panned and a dimmed
+ * language; no key names. Going back is ESC's alone, with no number
+ * or word for it on any page. On the map, 4 is centre while panned and a dimmed
  * centred while following, as the Tab5's button is; each other page is
  * one key from the map. Theme and full screen are on the settings page
  * (and F); labels there and on L. */
@@ -120,35 +120,35 @@ void NavBar::update_icon_buttons() {
         {_("settings"), show_settings_cb},
     }};
     const std::array<IconSpec, 5> info_keys = {{
-        {_("map"), show_map_cb},
+        {"", nullptr},      /* ESC: no key or word of its own */
         {"", nullptr},      /* up and down: the arrows, in the title bar */
         {"", nullptr},
         {"", nullptr},
         {"", nullptr},
     }};
     const std::array<IconSpec, 5> licences_keys = {{
-        {_("back"), licences_back_cb},
+        {"", nullptr},      /* ESC: no key or word of its own */
         {"", nullptr},
         {"", nullptr},
         {"", nullptr},
         {"", nullptr},
     }};
     const std::array<IconSpec, 5> settings_keys = {{
-        {_("map"), settings_back_cb},
+        {"", nullptr},      /* ESC: no key or word of its own */
         {"", nullptr},
         {"", nullptr},
         {"", nullptr},
         {_("change"), settings_change_cb},
     }};
     const std::array<IconSpec, 5> download_keys = {{
-        {_("back"), download_back_cb},
+        {"", nullptr},      /* ESC: no key or word of its own */
         {"", nullptr},      /* Fn + arrows choose: ; , . type here */
         {"", nullptr},
         {"", nullptr},
         {_("go"), download_go_cb},
     }};
     const std::array<IconSpec, 5> points_keys = {{
-        {_("map"), points_back_cb},
+        {"", nullptr},      /* ESC: no key or word of its own */
         {"", nullptr},
         {"", nullptr},
         {_("save"), points_save_cb},

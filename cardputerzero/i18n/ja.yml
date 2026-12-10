@@ -220,8 +220,6 @@ ja:
     # app/settings_page.cpp
     "auto": "自動"
     # view/widgets/navbar.cpp
-    "back": "戻る"
-    # view/widgets/navbar.cpp
     "centre": "中央"
     # view/widgets/navbar.cpp
     "centred": "追従中"
@@ -237,8 +235,6 @@ ja:
     "guide": "案内"
     # app/points_page.cpp
     "list full": "リストが満杯"
-    # view/widgets/navbar.cpp
-    "map": "地図"
     # view/widgets/navbar.cpp
     "maps": "地図"
     # app/settings_page.cpp

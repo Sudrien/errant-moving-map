@@ -220,8 +220,6 @@ fr:
     # app/settings_page.cpp
     "auto": "auto"
     # view/widgets/navbar.cpp
-    "back": "retour"
-    # view/widgets/navbar.cpp
     "centre": "centrer"
     # view/widgets/navbar.cpp
     "centred": "centré"
@@ -237,8 +235,6 @@ fr:
     "guide": "guider"
     # app/points_page.cpp
     "list full": "liste pleine"
-    # view/widgets/navbar.cpp
-    "map": "carte"
     # view/widgets/navbar.cpp
     "maps": "cartes"
     # app/settings_page.cpp

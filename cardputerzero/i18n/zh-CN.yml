@@ -220,8 +220,6 @@ zh-CN:
     # app/settings_page.cpp
     "auto": "自动"
     # view/widgets/navbar.cpp
-    "back": "返回"
-    # view/widgets/navbar.cpp
     "centre": "居中"
     # view/widgets/navbar.cpp
     "centred": "跟随中"
@@ -237,8 +235,6 @@ zh-CN:
     "guide": "导航"
     # app/points_page.cpp
     "list full": "列表已满"
-    # view/widgets/navbar.cpp
-    "map": "地图"
     # view/widgets/navbar.cpp
     "maps": "地图"
     # app/settings_page.cpp

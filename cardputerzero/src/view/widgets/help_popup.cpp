@@ -32,18 +32,18 @@ constexpr std::array<HelpRow, 5> kMapRows = {{
 }};
 
 constexpr std::array<HelpRow, 2> kInfoRows = {{
-    {"ESC / 4", N_("Back to map")},
+    {"ESC", N_("Back to map")},
     {N_("ARROWS ; ."), N_("Scroll")},
 }};
 
 constexpr std::array<HelpRow, 3> kSettingsRows = {{
-    {"ESC / 4", N_("Back to map")},
+    {"ESC", N_("Back to map")},
     {N_("ARROWS ; ."), N_("Choose")},
     {N_("8 / ENTER"), N_("Change")},
 }};
 
 constexpr std::array<HelpRow, 2> kLicencesRows = {{
-    {"ESC / 4", N_("Back to settings")},
+    {"ESC", N_("Back to settings")},
     {N_("ARROWS ; ."), N_("Scroll")},
 }};
 
@@ -57,11 +57,11 @@ constexpr std::array<HelpRow, 4> kDownloadRows = {{
     {N_("TYPE"), N_("Find a country or state")},
     {N_("FN + ARROWS"), N_("Choose")},
     {"8", N_("Plan, then download")},
-    {"ESC / 4", N_("Clear / cancel / back")},
+    {"ESC", N_("Clear / cancel / back")},
 }};
 
 constexpr std::array<HelpRow, 5> kPointsRows = {{
-    {"ESC / 4", N_("Back to map")},
+    {"ESC", N_("Back to map")},
     {N_("ARROWS ; ."), N_("Choose")},
     {"7", N_("Save a point here")},
     {"8", N_("Guide there / stop")},

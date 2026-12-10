@@ -24,7 +24,7 @@ enum class FixState {
 /* The download page's nav keys, 4 to 8, as intents for app/map_downloader. */
 enum class DownloadKey {
     None = 0,
-    Back = 1,       /* 4, as ESC: clear, cancel, or leave */
+    Back = 1,       /* as ESC: clear, cancel, or leave (no key of its own) */
     Up = 2,         /* 5 */
     Down = 3,       /* 6 */
     Go = 5,         /* 8, as Enter: plan, then download */
@@ -33,7 +33,7 @@ enum class DownloadKey {
 /* The points page's nav keys, 4 to 8, as intents for app/points_page. */
 enum class PointsKey {
     None = 0,
-    Back = 1,       /* 4, as ESC: the map */
+    Back = 1,       /* as ESC: the map (no key of its own) */
     Up = 2,         /* 5 */
     Down = 3,       /* 6 */
     Save = 4,       /* 7: a point where the fix is */
@@ -43,7 +43,7 @@ enum class PointsKey {
 /* The settings page's nav keys, as intents for app/settings_page. */
 enum class SettingsKey {
     None = 0,
-    Back = 1,       /* 4, as ESC: the map */
+    Back = 1,       /* as ESC: the map (no key of its own) */
     Change = 5,     /* 8, as Enter: the chosen row's next value */
 };
 

@@ -71,7 +71,8 @@ this receiver. The LoRa radio on the Cap is not used.
 Along the bottom, each key's word sits over it, in the screen's
 language. On the map, 4 to 8: *centre* (a dimmed *centred* while the
 map follows you), *points, maps, GPS, settings* -- every other page is
-one key from the map, and on each of them 4 goes back to it. The number
+one key from the map, and ESC goes back from each -- it has no number
+or word of its own. The number
 keys are never up and down: where the arrow keys do something without
 Fn, carets after the title say which -- all four on the map, up and
 down on the GPS, points and settings pages, none on the download page,
@@ -92,7 +93,7 @@ there).
 
 | Key | GPS page | Download page | Points page | Settings page |
 | --- | --- | --- | --- | --- |
-| ESC / 4 | Back to the map | Clear, cancel, back | Back to the map | Back to the map |
+| ESC | Back to the map | Clear, cancel, back | Back to the map | Back to the map; from licences, to settings |
 | Up / down | Scroll (`;` `.`) | Choose (Fn + arrows only) | Choose (`;` `.`) | Choose (`;` `.`) |
 | 7 | | | Save a point where the fix is | |
 | 8 | | Plan, then download | Guide to the chosen point; on the target, stop | Change the chosen setting; on licences, open them |
