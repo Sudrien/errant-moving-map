@@ -37,7 +37,7 @@ No Notes yet, but I'm used to Linux
 
 If you download you local area, or specify a region, the map is stored in files OpenStreetMap's Zoom 8 (z8).
 The actual contents of these files is z12 (good for towns) and z14 (shows most houses). These files are also dated -
-if you see outdated map information, you can contribute updated information on [OpenStreetMap](https://ppenstreetmap.org/).
+if you see outdated map information, you can contribute updated information on [OpenStreetMap](https://openstreetmap.org/).
 
 If downloaded by region, some number of the 65,536 z8-sized tile pieces (256x256) will go in ~/maps/ (or /sd/maps/).
 
