@@ -8,13 +8,14 @@
 
 namespace model {
 
-/* The map, the receiver's detail behind it, map downloads, and the
- * saved points. */
+/* The map, the GPS detail, map downloads, the saved points, and the
+ * settings -- each but the map one key from it. */
 enum class AppPage {
     Map      = 0,
     Info     = 1,
     Download = 2,
     Points   = 3,
+    Settings = 4,
 };
 
 class BaseModel {
@@ -30,6 +31,7 @@ public:
     void toggle_page();
 
     bool labels() const;
+    void set_labels(bool on);
     void toggle_labels();
 
     /* The map over the whole screen, without the title and nav bars. */

@@ -25,7 +25,7 @@ lastfix, sun and the NMEA parser.
 - Every `.pmtiles` in `~/maps` (or wherever `maps=` says) opened, newest
   first by the date in its name, as on the Tab5; grid pieces in
   `~/maps/8/<x>/` found by name (below).
-- Maps downloaded on the device itself (8 on the GPS page): a country or state, or the
+- Maps downloaded on the device itself (6 on the map): a country or state, or the
   four map pieces round you, cut from a Protomaps build the way the maps page
   cuts them, and on the map as soon as they land. No browser needed.
 - The position from the Cap LoRa-1262's ATGM336H (AT6668), NMEA at
@@ -34,9 +34,13 @@ lastfix, sun and the NMEA parser.
   with a rough one, a course needle above 3 km/h, and a status line:
   position, satellites, HDOP, speed, UTC.
 - The soft overview while tiles are drawn, place and POI labels.
-- Day and night together: the UI theme and the map's palette, switched
-  with key 6 and, with `auto_night=yes`, at sunrise and sunset from the
-  fix.
+- Day and night together: the UI theme and the map's palette, set on
+  the settings page -- auto (at sunrise and sunset, from the fix), day
+  or night.
+- A settings page (8 on the map): theme, full screen, labels and how
+  long the Cap stays on after the map (`gnss_linger`). All but full
+  screen are written to `~/.config/errant-map/errant-map.conf` as they
+  change, so they hold across restarts.
 - The last good fix kept (the Tab5's `lastfix` format) and shown before
   the next one, with no marker.
 - Panning, full screen, and a GPS page: fix, HDOP, altitude,
@@ -58,41 +62,41 @@ this receiver. The LoRa radio on the Cap is not used.
 
 ## Keys
 
-Along the bottom of the map, each key's word sits over it, in the
-screen's language: *points, centre, night* (or *day*), *full, GPS* for
-4 to 8. The number keys are never up and down: where the arrow keys do
-something without Fn, carets after the title say which -- all four on
-the map, up and down on the GPS and points pages, none on the download
-page, where `;` `,` `.` `/` are typed into the search (Fn + arrows
-choose there).
+Along the bottom, each key's word sits over it, in the screen's
+language. On the map, 4 to 8: *centre* (a dimmed *centred* while the
+map follows you), *points, maps, GPS, settings* -- every other page is
+one key from the map, and on each of them 4 goes back to it. The number
+keys are never up and down: where the arrow keys do something without
+Fn, carets after the title say which -- all four on the map, up and
+down on the GPS, points and settings pages, none on the download page,
+where `;` `,` `.` `/` are typed into the search (Fn + arrows choose
+there).
 
 | Key | Map page |
 | --- | --- |
 | Hold ESC 3 s | Exit |
-| 4 | Saved points |
-| 5, Enter | Follow the position again |
-| 6 | Day / night |
-| 7 | Full screen (title and nav bars hidden; keys still work) |
-| 8 | GPS page |
+| 4, Enter | Follow the position again |
+| 5 | Saved points |
+| 6 | Get maps |
+| 7 | GPS page |
+| 8 | Settings |
 | Arrows, `;` `,` `.` `/` | Pan a third of the map |
+| F | Full screen (title and nav bars hidden; keys still work) |
 | L | Labels on and off |
 
-Every page has its own words, each centred over its key, 4 to 8; no key
-names.
-
-| Key | GPS page | Download page | Points page |
-| --- | --- | --- | --- |
-| ESC / 4 | Back to the map | Clear, cancel, back | Back to the map |
-| Up / down | Scroll (`;` `.`) | Choose (Fn + arrows only) | Choose (`;` `.`) |
-| 7 | | | Save a point where the fix is |
-| 8 | Maps | Plan, then download | Guide to the chosen point; on the target, stop |
-| Backspace | | Delete a letter | Twice: remove the chosen point |
+| Key | GPS page | Download page | Points page | Settings page |
+| --- | --- | --- | --- | --- |
+| ESC / 4 | Back to the map | Clear, cancel, back | Back to the map | Back to the map |
+| Up / down | Scroll (`;` `.`) | Choose (Fn + arrows only) | Choose (`;` `.`) | Choose (`;` `.`) |
+| 7 | | | Save a point where the fix is | |
+| 8 | | Plan, then download | Guide to the chosen point; on the target, stop | Change the chosen setting |
+| Backspace | | Delete a letter | Twice: remove the chosen point | |
 | HELP | The keys, on screen |
 | PrtSc | Screenshot to `~/Pictures/Screenshots` |
 
 ## Getting maps
 
-Press **8** on the map, then **8** on the GPS page. The page offers
+Press **6** on the map. The page offers
 **around here** -- the four pieces nearest where you are (the fix, or
 the middle of the map), the 2 x 2 block whose middle is closest, so you
 are never at an edge or corner of it -- and, as you type, the countries and states that match: the maps page's
@@ -161,6 +165,7 @@ gnss_power=/sys/class/leds/ext_5v_out/brightness   # the Cap's 5 V; empty: leave
 gnss_baud=115200
 gnss_linger=300             # seconds the Cap stays on after the map; 0: off at once
 auto_night=yes
+labels=yes
 
 [download]
 dir=~/maps                  # where downloads go; keep it among maps=
@@ -177,7 +182,7 @@ Which point is being guided to is not kept, as on the Tab5.
 In the simulator, `ERRANT_MAPS=<path>` adds an archive,
 `ERRANT_GNSS_DEVICE=<tty>` reads a receiver (a USB GPS on a PC, or a
 pty) and `ERRANT_GNSS_POWER=<file>` stands in for the Cap's power
-switch (`ERRANT_GNSS_LINGER=<s>` sets the linger), `ERRANT_START_PAGE=info|download` starts on that page,
+switch (`ERRANT_GNSS_LINGER=<s>` sets the linger), `ERRANT_START_PAGE=info|download|points|settings` starts on that page,
 `ERRANT_KEYS` types keys (`\n` Enter, `\e` ESC, `\d` down, `\h` help,
 `\w` a pause, ...), and `ERRANT_SCREENSHOT_AFTER_MS=<ms>` takes a
 screenshot that long after start and quits -- how the screenshots above

@@ -40,6 +40,13 @@ enum class PointsKey {
     Guide = 5,      /* 8, as Enter: guide to the chosen one, or stop */
 };
 
+/* The settings page's nav keys, as intents for app/settings_page. */
+enum class SettingsKey {
+    None = 0,
+    Back = 1,       /* 4, as ESC: the map */
+    Change = 5,     /* 8, as Enter: the chosen row's next value */
+};
+
 class BaseViewModel {
 public:
     BaseViewModel();
@@ -70,6 +77,11 @@ public:
     lv_subject_t* pt_selected_subject();    /* the lit row among them, -1 none */
     lv_subject_t* pt_status_subject();      /* the line under them */
     lv_subject_t* pt_key_subject();         /* PointsKey, set per press, then None */
+    /* The settings page (app/settings_page.cpp fills them). */
+    lv_subject_t* st_rows_subject();        /* every row, '\n' between */
+    lv_subject_t* st_selected_subject();    /* the lit row, -1 none */
+    lv_subject_t* st_status_subject();      /* the line under them */
+    lv_subject_t* st_key_subject();         /* SettingsKey, set per press, then None */
     lv_subject_t* quit_requested_subject();
 
     bool is_dark_mode() const;
@@ -81,9 +93,11 @@ public:
     void show_info_page();
     void show_download_page();
     void show_points_page();
+    void show_settings_page();
     void toggle_page();
 
     bool labels() const;
+    void set_labels(bool on);
     void toggle_labels();
     bool fullscreen() const;
     void toggle_fullscreen();
@@ -102,6 +116,8 @@ public:
     void set_download(const char* query, const char* rows, int selected, const char* status, int progress);
     void points_key(PointsKey key);
     void set_points(const char* rows, int selected, const char* status);
+    void settings_key(SettingsKey key);
+    void set_settings(const char* rows, int selected, const char* status);
 
     void request_quit();
 
@@ -129,6 +145,10 @@ private:
     reactive::IntSubject pt_selected_subject_;
     reactive::StringSubject<256> pt_status_subject_;
     reactive::IntSubject pt_key_subject_;
+    reactive::StringSubject<512> st_rows_subject_;
+    reactive::IntSubject st_selected_subject_;
+    reactive::StringSubject<256> st_status_subject_;
+    reactive::IntSubject st_key_subject_;
     reactive::BoolSubject quit_requested_subject_;
 };
 

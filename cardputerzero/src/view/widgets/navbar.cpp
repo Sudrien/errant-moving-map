@@ -19,6 +19,7 @@ namespace {
 struct IconSpec {
     const char* text;
     lv_event_cb_t click_cb;
+    bool enabled = true;    /* shown dimmed when false: a state, not a key */
 };
 
 /* Each word centred over its key, 4 to 8: the keys' centres in screen
@@ -47,6 +48,10 @@ NavBar::~NavBar() {
         lv_observer_remove(theme_observer_);
         theme_observer_ = nullptr;
     }
+    if (pan_observer_) {
+        lv_observer_remove(pan_observer_);
+        pan_observer_ = nullptr;
+    }
 }
 
 void NavBar::build() {
@@ -68,6 +73,7 @@ void NavBar::build() {
     create_icon_buttons();
     page_observer_ = reactive::observe_obj(core_obj_, view_model_.current_page_subject(), update_icons_cb, this);
     theme_observer_ = reactive::observe_obj(core_obj_, view_model_.dark_mode_subject(), update_icons_cb, this);
+    pan_observer_ = reactive::observe_obj(core_obj_, view_model_.pan_subject(), update_icons_cb, this);
     update_icon_buttons();
 }
 
@@ -98,26 +104,34 @@ void NavBar::create_icon_buttons() {
 }
 
 /* Every page: a word over each of keys 4 to 8, in the screen's
- * language; no key names. On the receiver, download and points pages 4
- * does what ESC does. */
+ * language; no key names. On every other page 4 does what ESC does:
+ * back to the map. On the map, 4 is centre while panned and a dimmed
+ * centred while following, as the Tab5's button is; each other page is
+ * one key from the map. Theme and full screen are on the settings page
+ * (and F); labels there and on L. */
 void NavBar::update_icon_buttons() {
     const auto page = view_model_.current_page();
-    const bool is_dark_mode = view_model_.is_dark_mode();
-    /* 6 names what it switches to, as the sun and moon icons did. */
-    const char* theme_word = is_dark_mode ? _("day") : _("night");
+    const bool panned = view_model_.panned();
     const std::array<IconSpec, 5> map_keys = {{
-        {_("points"), show_points_cb},     /* ESC held 3 s exits */
-        {_("centre"), recentre_cb},
-        {theme_word, toggle_theme_cb},
-        {_("full"), toggle_fullscreen_cb},
+        {panned ? _("centre") : _("centred"), recentre_cb, panned},     /* ESC held 3 s exits */
+        {_("points"), show_points_cb},
+        {_("maps"), show_download_cb},
         {_("GPS"), toggle_page_cb},
+        {_("settings"), show_settings_cb},
     }};
     const std::array<IconSpec, 5> info_keys = {{
         {_("map"), show_map_cb},
         {"", nullptr},      /* up and down: the arrows, in the title bar */
         {"", nullptr},
         {"", nullptr},
-        {_("maps"), show_download_cb},
+        {"", nullptr},
+    }};
+    const std::array<IconSpec, 5> settings_keys = {{
+        {_("map"), settings_back_cb},
+        {"", nullptr},
+        {"", nullptr},
+        {"", nullptr},
+        {_("change"), settings_change_cb},
     }};
     const std::array<IconSpec, 5> download_keys = {{
         {_("back"), download_back_cb},
@@ -136,6 +150,7 @@ void NavBar::update_icon_buttons() {
     const auto& keys = page == model::AppPage::Info       ? info_keys
                        : page == model::AppPage::Download ? download_keys
                        : page == model::AppPage::Points   ? points_keys
+                       : page == model::AppPage::Settings ? settings_keys
                                                           : map_keys;
 
     platform::set_nav_shortcut_mode(false);
@@ -144,7 +159,8 @@ void NavBar::update_icon_buttons() {
                                          request_quit_cb,   show_map_cb,      scroll_up_cb,      scroll_down_cb,
                                          show_download_cb,  download_back_cb, download_up_cb,    download_down_cb,
                                          download_go_cb,    show_points_cb,   points_save_cb,    points_guide_cb,
-                                         points_up_cb,      points_down_cb,   points_back_cb};
+                                         points_up_cb,      points_down_cb,   points_back_cb,
+                                         show_settings_cb,  settings_back_cb, settings_change_cb};
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         auto& button = icon_buttons_[i];
         if (!button || !button->root()) {
@@ -157,7 +173,7 @@ void NavBar::update_icon_buttons() {
         if (keys[i].click_cb) {
             lv_obj_remove_flag(button->root(), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_event_cb(button->root(), keys[i].click_cb, LV_EVENT_CLICKED, &view_model_);
-            button->set_enabled(true);
+            button->set_enabled(keys[i].enabled);
         } else {
             lv_obj_add_flag(button->root(), LV_OBJ_FLAG_HIDDEN);
             button->set_enabled(false);
@@ -260,6 +276,18 @@ void NavBar::points_save_cb(lv_event_t* event) {
 
 void NavBar::points_guide_cb(lv_event_t* event) {
     if (auto* vm = vm_of(event)) vm->points_key(viewmodel::PointsKey::Guide);
+}
+
+void NavBar::show_settings_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->show_settings_page();
+}
+
+void NavBar::settings_back_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->settings_key(viewmodel::SettingsKey::Back);
+}
+
+void NavBar::settings_change_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->settings_key(viewmodel::SettingsKey::Change);
 }
 
 void NavBar::update_icons_cb(lv_observer_t* observer, lv_subject_t* subject) {

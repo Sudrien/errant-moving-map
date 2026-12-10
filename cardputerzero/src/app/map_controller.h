@@ -55,6 +55,13 @@ public:
      * time, else the system clock if it looks set, else 0. */
     int64_t utc_now() const;
 
+    /* The settings page's: the palette following the sun or not (on,
+     * it is set from the sun at the next tick), and the Cap's linger. */
+    bool auto_night() const { return auto_night_; }
+    void set_auto_night(bool on);
+    int gnss_linger() const { return gnss_linger_; }
+    void set_gnss_linger(int seconds);
+
 private:
     void open_gnss();
     void tick();

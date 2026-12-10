@@ -7,6 +7,10 @@
 
 zh-CN:
   singular:
+    # app/settings_page.cpp
+    "%d min": "%d 分钟"
+    # app/settings_page.cpp
+    "%d s": "%d 秒"
     # app/points_page.cpp
     "%s   %.1f km   %03d deg": "%s   %.1f 公里   %03d°"
     # app/points_page.cpp
@@ -29,12 +33,18 @@ zh-CN:
     "%s: here (%d m)": "%s：已到达（%d 米）"
     # app/map_downloader.cpp
     "(type a country or state)": "（输入国家或省/州）"
+    # view/widgets/help_popup.cpp
+    "4 / ENTER": "4 / 回车"
     # app/points_page.cpp
     "7 saves here": "7 保存此处"
+    # view/widgets/help_popup.cpp
+    "8 / ENTER": "8 / 回车"
+    # app/settings_page.cpp
+    "8 changes it.": "按 8 更改。"
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": "按 8 下载到 %s。ESC 返回。"
     # view/widgets/help_popup.cpp
-    "ARROWS ; , . /  L": "方向键 ; , . /  L"
+    "ARROWS  F  L": "方向键  F  L"
     # view/widgets/help_popup.cpp
     "ARROWS ; .": "方向键 ; ."
     # app/map_downloader.cpp
@@ -54,6 +64,8 @@ zh-CN:
     # app/map_downloader.cpp
     "Cancelled.": "已取消。"
     # view/widgets/help_popup.cpp
+    "Change": "更改"
+    # view/widgets/help_popup.cpp
     "Choose": "选择"
     # view/widgets/help_popup.cpp
     "Clear / cancel / back": "清除 / 取消 / 返回"
@@ -61,8 +73,8 @@ zh-CN:
     "Could not plan it:": "无法规划："
     # app/map_controller.cpp
     "Data  %llu bytes, %llu sentences, %llu rejected": "数据  %llu 字节，%llu 条语句，%llu 条无效"
-    # view/widgets/help_popup.cpp
-    "Day / night": "白天 / 夜晚"
+    # app/settings_page.cpp
+    "Day and night follow the sun, with a fix.": "定位后，昼夜随太阳切换。"
     # app/map_downloader.cpp
     "Download failed:": "下载失败："
     # app/map_downloader.cpp
@@ -83,8 +95,8 @@ zh-CN:
     "Find: %s_": "查找：%s_"
     # app/map_controller.cpp
     "Fix  %s, %s  HDOP %.2f": "定位  %s，%s  HDOP %.2f"
-    # view/widgets/help_popup.cpp
-    "Full screen": "全屏"
+    # app/settings_page.cpp
+    "Full screen: %s": "全屏: %s"
     # app/map_controller.cpp
     "GNSS DATA STALE": "GNSS 数据过时"
     # app/map_controller.cpp
@@ -94,7 +106,9 @@ zh-CN:
     # app/map_controller.cpp
     "GPS  %s   Maps  %d": "GPS  %s   地图  %d"
     # view/widgets/help_popup.cpp
-    "Get maps": "获取地图"
+    "GPS / settings": "GPS / 设置"
+    # app/settings_page.cpp
+    "GPS linger: %s": "退出后GPS保持: %s"
     # view/widgets/help_popup.cpp
     "Guide there / stop": "导航前往 / 停止"
     # view/widgets/help_popup.cpp
@@ -107,6 +121,10 @@ zh-CN:
     "It was already there; nothing was downloaded.": "文件已存在；未下载任何内容。"
     # view/widgets/help_popup.cpp
     "Keyboard help": "键盘帮助"
+    # app/settings_page.cpp
+    "L on the map as well.": "地图上也可按 L。"
+    # app/settings_page.cpp
+    "Labels: %s": "地名: %s"
     # app/map_downloader.cpp
     "Loading the list of countries and states...": "正在加载国家和省/州列表…"
     # view/widgets/help_popup.cpp
@@ -136,7 +154,7 @@ zh-CN:
     # view/widgets/help_popup.cpp
     "POINTS": "地点"
     # view/widgets/help_popup.cpp
-    "Pan, labels (map)": "平移、标签（地图）"
+    "Pan, full screen, labels": "平移、全屏、地名"
     # view/widgets/help_popup.cpp
     "Plan, then download": "规划，然后下载"
     # app/map_controller.cpp
@@ -147,12 +165,14 @@ zh-CN:
     "Recentre": "回到中心"
     # view/widgets/help_popup.cpp
     "Remove the point": "删除地点"
+    # view/widgets/help_popup.cpp
+    "SETTINGS": "设置"
     # app/map_controller.cpp
     "STARTING GNSS...": "正在启动 GNSS…"
     # view/widgets/help_popup.cpp
     "Save a point here": "在此保存地点"
     # view/widgets/help_popup.cpp
-    "Saved points / GPS": "保存的地点 / GPS"
+    "Saved points / get maps": "保存的地点 / 获取地图"
     # app/app.cpp
     "Saved to %s": "已保存到 %s"
     # app/map_downloader.cpp
@@ -165,18 +185,28 @@ zh-CN:
     "Speed  %.1f km/h  course %.0f": "速度  %.1f km/h  航向 %.0f"
     # view/widgets/help_popup.cpp
     "TYPE": "输入"
+    # app/settings_page.cpp
+    "The Cap stays on this long after the map ends.": "退出后 Cap 保持供电这么久。"
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": "服务器要求等待；%d 秒后重试…"
+    # app/settings_page.cpp
+    "Theme: %s": "主题: %s"
+    # app/settings_page.cpp
+    "This run only. F on the map as well.": "仅本次。地图上也可按 F。"
     # platform/gnss_receiver.cpp
     "already on": "已开启"
+    # app/settings_page.cpp
+    "auto": "自动"
     # view/widgets/navbar.cpp
     "back": "返回"
     # view/widgets/navbar.cpp
     "centre": "居中"
     # view/widgets/navbar.cpp
-    "day": "白天"
+    "centred": "跟随中"
     # view/widgets/navbar.cpp
-    "full": "全屏"
+    "change": "更改"
+    # app/settings_page.cpp
+    "day": "白天"
     # view/widgets/navbar.cpp
     "go": "开始"
     # app/points_page.cpp
@@ -189,7 +219,7 @@ zh-CN:
     "map": "地图"
     # view/widgets/navbar.cpp
     "maps": "地图"
-    # view/widgets/navbar.cpp
+    # app/settings_page.cpp
     "night": "夜晚"
     # app/map_controller.cpp, app/points_page.cpp
     "no fix": "未定位"
@@ -199,6 +229,12 @@ zh-CN:
     "none yet - save here drops one": "还没有，“保存此处”可添加一个"
     # platform/gnss_receiver.cpp
     "not managed": "不由本程序控制"
+    # app/settings_page.cpp
+    "not saved: could not write the config": "未保存：无法写入配置"
+    # app/settings_page.cpp
+    "off": "关"
+    # app/settings_page.cpp
+    "on": "开"
     # view/widgets/navbar.cpp
     "points": "地点"
     # app/points_page.cpp
@@ -209,6 +245,8 @@ zh-CN:
     "save": "保存"
     # app/points_page.cpp
     "saved %s": "已保存 %s"
+    # view/widgets/navbar.cpp
+    "settings": "设置"
     # platform/gnss_receiver.cpp
     "still on": "仍在开启"
     # platform/gnss_receiver.cpp

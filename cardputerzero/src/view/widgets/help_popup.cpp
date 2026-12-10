@@ -25,18 +25,28 @@ struct HelpRow {
 
 constexpr std::array<HelpRow, 5> kMapRows = {{
     {N_("HOLD ESC 3 s"), N_("Exit")},
-    {"5", N_("Recentre")},
-    {"6", N_("Day / night")},
-    {"7", N_("Full screen")},
-    {"4 / 8", N_("Saved points / GPS")},
+    {N_("4 / ENTER"), N_("Recentre")},
+    {"5 / 6", N_("Saved points / get maps")},
+    {"7 / 8", N_("GPS / settings")},
+    {N_("ARROWS  F  L"), N_("Pan, full screen, labels")},
 }};
 
-constexpr std::array<HelpRow, 4> kInfoRows = {{
+constexpr std::array<HelpRow, 2> kInfoRows = {{
     {"ESC / 4", N_("Back to map")},
     {N_("ARROWS ; ."), N_("Scroll")},
-    {"8", N_("Get maps")},
-    {N_("ARROWS ; , . /  L"), N_("Pan, labels (map)")},
 }};
+
+constexpr std::array<HelpRow, 3> kSettingsRows = {{
+    {"ESC / 4", N_("Back to map")},
+    {N_("ARROWS ; ."), N_("Choose")},
+    {N_("8 / ENTER"), N_("Change")},
+}};
+
+struct HelpPage {
+    const char* badge;
+    const HelpRow* rows;
+    std::size_t count;
+};
 
 constexpr std::array<HelpRow, 4> kDownloadRows = {{
     {N_("TYPE"), N_("Find a country or state")},
@@ -174,21 +184,22 @@ bool HelpPopup::visible() const {
 }
 
 void HelpPopup::update_rows(model::AppPage page) {
-    const bool info = page == model::AppPage::Info;
-    const bool download = page == model::AppPage::Download;
-    const bool points = page == model::AppPage::Points;
-    lv_label_set_text(page_badge_, points ? _("POINTS") : download ? _("MAPS") : info ? _("GPS") : _("MAP"));
+    HelpPage p{N_("MAP"), kMapRows.data(), kMapRows.size()};
+    switch (page) {
+        case model::AppPage::Info: p = {N_("GPS"), kInfoRows.data(), kInfoRows.size()}; break;
+        case model::AppPage::Download: p = {N_("MAPS"), kDownloadRows.data(), kDownloadRows.size()}; break;
+        case model::AppPage::Points: p = {N_("POINTS"), kPointsRows.data(), kPointsRows.size()}; break;
+        case model::AppPage::Settings: p = {N_("SETTINGS"), kSettingsRows.data(), kSettingsRows.size()}; break;
+        default: break;
+    }
+    lv_label_set_text(page_badge_, _(p.badge));
     for (std::size_t i = 0; i < rows_.size(); ++i) {
-        const bool row_visible = points     ? i < kPointsRows.size()
-                                 : download ? i < kDownloadRows.size()
-                                 : info     ? i < kInfoRows.size()
-                                            : i < kMapRows.size();
-        if (!row_visible) {
+        if (i >= p.count) {
             lv_obj_add_flag(rows_[i].row, LV_OBJ_FLAG_HIDDEN);
             continue;
         }
         lv_obj_remove_flag(rows_[i].row, LV_OBJ_FLAG_HIDDEN);
-        const auto& row = points ? kPointsRows[i] : download ? kDownloadRows[i] : info ? kInfoRows[i] : kMapRows[i];
+        const auto& row = p.rows[i];
         lv_label_set_text(rows_[i].key, _(row.key));
         lv_label_set_text(rows_[i].action, _(row.action));
     }

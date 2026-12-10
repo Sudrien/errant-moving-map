@@ -7,6 +7,10 @@
 
 en:
   singular:
+    # app/settings_page.cpp
+    "%d min": ~
+    # app/settings_page.cpp
+    "%d s": ~
     # app/points_page.cpp
     "%s   %.1f km   %03d deg": ~
     # app/points_page.cpp
@@ -29,12 +33,18 @@ en:
     "%s: here (%d m)": ~
     # app/map_downloader.cpp
     "(type a country or state)": ~
+    # view/widgets/help_popup.cpp
+    "4 / ENTER": ~
     # app/points_page.cpp
     "7 saves here": ~
+    # view/widgets/help_popup.cpp
+    "8 / ENTER": ~
+    # app/settings_page.cpp
+    "8 changes it.": ~
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": ~
     # view/widgets/help_popup.cpp
-    "ARROWS ; , . /  L": ~
+    "ARROWS  F  L": ~
     # view/widgets/help_popup.cpp
     "ARROWS ; .": ~
     # app/map_downloader.cpp
@@ -54,6 +64,8 @@ en:
     # app/map_downloader.cpp
     "Cancelled.": ~
     # view/widgets/help_popup.cpp
+    "Change": ~
+    # view/widgets/help_popup.cpp
     "Choose": ~
     # view/widgets/help_popup.cpp
     "Clear / cancel / back": ~
@@ -61,8 +73,8 @@ en:
     "Could not plan it:": ~
     # app/map_controller.cpp
     "Data  %llu bytes, %llu sentences, %llu rejected": ~
-    # view/widgets/help_popup.cpp
-    "Day / night": ~
+    # app/settings_page.cpp
+    "Day and night follow the sun, with a fix.": ~
     # app/map_downloader.cpp
     "Download failed:": ~
     # app/map_downloader.cpp
@@ -83,8 +95,8 @@ en:
     "Find: %s_": ~
     # app/map_controller.cpp
     "Fix  %s, %s  HDOP %.2f": ~
-    # view/widgets/help_popup.cpp
-    "Full screen": ~
+    # app/settings_page.cpp
+    "Full screen: %s": ~
     # app/map_controller.cpp
     "GNSS DATA STALE": ~
     # app/map_controller.cpp
@@ -94,7 +106,9 @@ en:
     # app/map_controller.cpp
     "GPS  %s   Maps  %d": ~
     # view/widgets/help_popup.cpp
-    "Get maps": ~
+    "GPS / settings": ~
+    # app/settings_page.cpp
+    "GPS linger: %s": ~
     # view/widgets/help_popup.cpp
     "Guide there / stop": ~
     # view/widgets/help_popup.cpp
@@ -107,6 +121,10 @@ en:
     "It was already there; nothing was downloaded.": ~
     # view/widgets/help_popup.cpp
     "Keyboard help": ~
+    # app/settings_page.cpp
+    "L on the map as well.": ~
+    # app/settings_page.cpp
+    "Labels: %s": ~
     # app/map_downloader.cpp
     "Loading the list of countries and states...": ~
     # view/widgets/help_popup.cpp
@@ -136,7 +154,7 @@ en:
     # view/widgets/help_popup.cpp
     "POINTS": ~
     # view/widgets/help_popup.cpp
-    "Pan, labels (map)": ~
+    "Pan, full screen, labels": ~
     # view/widgets/help_popup.cpp
     "Plan, then download": ~
     # app/map_controller.cpp
@@ -147,12 +165,14 @@ en:
     "Recentre": ~
     # view/widgets/help_popup.cpp
     "Remove the point": ~
+    # view/widgets/help_popup.cpp
+    "SETTINGS": ~
     # app/map_controller.cpp
     "STARTING GNSS...": ~
     # view/widgets/help_popup.cpp
     "Save a point here": ~
     # view/widgets/help_popup.cpp
-    "Saved points / GPS": ~
+    "Saved points / get maps": ~
     # app/app.cpp
     "Saved to %s": ~
     # app/map_downloader.cpp
@@ -165,18 +185,28 @@ en:
     "Speed  %.1f km/h  course %.0f": ~
     # view/widgets/help_popup.cpp
     "TYPE": ~
+    # app/settings_page.cpp
+    "The Cap stays on this long after the map ends.": ~
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": ~
+    # app/settings_page.cpp
+    "Theme: %s": ~
+    # app/settings_page.cpp
+    "This run only. F on the map as well.": ~
     # platform/gnss_receiver.cpp
     "already on": ~
+    # app/settings_page.cpp
+    "auto": ~
     # view/widgets/navbar.cpp
     "back": ~
     # view/widgets/navbar.cpp
     "centre": ~
     # view/widgets/navbar.cpp
-    "day": ~
+    "centred": ~
     # view/widgets/navbar.cpp
-    "full": ~
+    "change": ~
+    # app/settings_page.cpp
+    "day": ~
     # view/widgets/navbar.cpp
     "go": ~
     # app/points_page.cpp
@@ -189,7 +219,7 @@ en:
     "map": ~
     # view/widgets/navbar.cpp
     "maps": ~
-    # view/widgets/navbar.cpp
+    # app/settings_page.cpp
     "night": ~
     # app/map_controller.cpp, app/points_page.cpp
     "no fix": ~
@@ -199,6 +229,12 @@ en:
     "none yet - save here drops one": ~
     # platform/gnss_receiver.cpp
     "not managed": ~
+    # app/settings_page.cpp
+    "not saved: could not write the config": ~
+    # app/settings_page.cpp
+    "off": ~
+    # app/settings_page.cpp
+    "on": ~
     # view/widgets/navbar.cpp
     "points": ~
     # app/points_page.cpp
@@ -209,6 +245,8 @@ en:
     "save": ~
     # app/points_page.cpp
     "saved %s": ~
+    # view/widgets/navbar.cpp
+    "settings": ~
     # platform/gnss_receiver.cpp
     "still on": ~
     # platform/gnss_receiver.cpp

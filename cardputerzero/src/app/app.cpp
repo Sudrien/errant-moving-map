@@ -12,6 +12,7 @@
 #include "map_controller.h"
 #include "map_downloader.h"
 #include "points_page.h"
+#include "settings_page.h"
 #include "tr.h"
 #include "logger.h"
 #include "linux_input.h"
@@ -148,10 +149,11 @@ void persist_dark_mode_observer(lv_observer_t* observer, lv_subject_t* subject) 
 class ShortcutController {
 public:
     ShortcutController(viewmodel::BaseViewModel& view_model, AssetManager& assets, MapDownloader& downloader,
-                       PointsPage& points)
+                       PointsPage& points, SettingsPage& settings)
         : view_model_(view_model),
           downloader_(downloader),
           points_(points),
+          settings_(settings),
           toast_(std::make_unique<view::widgets::Toast>(lv_layer_top(), view_model, assets)),
           help_popup_(std::make_unique<view::widgets::HelpPopup>(lv_layer_top(), view_model, assets)) {
         toast_->build();
@@ -244,6 +246,19 @@ private:
             return true;
         }
 
+        if (view_model_.current_page() == model::AppPage::Settings) {
+            if (key >= '4' && key <= '8') {
+                return false;   /* the nav bar's, on every page */
+            }
+            if (long_pressed || settings_.handle_key(key)) {
+                return true;
+            }
+            if (key == LV_KEY_ESC) {
+                view_model_.show_map_page();
+            }
+            return true;
+        }
+
         if (!long_pressed && view_model_.current_page() == model::AppPage::Map && handle_map_key(key)) {
             return true;
         }
@@ -283,7 +298,9 @@ private:
 
     /* The map's keys beside the nav bar's 4 to 8: a third of the map per
      * press each way (the Cardputer keyboards print arrows on ; . , /),
-     * Enter to recentre as 5 does, and L for labels, which has no number. */
+     * Enter to recentre as 4 does, F for full screen -- which hides the
+     * nav bar, so it needs a key you can find without it -- and L for
+     * labels. */
     bool handle_map_key(uint32_t key) {
         switch (key) {
             case LV_KEY_UP:
@@ -308,6 +325,10 @@ private:
             case 'l':
             case 'L':
                 view_model_.toggle_labels();
+                return true;
+            case 'f':
+            case 'F':
+                view_model_.toggle_fullscreen();
                 return true;
             default:
                 return false;
@@ -347,6 +368,7 @@ private:
     viewmodel::BaseViewModel& view_model_;
     MapDownloader& downloader_;
     PointsPage& points_;
+    SettingsPage& settings_;
     std::unique_ptr<view::widgets::Toast> toast_;
     std::unique_ptr<view::widgets::HelpPopup> help_popup_;
     uint32_t exit_key_pressed_{0};
@@ -427,6 +449,7 @@ int Application::run() {
         }
     }
     view_model.set_dark_mode(config.dark_mode);
+    view_model.set_labels(config.labels);
     LOG_INFO("config: dark_mode={} gnss_device={} gnss_power={} gnss_linger={}s",
              config.dark_mode ? "yes" : "no",
              config.gnss_device.empty() ? "(none)" : config.gnss_device,
@@ -471,12 +494,13 @@ int Application::run() {
 
     MapDownloader downloader(view_model, map, config);
     PointsPage points(view_model, map);
+    SettingsPage settings(view_model, map, user_config_path);
 
     ScreenManager screen_manager(view_model, assets, map);
     screen_manager.start();
-    ShortcutController shortcuts(view_model, assets, downloader, points);
+    ShortcutController shortcuts(view_model, assets, downloader, points, settings);
 
-    /* ERRANT_START_PAGE=info|download|points: start there -- for screenshots. */
+    /* ERRANT_START_PAGE=info|download|points|settings: start there -- for screenshots. */
     if (const char* page = std::getenv("ERRANT_START_PAGE")) {
         if (std::strcmp(page, "info") == 0) {
             view_model.show_info_page();
@@ -484,6 +508,8 @@ int Application::run() {
             view_model.show_download_page();
         } else if (std::strcmp(page, "points") == 0) {
             view_model.show_points_page();
+        } else if (std::strcmp(page, "settings") == 0) {
+            view_model.show_settings_page();
         }
     }
 

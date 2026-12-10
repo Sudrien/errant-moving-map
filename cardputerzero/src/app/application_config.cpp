@@ -127,6 +127,11 @@ bool load_application_config(const std::string& path,
             config.download_source = value;
         } else if (section == "download" && key == "regions") {
             config.download_regions = value;
+        } else if (section == "map" && key == "labels") {
+            if (!parse_bool(value, config.labels)) {
+                error = "invalid labels value at line " + std::to_string(line_number);
+                return false;
+            }
         } else if (section == "map" && key == "auto_night") {
             if (!parse_bool(value, config.auto_night)) {
                 error = "invalid auto_night value at line " + std::to_string(line_number);
@@ -138,9 +143,13 @@ bool load_application_config(const std::string& path,
     return true;
 }
 
-bool save_application_config(const std::string& path,
-                             const ApplicationConfig& config,
-                             std::string& error) {
+/* Each value into its section, in place: the line with its key replaced
+ * (the first; later duplicates dropped), or added at the end of the
+ * section, or a new section at the end. Every other line -- comments,
+ * other keys, blank lines -- is kept as it was. */
+bool save_config_values(const std::string& path,
+                        const std::vector<ConfigValue>& values,
+                        std::string& error) {
     error.clear();
 
     const std::filesystem::path config_path(path);
@@ -161,43 +170,68 @@ bool save_application_config(const std::string& path,
         lines.push_back(line);
     }
 
-    std::vector<std::string> updated;
-    bool in_application_section = false;
-    bool found_application_section = false;
-    bool wrote_dark_mode = false;
-    const std::string dark_mode_line = config.dark_mode ? "dark_mode=yes" : "dark_mode=no";
+    std::vector<bool> written(values.size(), false);
+    const auto flush_section = [&](const std::string& section, std::vector<std::string>& out) {
+        // Values for this section not yet written, before its end.
+        size_t insert_at = out.size();
+        while (insert_at > 0 && trim(out[insert_at - 1]).empty()) {
+            --insert_at;
+        }
+        for (size_t v = 0; v < values.size(); ++v) {
+            if (!written[v] && values[v].section == section) {
+                out.insert(out.begin() + static_cast<long>(insert_at++), values[v].key + "=" + values[v].value);
+                written[v] = true;
+            }
+        }
+    };
 
+    std::vector<std::string> updated;
+    std::string section;
     for (const auto& current_line : lines) {
         const auto normalized = trim(current_line);
         const bool section_header = normalized.size() >= 2 && normalized.front() == '[' &&
                                     normalized.back() == ']';
         if (section_header) {
-            if (in_application_section && !wrote_dark_mode) {
-                updated.push_back(dark_mode_line);
-                wrote_dark_mode = true;
+            if (!section.empty()) {
+                flush_section(section, updated);
             }
-            in_application_section = is_section(current_line, "application");
-            found_application_section = found_application_section || in_application_section;
-        }
-
-        if (in_application_section && is_key(current_line, "dark_mode")) {
-            if (!wrote_dark_mode) {
-                updated.push_back(dark_mode_line);
-                wrote_dark_mode = true;
-            }
+            section = lowercase(trim(normalized.substr(1, normalized.size() - 2)));
+            updated.push_back(current_line);
             continue;
         }
-        updated.push_back(current_line);
+        bool replaced = false;
+        for (size_t v = 0; v < values.size(); ++v) {
+            if (values[v].section == section && is_key(current_line, values[v].key)) {
+                if (!written[v]) {
+                    updated.push_back(values[v].key + "=" + values[v].value);
+                    written[v] = true;
+                }
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            updated.push_back(current_line);
+        }
+    }
+    if (!section.empty()) {
+        flush_section(section, updated);
     }
 
-    if (!wrote_dark_mode) {
-        if (!updated.empty() && !updated.back().empty()) {
+    for (size_t v = 0; v < values.size(); ++v) {
+        if (written[v]) {
+            continue;
+        }
+        if (!updated.empty() && !trim(updated.back()).empty()) {
             updated.emplace_back();
         }
-        if (!found_application_section) {
-            updated.emplace_back("[application]");
+        updated.push_back("[" + values[v].section + "]");
+        for (size_t w = v; w < values.size(); ++w) {
+            if (!written[w] && values[w].section == values[v].section) {
+                updated.push_back(values[w].key + "=" + values[w].value);
+                written[w] = true;
+            }
         }
-        updated.push_back(dark_mode_line);
     }
 
     std::ofstream output(path, std::ios::trunc);
@@ -214,6 +248,12 @@ bool save_application_config(const std::string& path,
     }
 
     return true;
+}
+
+bool save_application_config(const std::string& path,
+                             const ApplicationConfig& config,
+                             std::string& error) {
+    return save_config_values(path, {{"application", "dark_mode", config.dark_mode ? "yes" : "no"}}, error);
 }
 
 } // namespace app

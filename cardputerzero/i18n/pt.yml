@@ -7,6 +7,10 @@
 
 pt:
   singular:
+    # app/settings_page.cpp
+    "%d min": "%d min"
+    # app/settings_page.cpp
+    "%d s": "%d s"
     # app/points_page.cpp
     "%s   %.1f km   %03d deg": "%s   %.1f km   %03d°"
     # app/points_page.cpp
@@ -29,12 +33,18 @@ pt:
     "%s: here (%d m)": "%s: aqui (%d m)"
     # app/map_downloader.cpp
     "(type a country or state)": "(digite um país ou estado)"
+    # view/widgets/help_popup.cpp
+    "4 / ENTER": "4 / ENTER"
     # app/points_page.cpp
     "7 saves here": "7 salva aqui"
+    # view/widgets/help_popup.cpp
+    "8 / ENTER": "8 / ENTER"
+    # app/settings_page.cpp
+    "8 changes it.": "8 o muda."
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": "8 baixa para %s. ESC volta."
     # view/widgets/help_popup.cpp
-    "ARROWS ; , . /  L": "SETAS ; , . /  L"
+    "ARROWS  F  L": "SETAS  F  L"
     # view/widgets/help_popup.cpp
     "ARROWS ; .": "SETAS ; ."
     # app/map_downloader.cpp
@@ -54,6 +64,8 @@ pt:
     # app/map_downloader.cpp
     "Cancelled.": "Cancelado."
     # view/widgets/help_popup.cpp
+    "Change": "Mudar"
+    # view/widgets/help_popup.cpp
     "Choose": "Escolher"
     # view/widgets/help_popup.cpp
     "Clear / cancel / back": "Limpar / cancelar / voltar"
@@ -61,8 +73,8 @@ pt:
     "Could not plan it:": "Não foi possível planejar:"
     # app/map_controller.cpp
     "Data  %llu bytes, %llu sentences, %llu rejected": "Dados  %llu bytes, %llu sentenças, %llu rejeitadas"
-    # view/widgets/help_popup.cpp
-    "Day / night": "Dia / noite"
+    # app/settings_page.cpp
+    "Day and night follow the sun, with a fix.": "Dia e noite seguem o sol, com posição."
     # app/map_downloader.cpp
     "Download failed:": "Falha no download:"
     # app/map_downloader.cpp
@@ -83,8 +95,8 @@ pt:
     "Find: %s_": "Buscar: %s_"
     # app/map_controller.cpp
     "Fix  %s, %s  HDOP %.2f": "Posição  %s, %s  HDOP %.2f"
-    # view/widgets/help_popup.cpp
-    "Full screen": "Tela cheia"
+    # app/settings_page.cpp
+    "Full screen: %s": "Tela cheia: %s"
     # app/map_controller.cpp
     "GNSS DATA STALE": "DADOS GNSS ANTIGOS"
     # app/map_controller.cpp
@@ -94,7 +106,9 @@ pt:
     # app/map_controller.cpp
     "GPS  %s   Maps  %d": "GPS  %s   Mapas  %d"
     # view/widgets/help_popup.cpp
-    "Get maps": "Obter mapas"
+    "GPS / settings": "GPS / ajustes"
+    # app/settings_page.cpp
+    "GPS linger: %s": "GPS ligado após sair: %s"
     # view/widgets/help_popup.cpp
     "Guide there / stop": "Guiar até lá / parar"
     # view/widgets/help_popup.cpp
@@ -107,6 +121,10 @@ pt:
     "It was already there; nothing was downloaded.": "Já estava lá; nada foi baixado."
     # view/widgets/help_popup.cpp
     "Keyboard help": "Ajuda do teclado"
+    # app/settings_page.cpp
+    "L on the map as well.": "Também L no mapa."
+    # app/settings_page.cpp
+    "Labels: %s": "Nomes: %s"
     # app/map_downloader.cpp
     "Loading the list of countries and states...": "Carregando a lista de países e estados..."
     # view/widgets/help_popup.cpp
@@ -136,7 +154,7 @@ pt:
     # view/widgets/help_popup.cpp
     "POINTS": "PONTOS"
     # view/widgets/help_popup.cpp
-    "Pan, labels (map)": "Deslocar, nomes (mapa)"
+    "Pan, full screen, labels": "Mover, tela cheia, nomes"
     # view/widgets/help_popup.cpp
     "Plan, then download": "Planejar e baixar"
     # app/map_controller.cpp
@@ -147,12 +165,14 @@ pt:
     "Recentre": "Recentrar"
     # view/widgets/help_popup.cpp
     "Remove the point": "Remover o ponto"
+    # view/widgets/help_popup.cpp
+    "SETTINGS": "AJUSTES"
     # app/map_controller.cpp
     "STARTING GNSS...": "INICIANDO GNSS..."
     # view/widgets/help_popup.cpp
     "Save a point here": "Salvar um ponto aqui"
     # view/widgets/help_popup.cpp
-    "Saved points / GPS": "Pontos salvos / GPS"
+    "Saved points / get maps": "Pontos salvos / obter mapas"
     # app/app.cpp
     "Saved to %s": "Salvo em %s"
     # app/map_downloader.cpp
@@ -165,18 +185,28 @@ pt:
     "Speed  %.1f km/h  course %.0f": "Velocidade  %.1f km/h  rumo %.0f"
     # view/widgets/help_popup.cpp
     "TYPE": "DIGITAR"
+    # app/settings_page.cpp
+    "The Cap stays on this long after the map ends.": "O Cap fica ligado esse tempo após sair."
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": "A fonte pediu para esperar; nova tentativa em %d s..."
+    # app/settings_page.cpp
+    "Theme: %s": "Tema: %s"
+    # app/settings_page.cpp
+    "This run only. F on the map as well.": "Só desta vez. Também F no mapa."
     # platform/gnss_receiver.cpp
     "already on": "já ligada"
+    # app/settings_page.cpp
+    "auto": "auto"
     # view/widgets/navbar.cpp
     "back": "voltar"
     # view/widgets/navbar.cpp
     "centre": "centrar"
     # view/widgets/navbar.cpp
-    "day": "dia"
+    "centred": "centrado"
     # view/widgets/navbar.cpp
-    "full": "tela"
+    "change": "mudar"
+    # app/settings_page.cpp
+    "day": "dia"
     # view/widgets/navbar.cpp
     "go": "ir"
     # app/points_page.cpp
@@ -189,7 +219,7 @@ pt:
     "map": "mapa"
     # view/widgets/navbar.cpp
     "maps": "mapas"
-    # view/widgets/navbar.cpp
+    # app/settings_page.cpp
     "night": "noite"
     # app/map_controller.cpp, app/points_page.cpp
     "no fix": "sem posição"
@@ -199,6 +229,12 @@ pt:
     "none yet - save here drops one": "nenhum ainda - salvar aqui cria um"
     # platform/gnss_receiver.cpp
     "not managed": "não gerenciada"
+    # app/settings_page.cpp
+    "not saved: could not write the config": "não salvo: não foi possível gravar a configuração"
+    # app/settings_page.cpp
+    "off": "não"
+    # app/settings_page.cpp
+    "on": "sim"
     # view/widgets/navbar.cpp
     "points": "pontos"
     # app/points_page.cpp
@@ -209,6 +245,8 @@ pt:
     "save": "salvar"
     # app/points_page.cpp
     "saved %s": "%s salvo"
+    # view/widgets/navbar.cpp
+    "settings": "ajustes"
     # platform/gnss_receiver.cpp
     "still on": "ainda ligada"
     # platform/gnss_receiver.cpp

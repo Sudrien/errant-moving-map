@@ -174,6 +174,7 @@ void TitleBar::build() {
  *   map       all four pan
  *   GPS       ; . scroll
  *   points    ; . choose
+ *   settings  ; . choose
  *   download  none: ; , . are typed into the search (Fn + arrows choose)
  */
 void TitleBar::refresh_arrows() {
@@ -187,6 +188,7 @@ void TitleBar::refresh_arrows() {
             break;
         case model::AppPage::Info:
         case model::AppPage::Points:
+        case model::AppPage::Settings:
             text = std::string(ICON_CARET_UP) + ICON_CARET_DOWN;
             break;
         default:

@@ -32,13 +32,17 @@ void BaseModel::set_current_page(AppPage page) {
     current_page_ = page;
 }
 
-/* Key 8: the map and the receiver page; from downloads or points, the map. */
+/* The map and the GPS page; from any other page, the map. */
 void BaseModel::toggle_page() {
     current_page_ = current_page_ == AppPage::Map ? AppPage::Info : AppPage::Map;
 }
 
 bool BaseModel::labels() const {
     return labels_;
+}
+
+void BaseModel::set_labels(bool on) {
+    labels_ = on;
 }
 
 void BaseModel::toggle_labels() {

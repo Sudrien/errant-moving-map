@@ -327,6 +327,19 @@ void MapController::check_sun(const gnss_fix_t& fix) {
     }
 }
 
+void MapController::set_auto_night(bool on) {
+    auto_night_ = on;
+    sun_up_ = -1;       /* the next check sets the palette, not only a crossing */
+    last_sun_ = 0;
+}
+
+void MapController::set_gnss_linger(int seconds) {
+    gnss_linger_ = seconds > 0 ? seconds : 0;
+    if (gnss_) {
+        gnss_->set_linger_seconds(gnss_linger_);
+    }
+}
+
 void MapController::save_lastfix(double lat, double lon) {
     uint8_t buf[LASTFIX_BYTES];
     lastfix_encode(lat, lon, static_cast<int64_t>(std::time(nullptr)), buf);

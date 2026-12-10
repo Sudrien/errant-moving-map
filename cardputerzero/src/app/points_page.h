@@ -7,7 +7,7 @@
  * and names in its status line.
  *
  *   4 / ESC        back to the map
- *   5 / 6, up / down, ; / .    choose a row
+ *   up / down, ; / .           choose a row
  *   7              save a point here (none without a fix: saving 0,0
  *                  is the one failure that looks like success)
  *   8 / Enter      guide to the chosen point; on the target, stop

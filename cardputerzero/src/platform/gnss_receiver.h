@@ -83,6 +83,9 @@ public:
     const std::string& device() const { return device_; }
     const std::string& power_note() const { return power_note_; }
 
+    /* The linger as the settings page changes it: read as the map ends. */
+    void set_linger_seconds(int seconds) { linger_.seconds = seconds > 0 ? seconds : 0; }
+
 private:
     GnssReceiver() = default;
     void read_loop();

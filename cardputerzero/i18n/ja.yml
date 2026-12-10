@@ -7,6 +7,10 @@
 
 ja:
   singular:
+    # app/settings_page.cpp
+    "%d min": "%d 分"
+    # app/settings_page.cpp
+    "%d s": "%d 秒"
     # app/points_page.cpp
     "%s   %.1f km   %03d deg": "%s   %.1f km   %03d°"
     # app/points_page.cpp
@@ -29,12 +33,18 @@ ja:
     "%s: here (%d m)": "%s: 到着（%d m）"
     # app/map_downloader.cpp
     "(type a country or state)": "（国名または州名を入力）"
+    # view/widgets/help_popup.cpp
+    "4 / ENTER": "4 / ENTER"
     # app/points_page.cpp
     "7 saves here": "7 でここを保存"
+    # view/widgets/help_popup.cpp
+    "8 / ENTER": "8 / ENTER"
+    # app/settings_page.cpp
+    "8 changes it.": "8 で変更。"
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": "8 で %s にダウンロード。ESC で戻る。"
     # view/widgets/help_popup.cpp
-    "ARROWS ; , . /  L": "矢印 ; , . /  L"
+    "ARROWS  F  L": "矢印  F  L"
     # view/widgets/help_popup.cpp
     "ARROWS ; .": "矢印 ; ."
     # app/map_downloader.cpp
@@ -54,6 +64,8 @@ ja:
     # app/map_downloader.cpp
     "Cancelled.": "キャンセルしました。"
     # view/widgets/help_popup.cpp
+    "Change": "変更"
+    # view/widgets/help_popup.cpp
     "Choose": "選択"
     # view/widgets/help_popup.cpp
     "Clear / cancel / back": "消去 / 取消 / 戻る"
@@ -61,8 +73,8 @@ ja:
     "Could not plan it:": "計画できません："
     # app/map_controller.cpp
     "Data  %llu bytes, %llu sentences, %llu rejected": "データ  %llu バイト、%llu 文、%llu 不正"
-    # view/widgets/help_popup.cpp
-    "Day / night": "昼 / 夜"
+    # app/settings_page.cpp
+    "Day and night follow the sun, with a fix.": "測位中は昼夜が太陽に従います。"
     # app/map_downloader.cpp
     "Download failed:": "ダウンロード失敗："
     # app/map_downloader.cpp
@@ -83,8 +95,8 @@ ja:
     "Find: %s_": "検索：%s_"
     # app/map_controller.cpp
     "Fix  %s, %s  HDOP %.2f": "測位  %s、%s  HDOP %.2f"
-    # view/widgets/help_popup.cpp
-    "Full screen": "全画面"
+    # app/settings_page.cpp
+    "Full screen: %s": "全画面: %s"
     # app/map_controller.cpp
     "GNSS DATA STALE": "GNSS データが古い"
     # app/map_controller.cpp
@@ -94,7 +106,9 @@ ja:
     # app/map_controller.cpp
     "GPS  %s   Maps  %d": "GPS  %s   地図  %d"
     # view/widgets/help_popup.cpp
-    "Get maps": "地図を入手"
+    "GPS / settings": "GPS / 設定"
+    # app/settings_page.cpp
+    "GPS linger: %s": "終了後のGPS: %s"
     # view/widgets/help_popup.cpp
     "Guide there / stop": "案内 / 終了"
     # view/widgets/help_popup.cpp
@@ -107,6 +121,10 @@ ja:
     "It was already there; nothing was downloaded.": "既にあります。何もダウンロードしていません。"
     # view/widgets/help_popup.cpp
     "Keyboard help": "キーボードヘルプ"
+    # app/settings_page.cpp
+    "L on the map as well.": "地図では L でも。"
+    # app/settings_page.cpp
+    "Labels: %s": "地名: %s"
     # app/map_downloader.cpp
     "Loading the list of countries and states...": "国と州の一覧を読み込み中…"
     # view/widgets/help_popup.cpp
@@ -136,7 +154,7 @@ ja:
     # view/widgets/help_popup.cpp
     "POINTS": "地点"
     # view/widgets/help_popup.cpp
-    "Pan, labels (map)": "移動、地名（地図）"
+    "Pan, full screen, labels": "移動、全画面、地名"
     # view/widgets/help_popup.cpp
     "Plan, then download": "計画してからダウンロード"
     # app/map_controller.cpp
@@ -147,12 +165,14 @@ ja:
     "Recentre": "中央へ"
     # view/widgets/help_popup.cpp
     "Remove the point": "地点を削除"
+    # view/widgets/help_popup.cpp
+    "SETTINGS": "設定"
     # app/map_controller.cpp
     "STARTING GNSS...": "GNSS 起動中…"
     # view/widgets/help_popup.cpp
     "Save a point here": "ここを地点として保存"
     # view/widgets/help_popup.cpp
-    "Saved points / GPS": "保存した地点 / GPS"
+    "Saved points / get maps": "保存した地点 / 地図の取得"
     # app/app.cpp
     "Saved to %s": "%s に保存しました"
     # app/map_downloader.cpp
@@ -165,18 +185,28 @@ ja:
     "Speed  %.1f km/h  course %.0f": "速度  %.1f km/h  進路 %.0f"
     # view/widgets/help_popup.cpp
     "TYPE": "入力"
+    # app/settings_page.cpp
+    "The Cap stays on this long after the map ends.": "終了後、Cap をこの時間オンのままにします。"
     # app/map_downloader.cpp
     "The source asked to wait; trying again in %d s...": "サーバーが待機を要求。%d 秒後に再試行…"
+    # app/settings_page.cpp
+    "Theme: %s": "テーマ: %s"
+    # app/settings_page.cpp
+    "This run only. F on the map as well.": "今回のみ。地図では F でも。"
     # platform/gnss_receiver.cpp
     "already on": "既にオン"
+    # app/settings_page.cpp
+    "auto": "自動"
     # view/widgets/navbar.cpp
     "back": "戻る"
     # view/widgets/navbar.cpp
     "centre": "中央"
     # view/widgets/navbar.cpp
-    "day": "昼"
+    "centred": "追従中"
     # view/widgets/navbar.cpp
-    "full": "全画面"
+    "change": "変更"
+    # app/settings_page.cpp
+    "day": "昼"
     # view/widgets/navbar.cpp
     "go": "開始"
     # app/points_page.cpp
@@ -189,7 +219,7 @@ ja:
     "map": "地図"
     # view/widgets/navbar.cpp
     "maps": "地図"
-    # view/widgets/navbar.cpp
+    # app/settings_page.cpp
     "night": "夜"
     # app/map_controller.cpp, app/points_page.cpp
     "no fix": "未測位"
@@ -199,6 +229,12 @@ ja:
     "none yet - save here drops one": "まだありません - 「ここを保存」で追加"
     # platform/gnss_receiver.cpp
     "not managed": "管理外"
+    # app/settings_page.cpp
+    "not saved: could not write the config": "保存できません: 設定を書き込めません"
+    # app/settings_page.cpp
+    "off": "オフ"
+    # app/settings_page.cpp
+    "on": "オン"
     # view/widgets/navbar.cpp
     "points": "地点"
     # app/points_page.cpp
@@ -209,6 +245,8 @@ ja:
     "save": "保存"
     # app/points_page.cpp
     "saved %s": "%s を保存"
+    # view/widgets/navbar.cpp
+    "settings": "設定"
     # platform/gnss_receiver.cpp
     "still on": "オンのまま"
     # platform/gnss_receiver.cpp

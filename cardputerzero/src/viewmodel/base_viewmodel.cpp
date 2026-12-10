@@ -38,6 +38,10 @@ BaseViewModel::BaseViewModel()
       pt_selected_subject_(-1),
       pt_status_subject_(""),
       pt_key_subject_(0),
+      st_rows_subject_(""),
+      st_selected_subject_(-1),
+      st_status_subject_(""),
+      st_key_subject_(0),
       quit_requested_subject_(false) {}
 
 BaseViewModel::~BaseViewModel() = default;
@@ -62,6 +66,10 @@ lv_subject_t* BaseViewModel::pt_rows_subject() { return pt_rows_subject_.native(
 lv_subject_t* BaseViewModel::pt_selected_subject() { return pt_selected_subject_.native(); }
 lv_subject_t* BaseViewModel::pt_status_subject() { return pt_status_subject_.native(); }
 lv_subject_t* BaseViewModel::pt_key_subject() { return pt_key_subject_.native(); }
+lv_subject_t* BaseViewModel::st_rows_subject() { return st_rows_subject_.native(); }
+lv_subject_t* BaseViewModel::st_selected_subject() { return st_selected_subject_.native(); }
+lv_subject_t* BaseViewModel::st_status_subject() { return st_status_subject_.native(); }
+lv_subject_t* BaseViewModel::st_key_subject() { return st_key_subject_.native(); }
 lv_subject_t* BaseViewModel::quit_requested_subject() { return quit_requested_subject_.native(); }
 
 bool BaseViewModel::is_dark_mode() const {
@@ -102,6 +110,11 @@ void BaseViewModel::show_points_page() {
     publish_all();
 }
 
+void BaseViewModel::show_settings_page() {
+    model_.set_current_page(model::AppPage::Settings);
+    publish_all();
+}
+
 void BaseViewModel::toggle_page() {
     model_.toggle_page();
     publish_all();
@@ -109,6 +122,11 @@ void BaseViewModel::toggle_page() {
 
 bool BaseViewModel::labels() const {
     return model_.labels();
+}
+
+void BaseViewModel::set_labels(bool on) {
+    model_.set_labels(on);
+    publish_all();
 }
 
 void BaseViewModel::toggle_labels() {
@@ -191,6 +209,17 @@ void BaseViewModel::set_points(const char* rows, int selected, const char* statu
 void BaseViewModel::points_key(PointsKey key) {
     pt_key_subject_.set(static_cast<int>(key));
     pt_key_subject_.set(static_cast<int>(PointsKey::None));
+}
+
+void BaseViewModel::set_settings(const char* rows, int selected, const char* status) {
+    if (std::strcmp(st_rows_subject_.value(), rows) != 0) st_rows_subject_.set(rows);
+    if (st_selected_subject_.value() != selected) st_selected_subject_.set(selected);
+    if (std::strcmp(st_status_subject_.value(), status) != 0) st_status_subject_.set(status);
+}
+
+void BaseViewModel::settings_key(SettingsKey key) {
+    st_key_subject_.set(static_cast<int>(key));
+    st_key_subject_.set(static_cast<int>(SettingsKey::None));
 }
 
 void BaseViewModel::request_quit() {
