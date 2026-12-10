@@ -33,7 +33,9 @@ SPDX-License-Identifier: MIT
 import argparse
 import datetime
 import gzip
+import json
 import os
+import re
 import struct
 import sys
 import urllib.request
@@ -178,6 +180,23 @@ def newest(base, pinned):
             for b in range(MAX_PROBE_DAYS)]
 
 
+def meta_date(src):
+    """The map data's date, YYYYMMDD, from the archive's metadata (as
+    plan_extracts.py's data_date()), or "" -- for a pinned "v4", whose
+    name has none."""
+    try:
+        h = src.read(0, HEADER_LEN)
+        meta_off, meta_len = struct.unpack_from("<2Q", h, 24)
+        raw = src.read(meta_off, meta_len)
+        meta = json.loads(gzip.decompress(raw) if h[97] == 2 else raw)
+        t = meta.get("planetiler:osm:osmosisreplicationtime") or meta.get("osm:replication_time")
+        m = re.match(r"(\d{4})-(\d{2})-(\d{2})", t or "")
+        return "".join(m.groups()) if m else ""
+    except Exception as e:      # the name, then
+        print("worldtile: no date in the metadata: %s" % e, file=sys.stderr)
+        return ""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -213,6 +232,8 @@ def main():
     name = os.path.basename(said) if data else ""
     if name.endswith(".pmtiles"):
         name = name[:-len(".pmtiles")]
+    if data and not re.fullmatch(r"\d{8}", name):
+        name = meta_date(Source(path=a.file) if a.file else Source(url=said)) or name
     with open(tmp, "w") as f:
         f.write(name + "\n" if name else "")
     os.replace(tmp, a.out + ".source")

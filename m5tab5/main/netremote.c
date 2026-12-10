@@ -23,6 +23,7 @@
 #include "wifi.h"               /* wifi_ntp_synced() */
 
 #include "builddate.h"
+#include "inflate.h"
 #include "tilecache.h"
 
 static const char *TAG = "netremote";
@@ -50,6 +51,11 @@ static maptile_alloc_t  s_mem;
 static int32_t          s_today;
 static char             s_build[16];
 static int32_t          s_adopted;          /* the day it was adopted */
+/* The open build's map data, YYYYMMDD: its name's, else its metadata's;
+ * 0 for neither. And the date the cache was filled from (build.txt's
+ * third line): a pinned "v4" keeps its name when its data changes. */
+static uint32_t         s_date;
+static uint32_t         s_cache_date;
 static maparchive_t     s_arc;
 static bool             s_arc_open;
 static tilecache_t      s_cache;
@@ -221,7 +227,7 @@ static void manifest_save(void)
     /* The original's format: the build, then the day it was adopted. Its
      * day count is from year 0, not 1970; it is only ever compared with
      * itself, and this file's is with this file's. */
-    fprintf(f, "%s\n%ld\n", s_build, (long)s_adopted);
+    fprintf(f, "%s\n%ld\n%lu\n", s_build, (long)s_adopted, (unsigned long)s_cache_date);
     fclose(f);
 }
 
@@ -241,6 +247,8 @@ static void manifest_load(void)
              * ahead of this one's; read it as "adopted today", so the
              * build is used and refreshed on schedule. */
             if (s_adopted > 100000) s_adopted = 0;
+            char c[32] = "";
+            if (fgets(c, sizeof(c), f)) s_cache_date = (uint32_t)strtoul(c, NULL, 10);
         }
     }
     fclose(f);
@@ -272,6 +280,32 @@ static void close_remote(bool replaced)
     }
 }
 
+/* The open archive's data date, from its metadata (builddate.h). */
+static uint32_t meta_date(void)
+{
+    const pmt_header_t *h = &s_arc.pmt.hdr;
+    /* Protomaps' is some KB; vector_layers is the bulk. */
+    if (!h->meta_len || h->meta_len > 256 * 1024) return 0;
+    const uint32_t in_len = (uint32_t)h->meta_len;
+    uint8_t *in = malloc(in_len);
+    if (!in) return 0;
+    uint32_t d = 0;
+    if (net_read(NULL, h->meta_off, in_len, in) == 0) {
+        if (h->internal_compression == 2) {          /* gzip */
+            uint32_t cap = gzip_isize(in, in_len);
+            if (!cap || cap > 1024 * 1024) cap = 512 * 1024;
+            uint8_t *out = malloc(cap);
+            if (out && inflate_auto(in, in_len, out, &cap) == INF_OK)
+                d = bd_meta_date((const char *)out, cap);
+            free(out);
+        } else if (h->internal_compression <= 1) {   /* unknown or none */
+            d = bd_meta_date((const char *)in, in_len);
+        }
+    }
+    free(in);
+    return d;
+}
+
 static bool open_build(void)
 {
     set_url(s_build);
@@ -289,8 +323,29 @@ static bool open_build(void)
         return false;
     }
     s_arc_open = true;
-    ESP_LOGI(TAG, "remote build %s open, z%u-%u", s_build,
-             s_arc.pmt.hdr.min_zoom, s_arc.pmt.hdr.max_zoom);
+    const int32_t named = bd_parse_name(s_build);
+    s_date = 0;
+    if (named) {
+        int y, m, d;
+        bd_ymd(named, &y, &m, &d);
+        s_date = (uint32_t)(y * 10000 + m * 100 + d);
+    }
+    if (!s_date) s_date = meta_date();
+    ESP_LOGI(TAG, "remote build %s open, z%u-%u, map data of %08lu", s_build,
+             s_arc.pmt.hdr.min_zoom, s_arc.pmt.hdr.max_zoom, (unsigned long)s_date);
+    /* Same name, new data: the cached tiles are another date's. */
+    if (s_date && s_date != s_cache_date) {
+        if (s_cache_date && tilecache_is_open(&s_cache)) {
+            ESP_LOGI(TAG, "map data %08lu -> %08lu: cache %s started again",
+                     (unsigned long)s_cache_date, (unsigned long)s_date, s_build);
+            tilecache_close(&s_cache);
+            tilecache_remove(s_dir, s_build);
+            tilecache_open(&s_cache, s_dir, s_build, TILECACHE_ENTRIES_DEFAULT,
+                           s_mem.big, s_mem.release);
+        }
+        s_cache_date = s_date;
+        manifest_save();
+    }
     return true;
 }
 
@@ -402,5 +457,6 @@ void netremote_stats(netremote_stats_t *out)
 {
     *out = s_st;
     snprintf(out->build, sizeof(out->build), "%s", s_build);
+    out->date = s_arc_open ? s_date : 0;
     out->open = s_arc_open;
 }

@@ -42,6 +42,7 @@ static const char *TAG = "dlrun";
 
 static SemaphoreHandle_t s_mu;
 static dlrun_state_t     s_st;
+static uint32_t          s_date;    /* the pieces' data date */
 static volatile bool     s_stop;
 static double            s_lat, s_lon;
 static char              s_new[NEW_MAX][48];
@@ -151,7 +152,7 @@ static void dl_task(void *arg)
     lock();
     snprintf(build, sizeof(build), "%s", s_st.build);
     unlock();
-    const uint32_t date = (uint32_t)strtoul(build, NULL, 10);
+    const uint32_t date = s_date;
     snprintf(s_url, sizeof(s_url), "%s%s.pmtiles", CONFIG_ERRANT_TILE_BASE, build);
     ESP_LOGI(TAG, "around %.4f,%.4f from %s", s_lat, s_lon, s_url);
 
@@ -224,10 +225,10 @@ out:
 
 /* ---- the interface -------------------------------------------------------- */
 
-bool dlrun_start(double lat, double lon, const char *build)
+bool dlrun_start(double lat, double lon, const char *build, uint32_t date)
 {
     if (!s_mu) s_mu = xSemaphoreCreateMutex();
-    if (!s_mu || !build || !build[0]) return false;
+    if (!s_mu || !build || !build[0] || !date) return false;
     lock();
     if (s_st.phase == DLRUN_RUNNING) { unlock(); return false; }
     memset(&s_st, 0, sizeof(s_st));
@@ -237,6 +238,7 @@ bool dlrun_start(double lat, double lon, const char *build)
     unlock();
     s_lat = lat;
     s_lon = lon;
+    s_date = date;
     s_stop = false;
     if (xTaskCreate(dl_task, "dlrun", DL_STACK, NULL, DL_PRIO, NULL) != pdPASS) {
         finish(DLRUN_FAILED, "no memory to start");

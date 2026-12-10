@@ -2244,7 +2244,12 @@ static void draw_maps(const gnss_fix_t *fix)
         gfx_draw_text(WF_PAD, y, line, TEXT_SCALE, tw, c); y += RX_LINE; } while (0)
     MP(COL_STATUS_FG, "%s", _("Around here: the four pieces nearest, some 220 km square, zoom 12 and 14"));
     if (place) MP(COL_NOTE, _("round %.4f, %.4f (%s)"), lat, lon, gnss_coarse(fix) ? _("the fix") : _("the middle of the map"));
-    if (ns.build[0]) MP(COL_NOTE, _("map data of %s, from build.protomaps.com"), ns.build);
+    if (ns.date) {
+        char d[16];
+        snprintf(d, sizeof(d), "%04u-%02u-%02u", (unsigned)(ns.date / 10000),
+                 (unsigned)(ns.date / 100 % 100), (unsigned)(ns.date % 100));
+        MP(COL_NOTE, _("map data of %s, from source.coop"), d);
+    }
     y += RX_LINE / 2;
 
     uint32_t xs[DLRUN_PIECES], ys[DLRUN_PIECES];
@@ -2288,7 +2293,7 @@ static void draw_maps(const gnss_fix_t *fix)
         break;
     }
 #undef MP
-    const bool can = net_online() && ns.open && ns.build[0] && place && st.phase != DLRUN_RUNNING;
+    const bool can = net_online() && ns.open && ns.build[0] && ns.date && place && st.phase != DLRUN_RUNNING;
     if (st.phase == DLRUN_RUNNING) rx_bar(&L, _("Back"), COL_BTN, _("Cancel"), COL_WF_BAD);
     else rx_bar(&L, _("Back"), COL_BTN, _("Download"), can ? COL_WF_GO : COL_WF_RULE);
 }
@@ -2310,13 +2315,13 @@ static void maps_tap(int x, int y, const gnss_fix_t *fix)
     netremote_stats_t ns;
     netremote_stats(&ns);
     double lat, lon;
-    if (!net_online() || !ns.open || !ns.build[0] || !maps_place(fix, &lat, &lon)) return;
+    if (!net_online() || !ns.open || !ns.build[0] || !ns.date || !maps_place(fix, &lat, &lon)) return;
     if (!storage_present(STORAGE_SD)) {
         ESP_LOGW(TAG, "maps: no card");
         return;
     }
     ESP_LOGI(TAG, "maps: around %.4f,%.4f from %s", lat, lon, ns.build);
-    dlrun_start(lat, lon, ns.build);
+    dlrun_start(lat, lon, ns.build, ns.date);
 }
 
 /* Once a pass: pieces the download finished, into the grid and drawn. */

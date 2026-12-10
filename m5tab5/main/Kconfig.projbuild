@@ -2,26 +2,29 @@ menu "Errant Moving Map"
 
     config ERRANT_TILE_BASE
         string "Where remote tiles come from"
-        default "https://build.protomaps.com/"
+        default "https://data.source.coop/protomaps/openstreetmap/"
         help
             The directory the remote PMTiles archive is in, ending in a
             slash; the archive's name is appended. src: the original's
             TILE_BASE.
 
-            The default is Protomaps' own build bucket. They ask that it
-            not be hotlinked and say its URLs may move: fine for trying
-            this, and the reason it is a setting. Any host that answers
-            HTTP range requests works -- your own copy on R2, S3, or a
-            server at home.
+            The default is Source Cooperative's mirror of the newest
+            Protomaps build, as the maps page and plan_extracts.py use --
+            not Protomaps' own bucket, which they ask not to be
+            hotlinked. Any host that answers HTTP range requests works
+            -- your own copy on R2, S3, or a server at home.
 
     config ERRANT_PINNED_BUILD
         string "Pinned build (empty: newest daily)"
-        default ""
+        default "v4"
         help
             An archive name without ".pmtiles" to use as it is, with no
-            date probing -- the only sensible setting when the base is
-            your own storage. Empty: probe backwards from today's date for
-            the newest Protomaps daily build, as the original does.
+            date probing -- the only sensible setting for a mirror or your
+            own storage. The default, v4, is the mirror's newest build;
+            the map data's date is read from its metadata, and the tile
+            cache starts again when it changes. Empty: probe backwards
+            from today's date for a daily build named YYYYMMDD, as the
+            original did on Protomaps' own bucket.
             src: the original's PINNED_BUILD.
 
 endmenu

@@ -69,6 +69,20 @@ int main(void)
         CHECK(bd_choose(false, "v4.3.0", false, today, 0, 30) == BD_RECORDED, "not a date");
     }
 
+    /* A pinned build's date, from its metadata. */
+    {
+        const char *m = "{\"name\":\"Basemap\",\"planetiler:osm:osmosisreplicationtime\":"
+                        "\"2026-12-03T00:59:58Z\",\"vector_layers\":[]}";
+        CHECK(bd_meta_date(m, strlen(m)) == 20261203, "planetiler's replication time");
+        const char *o = "{\"osm:replication_time\": \"2026-11-30T12:00:00Z\"}";
+        CHECK(bd_meta_date(o, strlen(o)) == 20261130, "osm:replication_time");
+        const char *x = "{\"name\":\"no date\"}";
+        CHECK(bd_meta_date(x, strlen(x)) == 0, "none");
+        CHECK(bd_meta_date(m, 60) == 0, "cut off before the date");
+        const char *b = "{\"osm:replication_time\":\"2026-13-01\"}";
+        CHECK(bd_meta_date(b, strlen(b)) == 0, "month 13");
+    }
+
     printf("builddatetest: %d checks, %d failures\n", checks, failures);
     return failures != 0;
 }

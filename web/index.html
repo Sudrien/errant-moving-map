@@ -91,7 +91,7 @@ progress { width: 100%; height: 10px; margin-top: 10px; }
     <h2><span class="n">1</span>Where the tiles come from</h2>
     <div class="row">
       <input type="url" id="src" spellcheck="false" autocomplete="off">
-      <button id="newest" type="button">Newest Protomaps daily</button>
+      <button id="newest" type="button">Source Cooperative mirror</button>
     </div>
     <p class="hint">Any PMTiles archive that answers range requests and allows
       requests from this page (CORS). Protomaps ask that their build bucket not
@@ -1053,9 +1053,6 @@ const store = {
 };
 // src: source.coop/protomaps/openstreetmap, the mirror of the newest build.
 const SRC_DEFAULT = 'https://data.source.coop/protomaps/openstreetmap/v4.pmtiles';
-// src: m5tab5/main/Kconfig.projbuild ERRANT_TILE_BASE, and netremote.c's
-// MAX_PROBE_DAYS: Protomaps keep about a week of daily builds.
-const PROTOMAPS_BASE = 'https://build.protomaps.com/', PROBE_DAYS = 8;
 
 const ui = { region: null, regionsIndex: null, plan: null, abort: null, built: null, saved: {} };
 
@@ -1084,20 +1081,10 @@ async function checkSource() {
     return a;
   } catch (e) { info.textContent = e.message; info.className = 'hint bad'; return null; }
 }
-$('newest').addEventListener('click', async () => {
-  const info = $('srcinfo');
-  for (let d = 0; d < PROBE_DAYS; d++) {
-    const t = new Date(Date.now() - d * 864e5);
-    const name = t.toISOString().slice(0, 10).replace(/-/g, '');
-    info.textContent = 'Looking for ' + name + '.pmtiles…';
-    try {
-      await new HttpSource(PROTOMAPS_BASE + name + '.pmtiles').read(0, HEADER_LEN);
-      $('src').value = PROTOMAPS_BASE + name + '.pmtiles';
-      store.set('errant.src', $('src').value);
-      return checkSource();
-    } catch (e) { if (/CORS/.test(e.message)) { info.textContent = e.message; info.className = 'hint bad'; return; } }
-  }
-  info.textContent = `No Protomaps build answered for the last ${PROBE_DAYS} days.`; info.className = 'hint bad';
+$('newest').addEventListener('click', () => {
+  $('src').value = SRC_DEFAULT;
+  store.set('errant.src', SRC_DEFAULT);
+  checkSource();
 });
 
 // ---- regions

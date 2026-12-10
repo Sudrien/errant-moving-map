@@ -118,6 +118,37 @@ static inline int32_t bd_parse_name(const char *s)
  */
 typedef enum { BD_PINNED = 0, BD_RECORDED, BD_DISCOVER, BD_WAIT_DATE } bd_choice_t;
 
+/* The map data's date, YYYYMMDD, from a PMTiles archive's metadata JSON
+ * (n bytes, not NUL-terminated): the OpenStreetMap replication time that
+ * planetiler writes, as plan_extracts.py's and the maps page's
+ * data_date(). 0 when it has none. A pinned build named "v4" has no date
+ * in its name, and the pieces downloaded from it need one. */
+static inline uint32_t bd_meta_date(const char *js, size_t n)
+{
+    static const char *const keys[] = { "\"planetiler:osm:osmosisreplicationtime\"",
+                                        "\"osm:replication_time\"" };
+    for (size_t k = 0; k < sizeof(keys) / sizeof(keys[0]); k++) {
+        const size_t kl = strlen(keys[k]);
+        for (size_t i = 0; i + kl <= n; i++) {
+            if (memcmp(js + i, keys[k], kl) != 0) continue;
+            size_t j = i + kl;
+            while (j < n && (js[j] == ' ' || js[j] == ':' || js[j] == '\t')) j++;
+            if (j >= n || js[j] != '"' || j + 11 > n) break;
+            const char *d = js + j + 1;    /* YYYY-MM-DD */
+            int ok = d[4] == '-' && d[7] == '-';
+            for (int c = 0; ok && c < 10; c++)
+                if (c != 4 && c != 7 && (d[c] < '0' || d[c] > '9')) ok = 0;
+            if (!ok) break;
+            const uint32_t y = (uint32_t)((d[0]-'0')*1000 + (d[1]-'0')*100 + (d[2]-'0')*10 + (d[3]-'0'));
+            const uint32_t m = (uint32_t)((d[5]-'0')*10 + (d[6]-'0'));
+            const uint32_t dd = (uint32_t)((d[8]-'0')*10 + (d[9]-'0'));
+            if (!bd_year_plausible((int)y) || m < 1 || m > 12 || dd < 1 || dd > 31) break;
+            return y * 10000 + m * 100 + dd;
+        }
+    }
+    return 0;
+}
+
 static inline bd_choice_t bd_choose(bool pinned, const char *recorded, bool gone,
                                     int32_t today, int32_t adopted, int refresh_days)
 {

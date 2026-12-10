@@ -120,7 +120,7 @@ const char *const i18n_keys[] = {
     "listening",
     "looking for maps",
     "low",
-    "map data of %s, from build.protomaps.com",
+    "map data of %s, from source.coop",
     "map download",
     "maps %d%%",
     "medium",

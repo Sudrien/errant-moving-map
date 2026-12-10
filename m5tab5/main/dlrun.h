@@ -43,9 +43,11 @@ typedef struct {
     char     msg[96];           /* why it failed */
 } dlrun_state_t;
 
-/* The four pieces round (lat, lon), from build `build` (YYYYMMDD), into
- * the card. False if one is already running or no task could start. */
-bool dlrun_start(double lat, double lon, const char *build);
+/* The four pieces round (lat, lon), from build `build` (an archive name:
+ * YYYYMMDD, or "v4"), named for map data of `date` (YYYYMMDD), into the
+ * card. False if one is already running, the date is 0, or no task could
+ * start. */
+bool dlrun_start(double lat, double lon, const char *build, uint32_t date);
 
 /* Ask it to stop; the piece under way is removed. */
 void dlrun_cancel(void);
