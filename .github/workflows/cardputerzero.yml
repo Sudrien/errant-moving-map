@@ -64,11 +64,13 @@ jobs:
           pip install --user "cmake==$CMAKE_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Test the map and the extract
+      # Every program a test runs is built here: ctest does not build them,
+      # and a test whose program is missing fails as Not Run (0014).
+      - name: Test the map, the extract and the GNSS linger
         run: |
           cmake --version | head -1
           cmake --preset linux-x86-64
-          cmake --build --preset linux-x86-64-rel --target errant_map_check
+          cmake --build --preset linux-x86-64-rel --target errant_map_check gnss_linger_check
           ctest --test-dir build/linux-x86-64 -C Release --output-on-failure
 
   package:
