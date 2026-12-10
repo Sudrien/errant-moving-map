@@ -34,6 +34,7 @@ private:
     lv_obj_t* title_label_{nullptr};
     lv_obj_t* arrows_label_{nullptr};
     lv_observer_t* page_observer_{nullptr};
+    lv_observer_t* editing_observer_{nullptr};
     lv_obj_t* time_label_{nullptr};
     lv_obj_t* wifi_label_{nullptr};
     lv_obj_t* ethernet_label_{nullptr};

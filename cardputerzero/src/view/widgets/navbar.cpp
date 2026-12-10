@@ -52,6 +52,10 @@ NavBar::~NavBar() {
         lv_observer_remove(pan_observer_);
         pan_observer_ = nullptr;
     }
+    if (editing_observer_) {
+        lv_observer_remove(editing_observer_);
+        editing_observer_ = nullptr;
+    }
 }
 
 void NavBar::build() {
@@ -74,6 +78,7 @@ void NavBar::build() {
     page_observer_ = reactive::observe_obj(core_obj_, view_model_.current_page_subject(), update_icons_cb, this);
     theme_observer_ = reactive::observe_obj(core_obj_, view_model_.dark_mode_subject(), update_icons_cb, this);
     pan_observer_ = reactive::observe_obj(core_obj_, view_model_.pan_subject(), update_icons_cb, this);
+    editing_observer_ = reactive::observe_obj(core_obj_, view_model_.pt_editing_subject(), update_icons_cb, this);
     update_icon_buttons();
 }
 
@@ -150,11 +155,17 @@ void NavBar::update_icon_buttons() {
     const std::array<IconSpec, 5> points_keys = {{
         {"", nullptr},      /* ESC: no key or word of its own */
         {"", nullptr},
-        {"", nullptr},
+        {_("rename"), points_rename_cb},
         {_("save"), points_save_cb},
         {_("guide"), points_guide_cb},
     }};
-    const auto& keys = page == model::AppPage::Info       ? info_keys
+    /* Typing a point's name: the digits are letters, no word stands. */
+    static const std::array<IconSpec, 5> no_keys = {{
+        {"", nullptr}, {"", nullptr}, {"", nullptr}, {"", nullptr}, {"", nullptr},
+    }};
+    const bool typing = page == model::AppPage::Points && view_model_.points_editing();
+    const auto& keys = typing ? no_keys
+                       : page == model::AppPage::Info       ? info_keys
                        : page == model::AppPage::Download ? download_keys
                        : page == model::AppPage::Points   ? points_keys
                        : page == model::AppPage::Settings ? settings_keys
@@ -169,7 +180,7 @@ void NavBar::update_icon_buttons() {
                                          download_go_cb,    show_points_cb,   points_save_cb,    points_guide_cb,
                                          points_up_cb,      points_down_cb,   points_back_cb,
                                          show_settings_cb,  settings_back_cb, settings_change_cb,
-                                         licences_back_cb};
+                                         licences_back_cb,  points_rename_cb};
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         auto& button = icon_buttons_[i];
         if (!button || !button->root()) {
@@ -301,6 +312,10 @@ void NavBar::settings_change_cb(lv_event_t* event) {
 
 void NavBar::licences_back_cb(lv_event_t* event) {
     if (auto* vm = vm_of(event)) vm->show_settings_page();
+}
+
+void NavBar::points_rename_cb(lv_event_t* event) {
+    if (auto* vm = vm_of(event)) vm->points_key(viewmodel::PointsKey::Rename);
 }
 
 void NavBar::update_icons_cb(lv_observer_t* observer, lv_subject_t* subject) {

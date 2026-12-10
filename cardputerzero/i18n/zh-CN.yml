@@ -24,11 +24,15 @@ zh-CN:
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": "%s 可见 %d，信噪比 %d-%d"
     # app/points_page.cpp
+    "%s is now %s": "%s 已改为 %s"
+    # app/points_page.cpp
     "%s kept until exit: could not write the file": "%s 保留到退出：无法写入文件"
     # app/map_downloader.cpp
     "%s of %s": "%s / %s"
     # app/points_page.cpp
     "%s removed until exit: could not write the file": "%s 已删除至退出：无法写入文件"
+    # app/points_page.cpp
+    "%s renamed until exit: could not write the file": "%s 改名至退出为止：无法写入文件"
     # app/map_controller.cpp
     "%s, power %s": "%s，电源%s"
     # app/points_page.cpp
@@ -161,6 +165,8 @@ zh-CN:
     "NO GNSS: PORT NOT OPENED": "无 GNSS：无法打开端口"
     # app/map_controller.cpp
     "NO MAPS: 8, then 8": "无地图：按 8，再按 8"
+    # app/points_page.cpp
+    "New name (%d left). Enter keeps it, ESC cancels.": "新名称（还剩 %d）。回车确认，ESC 取消。"
     # app/map_downloader.cpp
     "No position yet, and no map to centre on: search for a region instead.": "尚无位置，也没有可居中的地图：请改为搜索地区。"
     # app/map_downloader.cpp
@@ -184,11 +190,11 @@ zh-CN:
     # view/widgets/help_popup.cpp
     "Remove the point": "删除地点"
     # view/widgets/help_popup.cpp
+    "Rename it / save a point here": "改名 / 在此保存地点"
+    # view/widgets/help_popup.cpp
     "SETTINGS": "设置"
     # app/map_controller.cpp
     "STARTING GNSS...": "正在启动 GNSS…"
-    # view/widgets/help_popup.cpp
-    "Save a point here": "在此保存地点"
     # view/widgets/help_popup.cpp
     "Saved points / get maps": "保存的地点 / 获取地图"
     # app/app.cpp
@@ -215,6 +221,8 @@ zh-CN:
     "Theme: %s": "主题: %s"
     # app/settings_page.cpp
     "This run only. F on the map as well.": "仅本次。地图上也可按 F。"
+    # app/points_page.cpp
+    "a name needs a letter": "名称不能为空"
     # platform/gnss_receiver.cpp
     "already on": "已开启"
     # app/settings_page.cpp
@@ -237,6 +245,8 @@ zh-CN:
     "list full": "列表已满"
     # view/widgets/navbar.cpp
     "maps": "地图"
+    # app/points_page.cpp
+    "name kept": "名称未变"
     # app/settings_page.cpp
     "night": "夜晚"
     # app/map_controller.cpp, app/points_page.cpp
@@ -259,6 +269,8 @@ zh-CN:
     "points (%d)": "地点（%d）"
     # app/points_page.cpp
     "removed %s": "已删除 %s"
+    # view/widgets/navbar.cpp
+    "rename": "改名"
     # view/widgets/navbar.cpp
     "save": "保存"
     # app/points_page.cpp

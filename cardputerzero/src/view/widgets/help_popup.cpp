@@ -63,7 +63,7 @@ constexpr std::array<HelpRow, 4> kDownloadRows = {{
 constexpr std::array<HelpRow, 5> kPointsRows = {{
     {"ESC", N_("Back to map")},
     {N_("ARROWS ; ."), N_("Choose")},
-    {"7", N_("Save a point here")},
+    {"6 / 7", N_("Rename it / save a point here")},
     {"8", N_("Guide there / stop")},
     {N_("BACKSPACE x2"), N_("Remove the point")},
 }};

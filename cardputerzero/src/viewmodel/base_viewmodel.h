@@ -36,6 +36,7 @@ enum class PointsKey {
     Back = 1,       /* as ESC: the map (no key of its own) */
     Up = 2,         /* 5 */
     Down = 3,       /* 6 */
+    Rename = 6,     /* 6: type a new name for the chosen point */
     Save = 4,       /* 7: a point where the fix is */
     Guide = 5,      /* 8, as Enter: guide to the chosen one, or stop */
 };
@@ -77,6 +78,7 @@ public:
     lv_subject_t* pt_selected_subject();    /* the lit row among them, -1 none */
     lv_subject_t* pt_status_subject();      /* the line under them */
     lv_subject_t* pt_key_subject();         /* PointsKey, set per press, then None */
+    lv_subject_t* pt_editing_subject();     /* a name being typed: keys are letters */
     /* The settings page (app/settings_page.cpp fills them). */
     lv_subject_t* st_rows_subject();        /* every row, '\n' between */
     lv_subject_t* st_selected_subject();    /* the lit row, -1 none */
@@ -117,6 +119,8 @@ public:
     void download_key(DownloadKey key);
     void set_download(const char* query, const char* rows, int selected, const char* status, int progress);
     void points_key(PointsKey key);
+    void set_points_editing(bool editing);
+    bool points_editing() const;
     void set_points(const char* rows, int selected, const char* status);
     void settings_key(SettingsKey key);
     void set_settings(const char* rows, int selected, const char* status);
@@ -148,6 +152,7 @@ private:
     reactive::IntSubject pt_selected_subject_;
     reactive::StringSubject<256> pt_status_subject_;
     reactive::IntSubject pt_key_subject_;
+    reactive::BoolSubject pt_editing_subject_;
     reactive::StringSubject<512> st_rows_subject_;
     reactive::IntSubject st_selected_subject_;
     reactive::StringSubject<256> st_status_subject_;

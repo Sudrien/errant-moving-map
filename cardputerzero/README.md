@@ -55,7 +55,9 @@ lastfix, sun and the NMEA parser.
 - Saved points, as on the Tab5: a point dropped where the fix is, a
   list of them with how far and which way each is, and one to be
   guided to -- a pin on the map, an arrow from the marker towards it
-  wherever it is, and "car: 1.4 km NE" in the status line. Not
+  wherever it is, and "car: 1.4 km NE" in the status line. A point
+  is named from the time it was saved; 6 renames it, up to 23
+  characters. Not
   turn-by-turn, for the Tab5's reason: the maps hold drawing, not a
   road network. The file is the Tab5's own (below).
 - The Tab5's seven languages -- English, 简体中文, 日本語, Español,
@@ -96,6 +98,7 @@ there).
 | --- | --- | --- | --- | --- |
 | ESC | Back to the map | Clear, cancel, back | Back to the map | Back to the map; from licences, to settings |
 | Up / down | Scroll (`;` `.`) | Choose (Fn + arrows only) | Choose (`;` `.`) | Choose (`;` `.`) |
+| 6 | | | Rename the chosen point: type, Enter keeps it, ESC cancels (every key a letter meanwhile) | |
 | 7 | | | Save a point where the fix is | |
 | 8 | | Plan, then download | Guide to the chosen point; on the target, stop | Change the chosen setting; on licences, open them |
 | Backspace | | Delete a letter | Twice: remove the chosen point | |
@@ -284,6 +287,7 @@ after a desktop build to make them again.
 | <img src="./screenshot/errant-map-panned.png" alt="Panned: 4 is centre" width="320" /><br>Panned: 4 is centre | <img src="./screenshot/errant-map-fullscreen.png" alt="Full screen (F)" width="320" /><br>Full screen (F) |
 | <img src="./screenshot/errant-map-guiding.png" alt="Guiding to a saved point" width="320" /><br>Guiding to a saved point | <img src="./screenshot/errant-map-nogps.png" alt="No receiver" width="320" /><br>No receiver |
 | <img src="./screenshot/errant-map-points.png" alt="Saved points" width="320" /><br>Saved points | <img src="./screenshot/errant-map-points-none.png" alt="No saved points yet" width="320" /><br>No saved points yet |
+| <img src="./screenshot/errant-map-points-rename.png" alt="Renaming a point (6)" width="320" /><br>Renaming a point (6) | <img src="./screenshot/errant-map-points-renamed.png" alt="Renamed" width="320" /><br>Renamed |
 | <img src="./screenshot/errant-map-gps.png" alt="The GPS page" width="320" /><br>The GPS page | <img src="./screenshot/errant-map-download.png" alt="Getting maps" width="320" /><br>Getting maps |
 | <img src="./screenshot/errant-map-download-search.png" alt="Searching for a region" width="320" /><br>Searching for a region | <img src="./screenshot/errant-map-download-ready.png" alt="Planned: what it will fetch" width="320" /><br>Planned: what it will fetch |
 | <img src="./screenshot/errant-map-download-done.png" alt="Downloaded" width="320" /><br>Downloaded | <img src="./screenshot/errant-map-settings.png" alt="Settings" width="320" /><br>Settings |

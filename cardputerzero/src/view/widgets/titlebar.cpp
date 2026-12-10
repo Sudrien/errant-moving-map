@@ -84,6 +84,10 @@ TitleBar::~TitleBar() {
         lv_observer_remove(page_observer_);
         page_observer_ = nullptr;
     }
+    if (editing_observer_) {
+        lv_observer_remove(editing_observer_);
+        editing_observer_ = nullptr;
+    }
     if (refresh_timer_) {
         lv_timer_delete(refresh_timer_);
         refresh_timer_ = nullptr;
@@ -131,6 +135,7 @@ void TitleBar::build() {
     }
     reactive::bind_theme(arrows_label_, view_model_.dark_mode_subject(), reactive::ThemeRole::Text);
     page_observer_ = reactive::observe_obj(core_obj_, view_model_.current_page_subject(), page_cb, this);
+    editing_observer_ = reactive::observe_obj(core_obj_, view_model_.pt_editing_subject(), page_cb, this);
 
     auto* status = lv_obj_create(core_obj_);
     lv_obj_remove_style_all(status);
@@ -173,7 +178,7 @@ void TitleBar::build() {
  *
  *   map       all four pan
  *   GPS       ; . scroll
- *   points    ; . choose
+ *   points    ; . choose; none while a name is typed (; . are letters)
  *   settings  ; . choose
  *   licences  ; . scroll
  *   download  none: ; , . are typed into the search (Fn + arrows choose)
@@ -187,8 +192,13 @@ void TitleBar::refresh_arrows() {
         case model::AppPage::Map:
             text = std::string(ICON_CARET_LEFT) + ICON_CARET_UP + ICON_CARET_DOWN + ICON_CARET_RIGHT;
             break;
-        case model::AppPage::Info:
         case model::AppPage::Points:
+            if (view_model_.points_editing()) {
+                break;
+            }
+            text = std::string(ICON_CARET_UP) + ICON_CARET_DOWN;
+            break;
+        case model::AppPage::Info:
         case model::AppPage::Settings:
         case model::AppPage::Licences:
             text = std::string(ICON_CARET_UP) + ICON_CARET_DOWN;

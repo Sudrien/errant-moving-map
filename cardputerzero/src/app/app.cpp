@@ -235,6 +235,14 @@ private:
         }
 
         if (view_model_.current_page() == model::AppPage::Points) {
+            if (points_.editing()) {
+                /* A name being typed: every key is a letter of it, the
+                 * nav bar's digits and ESC (cancel) included. */
+                if (!long_pressed) {
+                    points_.handle_key(key);
+                }
+                return true;
+            }
             if (key >= '4' && key <= '8') {
                 return false;   /* the nav bar's, on every page */
             }

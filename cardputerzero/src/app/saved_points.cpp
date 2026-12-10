@@ -8,6 +8,7 @@
 
 #include "logger.h"
 
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <system_error>
@@ -75,6 +76,16 @@ bool SavedPoints::remove(int i) {
     }
     LOG_INFO("saved points: removed {}", list_.p[i].name);
     wp_remove(&list_, i);
+    ++serial_;
+    return write();
+}
+
+bool SavedPoints::rename(int i, const std::string& name) {
+    if (i < 0 || i >= list_.n || name.empty()) {
+        return false;
+    }
+    LOG_INFO("saved points: {} renamed {}", list_.p[i].name, name);
+    std::snprintf(list_.p[i].name, sizeof(list_.p[i].name), "%s", name.c_str());
     ++serial_;
     return write();
 }

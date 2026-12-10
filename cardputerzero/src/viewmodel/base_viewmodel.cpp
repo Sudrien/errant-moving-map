@@ -38,6 +38,7 @@ BaseViewModel::BaseViewModel()
       pt_selected_subject_(-1),
       pt_status_subject_(""),
       pt_key_subject_(0),
+      pt_editing_subject_(false),
       st_rows_subject_(""),
       st_selected_subject_(-1),
       st_status_subject_(""),
@@ -72,6 +73,7 @@ lv_subject_t* BaseViewModel::st_selected_subject() { return st_selected_subject_
 lv_subject_t* BaseViewModel::st_status_subject() { return st_status_subject_.native(); }
 lv_subject_t* BaseViewModel::st_key_subject() { return st_key_subject_.native(); }
 lv_subject_t* BaseViewModel::licences_subject() { return licences_subject_.native(); }
+lv_subject_t* BaseViewModel::pt_editing_subject() { return pt_editing_subject_.native(); }
 lv_subject_t* BaseViewModel::quit_requested_subject() { return quit_requested_subject_.native(); }
 
 bool BaseViewModel::is_dark_mode() const {
@@ -231,6 +233,14 @@ void BaseViewModel::settings_key(SettingsKey key) {
 
 void BaseViewModel::set_licences(const char* text) {
     licences_subject_.set(text);
+}
+
+void BaseViewModel::set_points_editing(bool editing) {
+    if (pt_editing_subject_.value() != editing) pt_editing_subject_.set(editing);
+}
+
+bool BaseViewModel::points_editing() const {
+    return pt_editing_subject_.value();
 }
 
 void BaseViewModel::request_quit() {

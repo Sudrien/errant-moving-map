@@ -49,6 +49,7 @@ private:
     static void points_up_cb(lv_event_t* event);
     static void points_down_cb(lv_event_t* event);
     static void points_back_cb(lv_event_t* event);
+    static void points_rename_cb(lv_event_t* event);
     static void show_settings_cb(lv_event_t* event);
     static void settings_back_cb(lv_event_t* event);
     static void settings_change_cb(lv_event_t* event);
@@ -62,6 +63,7 @@ private:
     lv_observer_t* page_observer_{nullptr};
     lv_observer_t* theme_observer_{nullptr};
     lv_observer_t* pan_observer_{nullptr};     /* centre / centred */
+    lv_observer_t* editing_observer_{nullptr}; /* a point's name being typed */
 };
 
 } // namespace view::widgets

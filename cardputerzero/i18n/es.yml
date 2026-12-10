@@ -24,11 +24,15 @@ es:
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": "%s %d visibles, SNR %d-%d"
     # app/points_page.cpp
+    "%s is now %s": "%s ahora es %s"
+    # app/points_page.cpp
     "%s kept until exit: could not write the file": "%s se guarda hasta salir: no se pudo escribir el archivo"
     # app/map_downloader.cpp
     "%s of %s": "%s de %s"
     # app/points_page.cpp
     "%s removed until exit: could not write the file": "%s se quita hasta salir: no se pudo escribir el archivo"
+    # app/points_page.cpp
+    "%s renamed until exit: could not write the file": "%s renombrado hasta salir: no se pudo escribir el archivo"
     # app/map_controller.cpp
     "%s, power %s": "%s, alimentación %s"
     # app/points_page.cpp
@@ -161,6 +165,8 @@ es:
     "NO GNSS: PORT NOT OPENED": "SIN GNSS: PUERTO NO ABIERTO"
     # app/map_controller.cpp
     "NO MAPS: 8, then 8": "SIN MAPAS: 8 y luego 8"
+    # app/points_page.cpp
+    "New name (%d left). Enter keeps it, ESC cancels.": "Nombre nuevo (quedan %d). Intro lo guarda, ESC cancela."
     # app/map_downloader.cpp
     "No position yet, and no map to centre on: search for a region instead.": "Aún sin posición ni mapa donde centrar: busca una región."
     # app/map_downloader.cpp
@@ -184,11 +190,11 @@ es:
     # view/widgets/help_popup.cpp
     "Remove the point": "Quitar el punto"
     # view/widgets/help_popup.cpp
+    "Rename it / save a point here": "Renombrar / guardar un punto aquí"
+    # view/widgets/help_popup.cpp
     "SETTINGS": "AJUSTES"
     # app/map_controller.cpp
     "STARTING GNSS...": "INICIANDO GNSS..."
-    # view/widgets/help_popup.cpp
-    "Save a point here": "Guardar un punto aquí"
     # view/widgets/help_popup.cpp
     "Saved points / get maps": "Puntos guardados / obtener mapas"
     # app/app.cpp
@@ -215,6 +221,8 @@ es:
     "Theme: %s": "Tema: %s"
     # app/settings_page.cpp
     "This run only. F on the map as well.": "Solo esta vez. También F en el mapa."
+    # app/points_page.cpp
+    "a name needs a letter": "un nombre necesita una letra"
     # platform/gnss_receiver.cpp
     "already on": "ya encendida"
     # app/settings_page.cpp
@@ -237,6 +245,8 @@ es:
     "list full": "lista llena"
     # view/widgets/navbar.cpp
     "maps": "mapas"
+    # app/points_page.cpp
+    "name kept": "nombre sin cambios"
     # app/settings_page.cpp
     "night": "noche"
     # app/map_controller.cpp, app/points_page.cpp
@@ -259,6 +269,8 @@ es:
     "points (%d)": "puntos (%d)"
     # app/points_page.cpp
     "removed %s": "%s quitado"
+    # view/widgets/navbar.cpp
+    "rename": "renombrar"
     # view/widgets/navbar.cpp
     "save": "guardar"
     # app/points_page.cpp

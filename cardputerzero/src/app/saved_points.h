@@ -42,6 +42,10 @@ public:
     int add(double lat, double lon, int64_t utc);
     /* Point i removed, the target kept on the same point; written. */
     bool remove(int i);
+    /* Point i named `name`, cut to WP_NAME_MAX - 1 bytes; written. False
+     * for no such point or an empty name, or when it could not be
+     * written (kept for this run, as written() says). */
+    bool rename(int i, const std::string& name);
     /* i, or -1 for none; out of range is none. Not written. */
     void set_target(int i);
 

@@ -8,6 +8,9 @@
  *
  *   ESC            back to the map
  *   up / down, ; / .           choose a row
+ *   6              rename the chosen point: type, Enter keeps it,
+ *                  ESC cancels -- while typing every key is a letter,
+ *                  digits and ; . included
  *   7              save a point here (none without a fix: saving 0,0
  *                  is the one failure that looks like success)
  *   8 / Enter      guide to the chosen point; on the target, stop
@@ -42,12 +45,17 @@ public:
     /* A key while the points page is up. True if it was used; false
      * hands it on (ESC leaves the page). */
     bool handle_key(uint32_t key);
+    /* A name being typed: every key is this page's, digits included. */
+    bool editing() const { return editing_; }
 
 private:
     void move(int step);
     void save_here();
     void guide();
     void remove_armed();
+    void start_rename();
+    bool edit_key(uint32_t key);
+    void stop_editing();
     void note(const std::string& text);
     void publish();
 
@@ -60,6 +68,8 @@ private:
     int selected_{0};
     int top_{0};
     int delete_armed_{-1};          /* the row a second Backspace removes */
+    bool editing_{false};
+    std::string draft_;             /* the name as typed so far */
     std::string note_;
     uint32_t note_until_{0};
     lv_timer_t* timer_{nullptr};

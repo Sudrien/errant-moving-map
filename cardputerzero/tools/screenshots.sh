@@ -109,6 +109,8 @@ shot nogps        3500 ''               nofix
 # The other pages, each one key from the map
 shot points       5000 "5$w"             fix light points
 shot points-none  4500 "5$w"
+shot points-rename 7500 "56\\b\\b\\bVan 2;$w"      fix light points
+shot points-renamed 7500 "56\\b\\b\\bVan 2\\n$w"   fix light points
 shot gps          5000 "7$w"
 shot settings     4500 "8$w"
 shot settings-dark 5000 "8\\d\\d\\d$w"   fix dark

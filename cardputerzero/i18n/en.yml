@@ -24,11 +24,15 @@ en:
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": ~
     # app/points_page.cpp
+    "%s is now %s": ~
+    # app/points_page.cpp
     "%s kept until exit: could not write the file": ~
     # app/map_downloader.cpp
     "%s of %s": ~
     # app/points_page.cpp
     "%s removed until exit: could not write the file": ~
+    # app/points_page.cpp
+    "%s renamed until exit: could not write the file": ~
     # app/map_controller.cpp
     "%s, power %s": ~
     # app/points_page.cpp
@@ -161,6 +165,8 @@ en:
     "NO GNSS: PORT NOT OPENED": ~
     # app/map_controller.cpp
     "NO MAPS: 8, then 8": ~
+    # app/points_page.cpp
+    "New name (%d left). Enter keeps it, ESC cancels.": ~
     # app/map_downloader.cpp
     "No position yet, and no map to centre on: search for a region instead.": ~
     # app/map_downloader.cpp
@@ -184,11 +190,11 @@ en:
     # view/widgets/help_popup.cpp
     "Remove the point": ~
     # view/widgets/help_popup.cpp
+    "Rename it / save a point here": ~
+    # view/widgets/help_popup.cpp
     "SETTINGS": ~
     # app/map_controller.cpp
     "STARTING GNSS...": ~
-    # view/widgets/help_popup.cpp
-    "Save a point here": ~
     # view/widgets/help_popup.cpp
     "Saved points / get maps": ~
     # app/app.cpp
@@ -215,6 +221,8 @@ en:
     "Theme: %s": ~
     # app/settings_page.cpp
     "This run only. F on the map as well.": ~
+    # app/points_page.cpp
+    "a name needs a letter": ~
     # platform/gnss_receiver.cpp
     "already on": ~
     # app/settings_page.cpp
@@ -237,6 +245,8 @@ en:
     "list full": ~
     # view/widgets/navbar.cpp
     "maps": ~
+    # app/points_page.cpp
+    "name kept": ~
     # app/settings_page.cpp
     "night": ~
     # app/map_controller.cpp, app/points_page.cpp
@@ -259,6 +269,8 @@ en:
     "points (%d)": ~
     # app/points_page.cpp
     "removed %s": ~
+    # view/widgets/navbar.cpp
+    "rename": ~
     # view/widgets/navbar.cpp
     "save": ~
     # app/points_page.cpp

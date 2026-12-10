@@ -57,6 +57,9 @@ PointsPage::~PointsPage() {
 }
 
 bool PointsPage::handle_key(uint32_t key) {
+    if (editing_) {
+        return edit_key(key);
+    }
     /* Anything but a second Backspace disarms the delete. */
     const bool is_delete = key == LV_KEY_BACKSPACE || key == LV_KEY_DEL;
     if (!is_delete && delete_armed_ >= 0) {
@@ -132,6 +135,54 @@ void PointsPage::guide() {
     view_model_.show_map_page();
 }
 
+/* src: chosen. The file's names are WP_NAME_MAX bytes with the NUL;
+ * printable ASCII, which both devices' fonts draw. */
+void PointsPage::start_rename() {
+    auto& points = map_.points();
+    if (selected_ < 0 || selected_ >= points.count()) {
+        return;
+    }
+    delete_armed_ = -1;
+    draft_ = points.at(selected_).name;
+    editing_ = true;
+    note_.clear();
+    view_model_.set_points_editing(true);
+    publish();
+}
+
+bool PointsPage::edit_key(uint32_t key) {
+    auto& points = map_.points();
+    if (key == LV_KEY_ESC) {
+        stop_editing();
+        note(_("name kept"));
+    } else if (key == LV_KEY_ENTER) {
+        const std::string old = selected_ < points.count() ? points.at(selected_).name : "";
+        if (draft_.empty()) {
+            note(_("a name needs a letter"));
+            publish();
+            return true;
+        }
+        const bool ok = points.rename(selected_, draft_);
+        stop_editing();
+        note(ok ? tr::format(_("%s is now %s"), old.c_str(), points.at(selected_).name)
+                : tr::format(_("%s renamed until exit: could not write the file"), points.at(selected_).name));
+    } else if (key == LV_KEY_BACKSPACE || key == LV_KEY_DEL) {
+        if (!draft_.empty()) {
+            draft_.pop_back();
+        }
+    } else if (key >= 0x20 && key < 0x7f && draft_.size() < WP_NAME_MAX - 1) {
+        draft_ += static_cast<char>(key);
+    }
+    publish();
+    return true;    /* every key is the name's while typing */
+}
+
+void PointsPage::stop_editing() {
+    editing_ = false;
+    draft_.clear();
+    view_model_.set_points_editing(false);
+}
+
 void PointsPage::remove_armed() {
     auto& points = map_.points();
     if (selected_ < 0 || selected_ >= points.count()) {
@@ -202,14 +253,21 @@ void PointsPage::publish() {
             rows += '\n';
         }
         rows += i == target ? "> " : "   ";
-        rows += line;
+        if (editing_ && i == selected_) {
+            rows += draft_ + "_";
+        } else {
+            rows += line;
+        }
     }
     if (n == 0) {
         rows = _("none yet - save here drops one");
     }
 
     std::string status;
-    if (!note_.empty() && static_cast<int32_t>(note_until_ - lv_tick_get()) > 0) {
+    if (editing_) {
+        status = tr::format(_("New name (%d left). Enter keeps it, ESC cancels."),
+                            static_cast<int>(WP_NAME_MAX - 1 - draft_.size()));
+    } else if (!note_.empty() && static_cast<int32_t>(note_until_ - lv_tick_get()) > 0) {
         status = note_;
     } else {
         note_.clear();
@@ -238,6 +296,10 @@ void PointsPage::timer_cb(lv_timer_t* timer) {
 
 void PointsPage::page_cb(lv_observer_t* observer, lv_subject_t* subject) {
     auto* self = static_cast<PointsPage*>(lv_observer_get_user_data(observer));
+    if (self && self->editing_ &&
+        static_cast<model::AppPage>(lv_subject_get_int(subject)) != model::AppPage::Points) {
+        self->stop_editing();     /* left mid-name: nothing renamed */
+    }
     if (self && static_cast<model::AppPage>(lv_subject_get_int(subject)) == model::AppPage::Points) {
         /* Opened on the target if there is one: the row to stop. */
         if (self->map_.points().target() >= 0) {
@@ -263,6 +325,9 @@ void PointsPage::key_cb(lv_observer_t* observer, lv_subject_t* subject) {
             return;
         case viewmodel::PointsKey::Down:
             self->handle_key(LV_KEY_DOWN);
+            return;
+        case viewmodel::PointsKey::Rename:
+            self->start_rename();
             return;
         case viewmodel::PointsKey::Save:
             self->delete_armed_ = -1;

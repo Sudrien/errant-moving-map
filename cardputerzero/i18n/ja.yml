@@ -24,11 +24,15 @@ ja:
     # app/map_controller.cpp
     "%s %d in view, SNR %d-%d": "%s 見える %d、SNR %d-%d"
     # app/points_page.cpp
+    "%s is now %s": "%s を %s に変更"
+    # app/points_page.cpp
     "%s kept until exit: could not write the file": "%s は終了まで保持：ファイルに書き込めません"
     # app/map_downloader.cpp
     "%s of %s": "%s / %s"
     # app/points_page.cpp
     "%s removed until exit: could not write the file": "%s は終了まで削除：ファイルに書き込めません"
+    # app/points_page.cpp
+    "%s renamed until exit: could not write the file": "%s の名前は終了まで: ファイルに書き込めません"
     # app/map_controller.cpp
     "%s, power %s": "%s、電源%s"
     # app/points_page.cpp
@@ -161,6 +165,8 @@ ja:
     "NO GNSS: PORT NOT OPENED": "GNSS なし：ポートを開けない"
     # app/map_controller.cpp
     "NO MAPS: 8, then 8": "地図なし：8、次に 8"
+    # app/points_page.cpp
+    "New name (%d left). Enter keeps it, ESC cancels.": "新しい名前（残り %d）。Enter で決定、ESC で取消。"
     # app/map_downloader.cpp
     "No position yet, and no map to centre on: search for a region instead.": "位置も中心にする地図もありません。地域を検索してください。"
     # app/map_downloader.cpp
@@ -184,11 +190,11 @@ ja:
     # view/widgets/help_popup.cpp
     "Remove the point": "地点を削除"
     # view/widgets/help_popup.cpp
+    "Rename it / save a point here": "名前変更 / ここを保存"
+    # view/widgets/help_popup.cpp
     "SETTINGS": "設定"
     # app/map_controller.cpp
     "STARTING GNSS...": "GNSS 起動中…"
-    # view/widgets/help_popup.cpp
-    "Save a point here": "ここを地点として保存"
     # view/widgets/help_popup.cpp
     "Saved points / get maps": "保存した地点 / 地図の取得"
     # app/app.cpp
@@ -215,6 +221,8 @@ ja:
     "Theme: %s": "テーマ: %s"
     # app/settings_page.cpp
     "This run only. F on the map as well.": "今回のみ。地図では F でも。"
+    # app/points_page.cpp
+    "a name needs a letter": "名前が空です"
     # platform/gnss_receiver.cpp
     "already on": "既にオン"
     # app/settings_page.cpp
@@ -237,6 +245,8 @@ ja:
     "list full": "リストが満杯"
     # view/widgets/navbar.cpp
     "maps": "地図"
+    # app/points_page.cpp
+    "name kept": "名前はそのまま"
     # app/settings_page.cpp
     "night": "夜"
     # app/map_controller.cpp, app/points_page.cpp
@@ -259,6 +269,8 @@ ja:
     "points (%d)": "地点（%d）"
     # app/points_page.cpp
     "removed %s": "%s を削除"
+    # view/widgets/navbar.cpp
+    "rename": "名前"
     # view/widgets/navbar.cpp
     "save": "保存"
     # app/points_page.cpp
