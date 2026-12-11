@@ -110,15 +110,15 @@ void NavBar::create_icon_buttons() {
 
 /* Every page: a word over each of keys 4 to 8, in the screen's
  * language; no key names. Going back is ESC's alone, with no number
- * or word for it on any page. On the map, 4 is centre while panned and a dimmed
- * centred while following, as the Tab5's button is; each other page is
- * one key from the map. Theme and full screen are on the settings page
- * (and F); labels there and on L. */
+ * or word for it on any page. On the map, 4 is centre while panned and full while
+ * following: full screen and a pan are one or the other, so one key
+ * does both, and works with the bars hidden. Each other page is one key
+ * from the map. Theme on the settings page; labels there and on L. */
 void NavBar::update_icon_buttons() {
     const auto page = view_model_.current_page();
     const bool panned = view_model_.panned();
     const std::array<IconSpec, 5> map_keys = {{
-        {panned ? _("centre") : _("centred"), recentre_cb, panned},     /* ESC held 3 s exits */
+        {panned ? _("centre") : _("full"), recentre_cb},     /* ESC held 3 s exits */
         {_("points"), show_points_cb},
         {_("maps"), show_download_cb},
         {_("GPS"), toggle_page_cb},
@@ -218,7 +218,7 @@ void NavBar::toggle_page_cb(lv_event_t* event) {
 void NavBar::recentre_cb(lv_event_t* event) {
     auto* view_model = static_cast<viewmodel::BaseViewModel*>(lv_event_get_user_data(event));
     if (view_model) {
-        view_model->recentre();
+        view_model->centre_or_fullscreen();
     }
 }
 

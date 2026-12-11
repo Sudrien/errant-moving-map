@@ -64,11 +64,13 @@ SettingsPage::~SettingsPage() {
 bool SettingsPage::handle_key(uint32_t key) {
     switch (key) {
         case LV_KEY_UP:
-        case ';':
+        case 'f':
+        case 'F':
             selected_ = (selected_ + kRowCount - 1) % kRowCount;
             break;
         case LV_KEY_DOWN:
-        case '.':
+        case 'x':
+        case 'X':
             selected_ = (selected_ + 1) % kRowCount;
             break;
         case LV_KEY_ENTER:
@@ -156,7 +158,7 @@ void SettingsPage::publish() {
                 status = map_.auto_night() ? _("Day and night follow the sun, with a fix.") : _("8 changes it.");
                 break;
             case kFullscreen:
-                status = _("This run only. F on the map as well.");
+                status = _("This run only. 4 on the map as well; panning leaves it.");
                 break;
             case kLabels:
                 status = _("L on the map as well.");

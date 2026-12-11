@@ -53,10 +53,6 @@ pt:
     "8 changes it.": "8 o muda."
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": "8 baixa para %s. ESC volta."
-    # view/widgets/help_popup.cpp
-    "ARROWS  F  L": "SETAS  F  L"
-    # view/widgets/help_popup.cpp
-    "ARROWS ; .": "SETAS ; ."
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": "Qualquer tecla: voltar à lista; depois ESC para o mapa."
     # app/map_downloader.cpp
@@ -97,6 +93,10 @@ pt:
     "ESC cancels; finished pieces are kept.": "ESC cancela; as peças concluídas ficam."
     # view/widgets/help_popup.cpp
     "Exit": "Sair"
+    # view/widgets/help_popup.cpp
+    "F / X": "F / X"
+    # view/widgets/help_popup.cpp
+    "F X Z C  L": "F X Z C  L"
     # view/widgets/help_popup.cpp
     "FN + ARROWS": "FN + SETAS"
     # app/map_downloader.cpp
@@ -178,7 +178,7 @@ pt:
     # view/widgets/help_popup.cpp
     "POINTS": "PONTOS"
     # view/widgets/help_popup.cpp
-    "Pan, full screen, labels": "Mover, tela cheia, nomes"
+    "Pan, labels": "Mover, nomes"
     # view/widgets/help_popup.cpp
     "Plan, then download": "Planejar e baixar"
     # app/map_controller.cpp
@@ -186,7 +186,7 @@ pt:
     # app/map_downloader.cpp
     "Reading the build's directories...": "Lendo os diretórios da fonte..."
     # view/widgets/help_popup.cpp
-    "Recentre": "Recentrar"
+    "Recentre / full screen": "Recentrar / tela cheia"
     # view/widgets/help_popup.cpp
     "Remove the point": "Remover o ponto"
     # view/widgets/help_popup.cpp
@@ -220,7 +220,7 @@ pt:
     # app/settings_page.cpp
     "Theme: %s": "Tema: %s"
     # app/settings_page.cpp
-    "This run only. F on the map as well.": "Só desta vez. Também F no mapa."
+    "This run only. 4 on the map as well; panning leaves it.": "Só desta vez. Também 4 no mapa; mover o mapa sai dele."
     # app/points_page.cpp
     "a name needs a letter": "um nome precisa de uma letra"
     # platform/gnss_receiver.cpp
@@ -230,11 +230,11 @@ pt:
     # view/widgets/navbar.cpp
     "centre": "centrar"
     # view/widgets/navbar.cpp
-    "centred": "centrado"
-    # view/widgets/navbar.cpp
     "change": "mudar"
     # app/settings_page.cpp
     "day": "dia"
+    # view/widgets/navbar.cpp
+    "full": "cheia"
     # view/widgets/navbar.cpp
     "go": "ir"
     # app/points_page.cpp

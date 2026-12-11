@@ -102,8 +102,8 @@ w='\w\w\w\w\w'      # two seconds of nothing, for a page to settle
 # The map
 shot light        5000 ''
 shot dark         5000 ''               fix dark
-shot panned       5500 ";,$w"
-shot fullscreen   5000 "F$w"
+shot panned       5500 "fz$w"
+shot fullscreen   5000 "4$w"
 shot guiding      6500 "5\\d8$w"         fix light points
 shot nogps        3500 ''               nofix
 # The other pages, each one key from the map

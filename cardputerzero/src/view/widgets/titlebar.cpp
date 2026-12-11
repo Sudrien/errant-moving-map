@@ -173,15 +173,16 @@ void TitleBar::build() {
 }
 
 /*
- * The arrows that do something here without Fn: on the CardputerZero
- * ; , . / are the arrow keys unshifted, except where they would be typed.
+ * The arrows that work here without Fn: F X Z C are up, down, left and
+ * right where these show, besides Fn's arrows; where letters are typed
+ * they are letters, and none show.
  *
- *   map       all four pan
- *   GPS       ; . scroll
- *   points    ; . choose; none while a name is typed (; . are letters)
- *   settings  ; . choose
- *   licences  ; . scroll
- *   download  none: ; , . are typed into the search (Fn + arrows choose)
+ *   map       all four pan (F X Z C)
+ *   GPS       F X scroll
+ *   points    F X choose; none while a name is typed
+ *   settings  F X choose
+ *   licences  F X scroll
+ *   download  none: letters are typed into the search (Fn + arrows choose)
  */
 void TitleBar::refresh_arrows() {
     if (!arrows_label_) {

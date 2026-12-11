@@ -53,10 +53,6 @@ ja:
     "8 changes it.": "8 で変更。"
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": "8 で %s にダウンロード。ESC で戻る。"
-    # view/widgets/help_popup.cpp
-    "ARROWS  F  L": "矢印  F  L"
-    # view/widgets/help_popup.cpp
-    "ARROWS ; .": "矢印 ; ."
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": "任意のキーで一覧へ。ESC で地図へ。"
     # app/map_downloader.cpp
@@ -97,6 +93,10 @@ ja:
     "ESC cancels; finished pieces are kept.": "ESC でキャンセル。完了したピースは残ります。"
     # view/widgets/help_popup.cpp
     "Exit": "終了"
+    # view/widgets/help_popup.cpp
+    "F / X": "F / X"
+    # view/widgets/help_popup.cpp
+    "F X Z C  L": "F X Z C  L"
     # view/widgets/help_popup.cpp
     "FN + ARROWS": "FN + 矢印"
     # app/map_downloader.cpp
@@ -178,7 +178,7 @@ ja:
     # view/widgets/help_popup.cpp
     "POINTS": "地点"
     # view/widgets/help_popup.cpp
-    "Pan, full screen, labels": "移動、全画面、地名"
+    "Pan, labels": "移動、地名"
     # view/widgets/help_popup.cpp
     "Plan, then download": "計画してからダウンロード"
     # app/map_controller.cpp
@@ -186,7 +186,7 @@ ja:
     # app/map_downloader.cpp
     "Reading the build's directories...": "地図データの目録を読み込み中…"
     # view/widgets/help_popup.cpp
-    "Recentre": "中央へ"
+    "Recentre / full screen": "中央へ / 全画面"
     # view/widgets/help_popup.cpp
     "Remove the point": "地点を削除"
     # view/widgets/help_popup.cpp
@@ -220,7 +220,7 @@ ja:
     # app/settings_page.cpp
     "Theme: %s": "テーマ: %s"
     # app/settings_page.cpp
-    "This run only. F on the map as well.": "今回のみ。地図では F でも。"
+    "This run only. 4 on the map as well; panning leaves it.": "今回のみ。地図では 4 でも。地図を動かすと解除。"
     # app/points_page.cpp
     "a name needs a letter": "名前が空です"
     # platform/gnss_receiver.cpp
@@ -230,11 +230,11 @@ ja:
     # view/widgets/navbar.cpp
     "centre": "中央"
     # view/widgets/navbar.cpp
-    "centred": "追従中"
-    # view/widgets/navbar.cpp
     "change": "変更"
     # app/settings_page.cpp
     "day": "昼"
+    # view/widgets/navbar.cpp
+    "full": "全画面"
     # view/widgets/navbar.cpp
     "go": "開始"
     # app/points_page.cpp

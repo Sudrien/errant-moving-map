@@ -149,6 +149,7 @@ bool BaseViewModel::fullscreen() const {
 
 void BaseViewModel::toggle_fullscreen() {
     model_.toggle_fullscreen();
+    pan_subject_.set(pan_subject_.value() + 1);     /* it may have recentred */
     publish_all();
 }
 
@@ -167,6 +168,19 @@ bool BaseViewModel::panned() const {
 void BaseViewModel::pan(int dx, int dy) {
     model_.pan(dx, dy);
     pan_subject_.set(pan_subject_.value() + 1);
+    if (fullscreen_subject_.value() != model_.fullscreen()) {
+        fullscreen_subject_.set(model_.fullscreen());   /* panning left it */
+    }
+}
+
+/* The map's 4 and Enter: back to following when panned, else full
+ * screen on or off -- the two are one or the other (base_model.cpp). */
+void BaseViewModel::centre_or_fullscreen() {
+    if (panned()) {
+        recentre();
+    } else {
+        toggle_fullscreen();
+    }
 }
 
 void BaseViewModel::recentre() {

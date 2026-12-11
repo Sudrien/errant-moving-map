@@ -272,8 +272,8 @@ private:
             if (key >= '4' && key <= '8') {
                 return false;   /* the nav bar's, on every page */
             }
-            if (!long_pressed && (key == LV_KEY_UP || key == LV_KEY_DOWN || key == ';' || key == '.')) {
-                view_model_.scroll_info(key == LV_KEY_DOWN || key == '.' ? 1 : -1);
+            if (!long_pressed && (key == LV_KEY_UP || key == LV_KEY_DOWN || key == 'f' || key == 'F' || key == 'x' || key == 'X')) {
+                view_model_.scroll_info(key == LV_KEY_DOWN || key == 'x' || key == 'X' ? 1 : -1);
             } else if (!long_pressed && key == LV_KEY_ESC) {
                 view_model_.show_settings_page();
             }
@@ -285,8 +285,8 @@ private:
         }
 
         if (!long_pressed && view_model_.current_page() == model::AppPage::Info &&
-            (key == LV_KEY_UP || key == LV_KEY_DOWN || key == ';' || key == '.')) {
-            view_model_.scroll_info(key == LV_KEY_DOWN || key == '.' ? 1 : -1);
+            (key == LV_KEY_UP || key == LV_KEY_DOWN || key == 'f' || key == 'F' || key == 'x' || key == 'X')) {
+            view_model_.scroll_info(key == LV_KEY_DOWN || key == 'x' || key == 'X' ? 1 : -1);
             return true;
         }
 
@@ -318,38 +318,36 @@ private:
     }
 
     /* The map's keys beside the nav bar's 4 to 8: a third of the map per
-     * press each way (the Cardputer keyboards print arrows on ; . , /),
-     * Enter to recentre as 4 does, F for full screen -- which hides the
-     * nav bar, so it needs a key you can find without it -- and L for
-     * labels. */
+     * press each way -- F X Z C up, down, left, right without Fn, or Fn's
+     * arrows -- Enter as 4 (centre, or full screen), and L for labels. */
     bool handle_map_key(uint32_t key) {
         switch (key) {
             case LV_KEY_UP:
-            case ';':
+            case 'f':
+            case 'F':
                 view_model_.pan(0, -1);
                 return true;
             case LV_KEY_DOWN:
-            case '.':
+            case 'x':
+            case 'X':
                 view_model_.pan(0, 1);
                 return true;
             case LV_KEY_LEFT:
-            case ',':
+            case 'z':
+            case 'Z':
                 view_model_.pan(-1, 0);
                 return true;
             case LV_KEY_RIGHT:
-            case '/':
+            case 'c':
+            case 'C':
                 view_model_.pan(1, 0);
                 return true;
             case LV_KEY_ENTER:
-                view_model_.recentre();
+                view_model_.centre_or_fullscreen();
                 return true;
             case 'l':
             case 'L':
                 view_model_.toggle_labels();
-                return true;
-            case 'f':
-            case 'F':
-                view_model_.toggle_fullscreen();
                 return true;
             default:
                 return false;

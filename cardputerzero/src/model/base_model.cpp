@@ -53,8 +53,14 @@ bool BaseModel::fullscreen() const {
     return fullscreen_;
 }
 
+/* Full screen and a manual pan are one or the other: full screen is the
+ * map following you with nothing in the way, so going full screen
+ * recentres, and panning (pan()) leaves it. */
 void BaseModel::toggle_fullscreen() {
     fullscreen_ = !fullscreen_;
+    if (fullscreen_) {
+        recentre();
+    }
 }
 
 int BaseModel::pan_x() const {
@@ -66,6 +72,7 @@ int BaseModel::pan_y() const {
 }
 
 void BaseModel::pan(int dx, int dy) {
+    fullscreen_ = false;
     pan_x_ += dx;
     pan_y_ += dy;
 }

@@ -53,10 +53,6 @@ en:
     "8 changes it.": ~
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": ~
-    # view/widgets/help_popup.cpp
-    "ARROWS  F  L": ~
-    # view/widgets/help_popup.cpp
-    "ARROWS ; .": ~
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": ~
     # app/map_downloader.cpp
@@ -97,6 +93,10 @@ en:
     "ESC cancels; finished pieces are kept.": ~
     # view/widgets/help_popup.cpp
     "Exit": ~
+    # view/widgets/help_popup.cpp
+    "F / X": ~
+    # view/widgets/help_popup.cpp
+    "F X Z C  L": ~
     # view/widgets/help_popup.cpp
     "FN + ARROWS": ~
     # app/map_downloader.cpp
@@ -178,7 +178,7 @@ en:
     # view/widgets/help_popup.cpp
     "POINTS": ~
     # view/widgets/help_popup.cpp
-    "Pan, full screen, labels": ~
+    "Pan, labels": ~
     # view/widgets/help_popup.cpp
     "Plan, then download": ~
     # app/map_controller.cpp
@@ -186,7 +186,7 @@ en:
     # app/map_downloader.cpp
     "Reading the build's directories...": ~
     # view/widgets/help_popup.cpp
-    "Recentre": ~
+    "Recentre / full screen": ~
     # view/widgets/help_popup.cpp
     "Remove the point": ~
     # view/widgets/help_popup.cpp
@@ -220,7 +220,7 @@ en:
     # app/settings_page.cpp
     "Theme: %s": ~
     # app/settings_page.cpp
-    "This run only. F on the map as well.": ~
+    "This run only. 4 on the map as well; panning leaves it.": ~
     # app/points_page.cpp
     "a name needs a letter": ~
     # platform/gnss_receiver.cpp
@@ -230,11 +230,11 @@ en:
     # view/widgets/navbar.cpp
     "centre": ~
     # view/widgets/navbar.cpp
-    "centred": ~
-    # view/widgets/navbar.cpp
     "change": ~
     # app/settings_page.cpp
     "day": ~
+    # view/widgets/navbar.cpp
+    "full": ~
     # view/widgets/navbar.cpp
     "go": ~
     # app/points_page.cpp

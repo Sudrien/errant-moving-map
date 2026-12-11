@@ -25,26 +25,26 @@ struct HelpRow {
 
 constexpr std::array<HelpRow, 5> kMapRows = {{
     {N_("HOLD ESC 3 s"), N_("Exit")},
-    {N_("4 / ENTER"), N_("Recentre")},
+    {N_("4 / ENTER"), N_("Recentre / full screen")},
     {"5 / 6", N_("Saved points / get maps")},
     {"7 / 8", N_("GPS / settings")},
-    {N_("ARROWS  F  L"), N_("Pan, full screen, labels")},
+    {N_("F X Z C  L"), N_("Pan, labels")},
 }};
 
 constexpr std::array<HelpRow, 2> kInfoRows = {{
     {"ESC", N_("Back to map")},
-    {N_("ARROWS ; ."), N_("Scroll")},
+    {N_("F / X"), N_("Scroll")},
 }};
 
 constexpr std::array<HelpRow, 3> kSettingsRows = {{
     {"ESC", N_("Back to map")},
-    {N_("ARROWS ; ."), N_("Choose")},
+    {N_("F / X"), N_("Choose")},
     {N_("8 / ENTER"), N_("Change")},
 }};
 
 constexpr std::array<HelpRow, 2> kLicencesRows = {{
     {"ESC", N_("Back to settings")},
-    {N_("ARROWS ; ."), N_("Scroll")},
+    {N_("F / X"), N_("Scroll")},
 }};
 
 struct HelpPage {
@@ -62,7 +62,7 @@ constexpr std::array<HelpRow, 4> kDownloadRows = {{
 
 constexpr std::array<HelpRow, 5> kPointsRows = {{
     {"ESC", N_("Back to map")},
-    {N_("ARROWS ; ."), N_("Choose")},
+    {N_("F / X"), N_("Choose")},
     {"6 / 7", N_("Rename it / save a point here")},
     {"8", N_("Guide there / stop")},
     {N_("BACKSPACE x2"), N_("Remove the point")},

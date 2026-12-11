@@ -68,11 +68,13 @@ bool PointsPage::handle_key(uint32_t key) {
     }
     switch (key) {
         case LV_KEY_UP:
-        case ';':
+        case 'f':
+        case 'F':
             move(-1);
             break;
         case LV_KEY_DOWN:
-        case '.':
+        case 'x':
+        case 'X':
             move(1);
             break;
         case LV_KEY_ENTER:

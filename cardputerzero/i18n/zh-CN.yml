@@ -53,10 +53,6 @@ zh-CN:
     "8 changes it.": "按 8 更改。"
     # app/map_downloader.cpp
     "8 downloads to %s. ESC back.": "按 8 下载到 %s。ESC 返回。"
-    # view/widgets/help_popup.cpp
-    "ARROWS  F  L": "方向键  F  L"
-    # view/widgets/help_popup.cpp
-    "ARROWS ; .": "方向键 ; ."
     # app/map_downloader.cpp
     "Any key: back to the list; then ESC for the map.": "任意键：返回列表；再按 ESC 回到地图。"
     # app/map_downloader.cpp
@@ -97,6 +93,10 @@ zh-CN:
     "ESC cancels; finished pieces are kept.": "ESC 取消；已完成的块会保留。"
     # view/widgets/help_popup.cpp
     "Exit": "退出"
+    # view/widgets/help_popup.cpp
+    "F / X": "F / X"
+    # view/widgets/help_popup.cpp
+    "F X Z C  L": "F X Z C  L"
     # view/widgets/help_popup.cpp
     "FN + ARROWS": "FN + 方向键"
     # app/map_downloader.cpp
@@ -178,7 +178,7 @@ zh-CN:
     # view/widgets/help_popup.cpp
     "POINTS": "地点"
     # view/widgets/help_popup.cpp
-    "Pan, full screen, labels": "平移、全屏、地名"
+    "Pan, labels": "平移、地名"
     # view/widgets/help_popup.cpp
     "Plan, then download": "规划，然后下载"
     # app/map_controller.cpp
@@ -186,7 +186,7 @@ zh-CN:
     # app/map_downloader.cpp
     "Reading the build's directories...": "正在读取地图源的目录…"
     # view/widgets/help_popup.cpp
-    "Recentre": "回到中心"
+    "Recentre / full screen": "回到中心 / 全屏"
     # view/widgets/help_popup.cpp
     "Remove the point": "删除地点"
     # view/widgets/help_popup.cpp
@@ -220,7 +220,7 @@ zh-CN:
     # app/settings_page.cpp
     "Theme: %s": "主题: %s"
     # app/settings_page.cpp
-    "This run only. F on the map as well.": "仅本次。地图上也可按 F。"
+    "This run only. 4 on the map as well; panning leaves it.": "仅本次。地图上也可按 4；平移地图即退出。"
     # app/points_page.cpp
     "a name needs a letter": "名称不能为空"
     # platform/gnss_receiver.cpp
@@ -230,11 +230,11 @@ zh-CN:
     # view/widgets/navbar.cpp
     "centre": "居中"
     # view/widgets/navbar.cpp
-    "centred": "跟随中"
-    # view/widgets/navbar.cpp
     "change": "更改"
     # app/settings_page.cpp
     "day": "白天"
+    # view/widgets/navbar.cpp
+    "full": "全屏"
     # view/widgets/navbar.cpp
     "go": "开始"
     # app/points_page.cpp

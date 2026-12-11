@@ -72,32 +72,33 @@ this receiver. The LoRa radio on the Cap is not used.
 ## Keys
 
 Along the bottom, each key's word sits over it, in the screen's
-language. On the map, 4 to 8: *centre* (a dimmed *centred* while the
-map follows you), *points, maps, GPS, settings* -- every other page is
-one key from the map, and ESC goes back from each -- it has no number
-or word of its own. The number
-keys are never up and down: where the arrow keys do something without
-Fn, carets after the title say which -- all four on the map, up and
-down on the GPS, points and settings pages, none on the download page,
-where `;` `,` `.` `/` are typed into the search (Fn + arrows choose
+language. On the map, 4 to 8: *centre* while panned, *full* while the
+map follows you -- full screen and a pan are one or the other: going
+full screen recentres, and panning leaves it -- then *points, maps,
+GPS, settings*. Every other page is one key from the map, and ESC goes
+back from each; it has no number or word of its own. The number keys
+are never up and down: where carets show after the title, F X Z C are
+up, down, left and right without Fn (Fn's arrows work too) -- all four
+on the map, up and down on the GPS, points, settings and licences
+pages. Where letters are typed -- the download page's search, a point's
+new name -- they are letters, and no carets show (Fn + arrows choose
 there).
 
 | Key | Map page |
 | --- | --- |
 | Hold ESC 3 s | Exit |
-| 4, Enter | Follow the position again |
+| 4, Enter | Panned: follow the position again. Following: full screen on and off (title and nav bars hidden; keys still work) |
 | 5 | Saved points |
 | 6 | Get maps |
 | 7 | GPS page |
 | 8 | Settings |
-| Arrows, `;` `,` `.` `/` | Pan a third of the map |
-| F | Full screen (title and nav bars hidden; keys still work) |
+| F X Z C, Fn + arrows | Pan a third of the map (and leave full screen) |
 | L | Labels on and off |
 
 | Key | GPS page | Download page | Points page | Settings page |
 | --- | --- | --- | --- | --- |
 | ESC | Back to the map | Clear, cancel, back | Back to the map | Back to the map; from licences, to settings |
-| Up / down | Scroll (`;` `.`) | Choose (Fn + arrows only) | Choose (`;` `.`) | Choose (`;` `.`) |
+| Up / down | Scroll (F X) | Choose (Fn + arrows only) | Choose (F X) | Choose (F X) |
 | 6 | | | Rename the chosen point: type, Enter keeps it, ESC cancels (every key a letter meanwhile) | |
 | 7 | | | Save a point where the fix is | |
 | 8 | | Plan, then download | Guide to the chosen point; on the target, stop | Change the chosen setting; on licences, open them |
@@ -284,7 +285,7 @@ after a desktop build to make them again.
 | | |
 | --- | --- |
 | <img src="./screenshot/errant-map-light.png" alt="The map, following the fix" width="320" /><br>The map, following the fix | <img src="./screenshot/errant-map-dark.png" alt="At night" width="320" /><br>At night |
-| <img src="./screenshot/errant-map-panned.png" alt="Panned: 4 is centre" width="320" /><br>Panned: 4 is centre | <img src="./screenshot/errant-map-fullscreen.png" alt="Full screen (F)" width="320" /><br>Full screen (F) |
+| <img src="./screenshot/errant-map-panned.png" alt="Panned: 4 is centre" width="320" /><br>Panned: 4 is centre | <img src="./screenshot/errant-map-fullscreen.png" alt="Full screen (4)" width="320" /><br>Full screen (4) |
 | <img src="./screenshot/errant-map-guiding.png" alt="Guiding to a saved point" width="320" /><br>Guiding to a saved point | <img src="./screenshot/errant-map-nogps.png" alt="No receiver" width="320" /><br>No receiver |
 | <img src="./screenshot/errant-map-points.png" alt="Saved points" width="320" /><br>Saved points | <img src="./screenshot/errant-map-points-none.png" alt="No saved points yet" width="320" /><br>No saved points yet |
 | <img src="./screenshot/errant-map-points-rename.png" alt="Renaming a point (6)" width="320" /><br>Renaming a point (6) | <img src="./screenshot/errant-map-points-renamed.png" alt="Renamed" width="320" /><br>Renamed |

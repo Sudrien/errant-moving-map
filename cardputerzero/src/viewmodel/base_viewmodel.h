@@ -111,6 +111,7 @@ public:
     bool panned() const;
     void pan(int dx, int dy);
     void recentre();
+    void centre_or_fullscreen();
 
     /* From the map controller, which reads the receiver. */
     void set_status(const char* text, FixState state);
