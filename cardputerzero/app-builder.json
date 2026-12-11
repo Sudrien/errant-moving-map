@@ -5,7 +5,16 @@
   "description": "Offline moving map for CardputerZero with the Cap LoRa-1262 GNSS receiver",
   "store": {
     "summary": "Offline Protomaps tiles on your card, your position from the Cap LoRa-1262.",
-    "description": "Vector maps from Protomaps PMTiles archives in ~/maps, drawn on the device -- downloaded on the device itself: a country or state, or the four map pieces around you -- with your position from the Cap LoRa-1262's GNSS receiver. Labels, a day and night palette that follows the sun, panning, full screen, and the receiver's detail. Saved points, named as you like, with a pin and an arrow to the one you are going to. The last good fix is kept and shown before the next one. In the background: after the map ends, a small process keeps the Cap powered for a few minutes (5 by default; off, 1, 5 or 15 in settings), so starting the map again fixes in seconds instead of half a minute, then switches it off. In seven languages, by LANG: English, Chinese, Japanese, Spanish, Portuguese, French and Italian. The map code is Errant Moving Map for M5Tab5's, built unchanged.",
+    "description": "Vector maps in Protomaps' PMTiles format in ~/maps, drawn on the device -- downloaded on the device itself: a country, region, or the 4 tiles closest to your location according to your Cap LoRa-1262's GNSS receiver.
+    Labels, a day and night palette that follows the sun, panning, full screen, and the GNSS technical details.
+    
+    Save points, and get guidance back to them. (NOT turn by turn. Yet.)
+    
+    In the background: after the app is closed, a small process keeps the Cap powered for a few minutes (5 by default; off, 1, 5 or 15 in settings), so starting the map again fixes your location in seconds instead of half a minute, then switches it off.
+    
+    In seven languages, following system LANG: English, Chinese, Japanese, Spanish, Portuguese, French and Italian.
+    
+    Also available for M5Tab5 + M135.",
     "categories": [
       "Hardware & IoT",
       "Lifestyle"
