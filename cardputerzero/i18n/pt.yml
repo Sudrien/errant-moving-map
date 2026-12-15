@@ -69,8 +69,12 @@ pt:
     "Back to settings": "Voltar aos ajustes"
     # app/points_page.cpp
     "Backspace again removes %s": "Backspace de novo remove %s"
+    # app/app.cpp
+    "Brightness %d%%": "Brilho %d%%"
     # app/map_downloader.cpp
     "Cancelled.": "Cancelado."
+    # app/app.cpp
+    "Cannot change the brightness": "Não é possível alterar o brilho"
     # view/widgets/help_popup.cpp
     "Change": "Mudar"
     # view/widgets/help_popup.cpp

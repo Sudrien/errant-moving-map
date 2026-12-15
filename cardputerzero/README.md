@@ -105,6 +105,7 @@ there).
 | Backspace | | Delete a letter | Twice: remove the chosen point | |
 | HELP | The keys, on screen |
 | PrtSc | Screenshot to `~/Pictures/Screenshots` |
+| Fn + U, Fn + I | Screen dimmer, brighter, on every page: 10 to 100 % in tens, as the launcher's; held, it goes on. The launcher's own setting is not changed, and comes back at the next start of the device |
 
 ## Getting maps
 
@@ -194,8 +195,9 @@ Which point is being guided to is not kept, as on the Tab5.
 In the simulator, `ERRANT_MAPS=<path>` adds an archive,
 `ERRANT_GNSS_DEVICE=<tty>` reads a receiver (a USB GPS on a PC, or a
 pty) and `ERRANT_GNSS_POWER=<file>` stands in for the Cap's power
-switch (`ERRANT_GNSS_LINGER=<s>` sets the linger), `ERRANT_START_PAGE=info|download|points|settings|licences` starts on that page, `ERRANT_CONFIG=<file>` reads and writes that config instead of the repository's,
+switch (`ERRANT_GNSS_LINGER=<s>` sets the linger), `ERRANT_BACKLIGHT=<dir>`, with `brightness` and `max_brightness` in it, for the backlight's, `ERRANT_START_PAGE=info|download|points|settings|licences` starts on that page, `ERRANT_CONFIG=<file>` reads and writes that config instead of the repository's,
 `ERRANT_KEYS` types keys (`\n` Enter, `\e` ESC, `\d` down, `\h` help,
+`\+` and `\-` the brightness keys,
 `\w` a pause, ...), and `ERRANT_SCREENSHOT_AFTER_MS=<ms>` takes a
 screenshot that long after start and quits -- how the screenshots above
 were made. `LANG=ja_JP.UTF-8 ./errant_map` shows a language. The

@@ -2473,6 +2473,30 @@ their rows.
 *Not checked:* a CardputerZero -- the clock, battery and Wi-Fi there,
 which the desktop fakes.
 
+### 0118 -- the CardputerZero's brightness keys
+
+Fn + U and Fn + I, dimmer and brighter, on every page. The launcher
+does this on its own pages, but pauses its keys while an app runs, and
+the kernel only reports them (KEY_BRIGHTNESSDOWN, KEY_BRIGHTNESSUP).
+
+`src/platform/backlight.cpp` writes `/sys/class/backlight/backlight`,
+the launcher's path, in the launcher's steps: 10 to 100 % in tens, from
+whatever is in force. A toast says the level. Held, they go on: the two
+keys whose evdev repeats are let through.
+
+**No permission of ours.** The file is root's, but Raspberry Pi OS's own
+raspberrypi-sys-mods (60-backlight.rules) gives it to the video group.
+Debian's brightnessctl and brightness-udev would add nothing here. A
+write refused is a toast, and the reason in the log.
+
+**Not kept across a restart.** The launcher sets its own saved level as
+it starts; its configuration is not written here.
+
+*Checked:* ctest, with `backlight_check` new (the workflow builds it);
+the simulator on plain files (`ERRANT_BACKLIGHT`); linux_input.cpp's
+device half compiled on the host. *Not checked:* a CardputerZero -- the
+keys' codes, the repeat, the group on its image.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

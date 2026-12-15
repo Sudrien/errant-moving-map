@@ -69,8 +69,12 @@ ja:
     "Back to settings": "設定へ戻る"
     # app/points_page.cpp
     "Backspace again removes %s": "もう一度 BS で %s を削除"
+    # app/app.cpp
+    "Brightness %d%%": "明るさ %d%%"
     # app/map_downloader.cpp
     "Cancelled.": "キャンセルしました。"
+    # app/app.cpp
+    "Cannot change the brightness": "明るさを変更できません"
     # view/widgets/help_popup.cpp
     "Change": "変更"
     # view/widgets/help_popup.cpp

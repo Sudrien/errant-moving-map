@@ -176,9 +176,9 @@ uint32_t fn_key_for(char key) {
         case 'e':
             return SDLK_AUDIONEXT;
         case 'u':
-            return SDLK_BRIGHTNESSDOWN;
+            return platform::kKeyBrightnessDown;
         case 'i':
-            return SDLK_BRIGHTNESSUP;
+            return platform::kKeyBrightnessUp;
         case 'o':
             return SDLK_F11;
         case 'p':
@@ -280,9 +280,9 @@ std::string output_key_name(uint32_t key) {
             return "volume-down";
         case SDLK_VOLUMEUP:
             return "volume-up";
-        case SDLK_BRIGHTNESSDOWN:
+        case platform::kKeyBrightnessDown:
             return "brightness-down";
-        case SDLK_BRIGHTNESSUP:
+        case platform::kKeyBrightnessUp:
             return "brightness-up";
         case platform::kKeyHelp:
             return "help";

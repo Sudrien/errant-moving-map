@@ -69,8 +69,12 @@ fr:
     "Back to settings": "Retour aux réglages"
     # app/points_page.cpp
     "Backspace again removes %s": "Retour arrière encore : retire %s"
+    # app/app.cpp
+    "Brightness %d%%": "Luminosité %d %%"
     # app/map_downloader.cpp
     "Cancelled.": "Annulé."
+    # app/app.cpp
+    "Cannot change the brightness": "Impossible de changer la luminosité"
     # view/widgets/help_popup.cpp
     "Change": "Changer"
     # view/widgets/help_popup.cpp
