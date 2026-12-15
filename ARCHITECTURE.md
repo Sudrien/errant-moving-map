@@ -2451,6 +2451,28 @@ app-builder.json. app-builder.json's store gains locales: title and
 summary in the six other languages. The store's script passes the new
 .deb and rejects the old.
 
+### 0116 -- the CardputerZero's title line is the Store's; its arrows red
+
+As Lothesome Audio Analyzer's (its 0058 and 0059), whose titlebar.cpp and
+`store_assets/` these are: the CardputerZero Store's top bar
+(CardputerZero/launcher, cp0_lvgl's `UIAppTopBar`, ca86b12). 20 px, black
+by day and by night; the title in the Store's gold; Ethernet's mark and
+Wi-Fi's four bars, each only when connected; the clock and the battery on
+the Store's tabs, at 55 %, "--" with no battery, pale yellow while
+charging, blinking under 3 %.
+
+Not Lothesome's: the arrows are red (#FF3333), not the title's gold, and
+which show on which page is the map's own, as before. Day stays: only the
+title line is black in it.
+
+The 10 px given back go to the content, 120 px rather than 110: more map,
+and most of a line more on the GPS and licences pages. The lists keep
+their rows.
+
+*Checked:* ctest; the simulator on every page (`tools/screenshots.sh`).
+*Not checked:* a CardputerZero -- the clock, battery and Wi-Fi there,
+which the desktop fakes.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

@@ -22,7 +22,7 @@ void InfoScreen::build_content(lv_obj_t* content) {
     lv_obj_set_style_pad_hor(label, 8, 0);
     lv_obj_set_style_pad_top(label, 4, 0);
     lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
-    /* 11 px: seven lines and the constellations in 110 px, mostly; up
+    /* 11 px: seven lines and the constellations in 120 px, mostly; up
      * and down scroll the rest (a long line wraps in some languages). */
     auto* font = assets().load_standard_font(11, app::StandardFontWeight::Regular);
     lv_obj_set_style_text_font(label, font ? font : &lv_font_montserrat_12, 0);

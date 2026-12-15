@@ -77,7 +77,7 @@ map follows you -- full screen and a pan are one or the other: going
 full screen recentres, and panning leaves it -- then *points, maps,
 GPS, settings*. Every other page is one key from the map, and ESC goes
 back from each; it has no number or word of its own. The number keys
-are never up and down: where carets show after the title, F X Z C are
+are never up and down: where red carets show after the title, F X Z C are
 up, down, left and right without Fn (Fn's arrows work too) -- all four
 on the map, up and down on the GPS, points, settings and licences
 pages. Where letters are typed -- the download page's search, a point's
@@ -341,5 +341,7 @@ Before publishing to the store, `app-builder.json`'s `categories`,
 ## Licence
 
 MIT. The template is M5Stack's, MIT (`LICENSE`); its fonts are under
-their own licences (`assets/fonts/LICENSE.txt`). Map data on your card
+their own licences (`assets/fonts/LICENSE.txt`). The title line's art --
+the clock's and battery's tabs, the Ethernet mark -- is the CardputerZero
+Store's, M5Stack's, MIT (`src/view/widgets/store_assets/`). Map data on your card
 is the map provider's (for Protomaps builds, OpenStreetMap's ODbL).

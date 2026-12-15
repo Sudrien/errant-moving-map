@@ -17,7 +17,7 @@ namespace screen {
 namespace {
 
 /* src: Noto Sans CJK's lines (the device's font) are about 1.45 times
- * its size: 17 px at 12. In 110 px between the bars: a 25 px search line
+ * its size: 17 px at 12. In 120 px between the bars: a 25 px search line
  * (the theme's Button role pads it 3 px and borders it 1), three 17 px
  * rows, a 4 px bar, a 17 px status line. */
 constexpr int kQueryH = 25;

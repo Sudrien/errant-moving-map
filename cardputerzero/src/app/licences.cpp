@@ -42,6 +42,7 @@ std::string licences_text() {
     line(_("Software"));
     line("  Errant Moving Map " ERRANT_MAP_VERSION ", MIT");
     line("  CardputerZero/template (M5Stack), MIT");
+    line("  CardputerZero/launcher (M5Stack), title line art, MIT");
     line(tr::format("  LVGL %d.%d.%d, MIT", LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR, LVGL_VERSION_PATCH));
     line(tr::format("  {fmt} %d.%d.%d, MIT", FMT_VERSION / 10000, FMT_VERSION / 100 % 100, FMT_VERSION % 100));
     line(tr::format("  zlib %s, zlib", zlibVersion()));

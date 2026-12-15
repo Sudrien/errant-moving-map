@@ -16,7 +16,7 @@ namespace screen {
 namespace {
 
 /* src: download_screen.cpp's 17 px rows (Noto Sans CJK at 12): five of
- * them and the status line in the 110 px between the bars. */
+ * them and the status line in the 120 px between the bars. */
 constexpr int kRowH = 17;
 constexpr int kTopPad = 3;
 

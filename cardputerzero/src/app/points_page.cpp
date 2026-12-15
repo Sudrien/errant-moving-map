@@ -14,7 +14,7 @@
 namespace app {
 namespace {
 
-/* src: view/screens/points_screen.cpp's rows, five in the 110 px
+/* src: view/screens/points_screen.cpp's rows, five in the 120 px
  * between the bars over its status line. */
 constexpr int kRows = 5;
 
