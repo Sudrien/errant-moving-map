@@ -3,7 +3,9 @@
 An offline moving map for the
 
 - M5Stack [Tab5](https://docs.m5stack.com/en/core/Tab5) with the [M135 GNSS module](https://docs.m5stack.com/en/module/Module_GNSS), or the
+-- at https://burner.m5stack.com/6F3SR9
 - M5Stack [CardputerZero](https://docs.m5stack.com/en/CardputerZero) with [LoRa-1262 Cap](https://docs.m5stack.com/en/cap/Cap_LoRa-1262)
+-- at https://cardputer.cc/#/apps/ERRA
 
 (Other GPS module combinations are possible but untested)
 
