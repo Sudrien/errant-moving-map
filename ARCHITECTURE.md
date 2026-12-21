@@ -2497,6 +2497,24 @@ the simulator on plain files (`ERRANT_BACKLIGHT`); linux_input.cpp's
 device half compiled on the host. *Not checked:* a CardputerZero -- the
 keys' codes, the repeat, the group on its image.
 
+### 0119 -- the CardputerZero's Sym and Shift
+
+With Sym the CardputerZero's keyboard sends codes borrowed from other
+keys, and no Shift: 39, a US keyboard's `;`, for `#`. Defeatist Music
+Player learnt it on a board (its c7a005d); here a `-`, `'`, `.` or `,`
+in the region search or a point's name did nothing, or typed something
+else. They are read by M5Stack's own map now
+(m5stack/m5stack-linux-dtoverlays, `tca8418_keypad_m5stack_keymap.map`),
+on the board's keyboard alone, which is the one on I2C.
+
+Shift was not read at all, so a point could not be named with a capital
+but in the simulator. A key lets go as what it pressed as, though Shift
+may have been let go of first.
+
+*Checked:* linux_input.cpp's device half on the host against LVGL 9.5,
+a pipe for the keyboard: all 32 marks, Shift, and a USB keyboard's `;`
+and `.` as they were. *Not checked:* a CardputerZero; the whole build.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
