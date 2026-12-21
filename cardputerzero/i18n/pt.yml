@@ -134,7 +134,7 @@ pt:
     # view/widgets/help_popup.cpp
     "HOLD ESC 3 s": "SEG. ESC 3 s"
     # app/app.cpp
-    "Hold %s to exit": "Segure %s para sair"
+    "Hold ESC for 3s to exit.": "Segure Esc por 3 s para sair"
     # app/map_downloader.cpp
     "It was already there; nothing was downloaded.": "Já estava lá; nada foi baixado."
     # view/widgets/help_popup.cpp

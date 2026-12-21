@@ -134,7 +134,7 @@ ja:
     # view/widgets/help_popup.cpp
     "HOLD ESC 3 s": "ESC 3 秒長押し"
     # app/app.cpp
-    "Hold %s to exit": "%s 長押しで終了"
+    "Hold ESC for 3s to exit.": "Esc を 3 秒長押しで終了"
     # app/map_downloader.cpp
     "It was already there; nothing was downloaded.": "既にあります。何もダウンロードしていません。"
     # view/widgets/help_popup.cpp

@@ -86,7 +86,7 @@ there).
 
 | Key | Map page |
 | --- | --- |
-| Hold ESC 3 s | Exit |
+| Hold ESC 3 s | Exit, from any page, typing or help included. Half a second in, a card says so; let go before the 3 s, nothing happens. A tap on the map shows the card |
 | 4, Enter | Panned: follow the position again. Following: full screen on and off (title and nav bars hidden; keys still work) |
 | 5 | Saved points |
 | 6 | Get maps |

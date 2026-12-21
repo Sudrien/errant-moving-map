@@ -134,7 +134,7 @@ zh-CN:
     # view/widgets/help_popup.cpp
     "HOLD ESC 3 s": "长按 ESC 3 秒"
     # app/app.cpp
-    "Hold %s to exit": "长按 %s 退出"
+    "Hold ESC for 3s to exit.": "按住 Esc 3 秒退出"
     # app/map_downloader.cpp
     "It was already there; nothing was downloaded.": "文件已存在；未下载任何内容。"
     # view/widgets/help_popup.cpp

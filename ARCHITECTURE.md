@@ -2532,6 +2532,28 @@ package built with it (0.9.0~pre1), and the validator; `dpkg
 --compare-versions` puts it before 0.9.0. *Not checked:* the workflows on
 GitHub.
 
+### 0121 -- ESC held 3 s exits, on every page of the CardputerZero's
+
+On every page: held 3 s it exits, from help, a page's list or while typing
+too. It was from the map alone, with a toast. Half a second
+in, "Hold ESC for 3s to exit." is drawn over whatever is shown: the
+CardputerZero Store's card, to Defeatist Music Player's numbers (its 9050).
+
+`src/view/widgets/exit_card.cpp` is the card and what ESC is doing, the same
+file in Errant, Lothesome, Spurious, Updoit and Ipdoit. ESC's own work --
+back, clear, cancel -- is done when it is let go, so holding it does not do
+that first; let go after the card is up, it does nothing. A tap where there
+is nowhere to go back to shows the card, until a key.
+Leaving while a map downloads cancels it, as closing always did: whole
+pieces are kept, the one in progress is not.
+
+The string is new, in Defeatist's words for it; "Hold %s to exit" is gone.
+
+*Checked:* in the simulator, by real key presses: held 1.2 s and let go,
+tapped, held 2.6 s (still running) and 3.4 s (gone), on the map, the
+points and download pages with letters typed, and in help; ctest. *Not checked:* a
+CardputerZero.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

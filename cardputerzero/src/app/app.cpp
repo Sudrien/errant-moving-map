@@ -9,6 +9,7 @@
 #include "application_config.h"
 #include "asset_manager.h"
 #include "backlight.h"
+#include "exit_card.h"
 #include "help_popup.h"
 #include "map_controller.h"
 #include "map_downloader.h"
@@ -157,9 +158,11 @@ public:
           points_(points),
           settings_(settings),
           toast_(std::make_unique<view::widgets::Toast>(lv_layer_top(), view_model, assets)),
-          help_popup_(std::make_unique<view::widgets::HelpPopup>(lv_layer_top(), view_model, assets)) {
+          help_popup_(std::make_unique<view::widgets::HelpPopup>(lv_layer_top(), view_model, assets)),
+          exit_card_(std::make_unique<view::widgets::ExitCard>(lv_layer_top(), assets, [] { return std::string(_("Hold ESC for 3s to exit.")); })) {
         toast_->build();
         help_popup_->build();
+        exit_card_->build();
         platform::set_global_key_listener(global_key_listener, this);
         platform::set_key_release_listener(key_release_listener, this);
     }
@@ -179,6 +182,18 @@ public:
 
 private:
     bool handle_key(uint32_t key, bool long_pressed) {
+        // ESC is the card's, on every page: held 3 s it exits, and a tap is
+        // escape()'s when it is let go.
+        if (key == LV_KEY_ESC && long_pressed) {
+            if (exit_card_->holding()) {
+                view_model_.request_quit();
+            }
+            return true;
+        }
+        if (!long_pressed && key != platform::kKeyPrintScreen && exit_card_->press(key)) {
+            return true;
+        }
+
         if (key == platform::kKeyPrintScreen) {
             if (!long_pressed) {
                 const auto result = platform::screenshot::capture_active_screen();
@@ -235,9 +250,6 @@ private:
         }
 
         if (help_popup_->visible()) {
-            if (key == LV_KEY_ESC && !long_pressed) {
-                help_popup_->hide();
-            }
             return true;
         }
 
@@ -245,11 +257,8 @@ private:
             if (key >= '4' && key <= '8') {
                 return false;   /* the nav bar's, on every page */
             }
-            if (long_pressed || downloader_.handle_key(key)) {
-                return true;
-            }
-            if (key == LV_KEY_ESC) {
-                view_model_.show_map_page();
+            if (!long_pressed) {
+                downloader_.handle_key(key);
             }
             return true;
         }
@@ -257,7 +266,7 @@ private:
         if (view_model_.current_page() == model::AppPage::Points) {
             if (points_.editing()) {
                 /* A name being typed: every key is a letter of it, the
-                 * nav bar's digits and ESC (cancel) included. */
+                 * nav bar's digits included. */
                 if (!long_pressed) {
                     points_.handle_key(key);
                 }
@@ -266,11 +275,8 @@ private:
             if (key >= '4' && key <= '8') {
                 return false;   /* the nav bar's, on every page */
             }
-            if (long_pressed || points_.handle_key(key)) {
-                return true;
-            }
-            if (key == LV_KEY_ESC) {
-                view_model_.show_map_page();
+            if (!long_pressed) {
+                points_.handle_key(key);
             }
             return true;
         }
@@ -279,11 +285,8 @@ private:
             if (key >= '4' && key <= '8') {
                 return false;   /* the nav bar's, on every page */
             }
-            if (long_pressed || settings_.handle_key(key)) {
-                return true;
-            }
-            if (key == LV_KEY_ESC) {
-                view_model_.show_map_page();
+            if (!long_pressed) {
+                settings_.handle_key(key);
             }
             return true;
         }
@@ -294,8 +297,6 @@ private:
             }
             if (!long_pressed && (key == LV_KEY_UP || key == LV_KEY_DOWN || key == 'f' || key == 'F' || key == 'x' || key == 'X')) {
                 view_model_.scroll_info(key == LV_KEY_DOWN || key == 'x' || key == 'X' ? 1 : -1);
-            } else if (!long_pressed && key == LV_KEY_ESC) {
-                view_model_.show_settings_page();
             }
             return true;
         }
@@ -310,31 +311,35 @@ private:
             return true;
         }
 
-        const bool is_escape = key == LV_KEY_ESC;
-        /* Exit: ESC held 3 s on the map, the usual convention; no key or
-         * label of its own. */
-        if (!is_escape) {
-            return false;
-        }
+        return false;
+    }
 
-        if (long_pressed) {
-            if (exit_key_pressed_ == key && exit_armed_) {
-                toast_->hide();
-                view_model_.request_quit();
-            }
+    /* ESC tapped: out of help, or what the page does with it, or back. */
+    void escape() {
+        if (help_popup_->visible()) {
+            help_popup_->hide();
+            return;
         }
-        else {
-            exit_key_pressed_ = key;
-            exit_armed_ = view_model_.current_page() == model::AppPage::Map;
-            if (exit_armed_) {
-                const auto parts = split_at_s(_("Hold %s to exit"));
-                toast_->show_persistent_highlighted(parts.first,
-                                                    "ESC",
-                                                    parts.second,
-                                                    view::widgets::ToastTone::Warning);
-            }
+        switch (view_model_.current_page()) {
+            case model::AppPage::Download:
+                if (!downloader_.handle_key(LV_KEY_ESC)) {
+                    view_model_.show_map_page();
+                }
+                break;
+            case model::AppPage::Points:    /* a name being typed: cancel */
+                if (!points_.handle_key(LV_KEY_ESC)) {
+                    view_model_.show_map_page();
+                }
+                break;
+            case model::AppPage::Settings:
+                if (!settings_.handle_key(LV_KEY_ESC)) {
+                    view_model_.show_map_page();
+                }
+                break;
+            case model::AppPage::Licences: view_model_.show_settings_page(); break;
+            case model::AppPage::Info: view_model_.show_map_page(); break;
+            case model::AppPage::Map: exit_card_->tell(); break;    /* nowhere else to go */
         }
-        return true;
     }
 
     /* The map's keys beside the nav bar's 4 to 8: a third of the map per
@@ -375,18 +380,9 @@ private:
     }
 
     void handle_release(uint32_t key) {
-        if (key != exit_key_pressed_) {
-            return;
+        if (key == LV_KEY_ESC && exit_card_->release()) {
+            escape();
         }
-
-        if (exit_armed_) {
-            toast_->hide();
-        } else if (key == LV_KEY_ESC &&
-                   view_model_.current_page() == model::AppPage::Info) {
-            view_model_.show_map_page();
-        }
-        exit_key_pressed_ = 0;
-        exit_armed_ = false;
     }
 
     static bool global_key_listener(uint32_t key,
@@ -410,8 +406,7 @@ private:
     SettingsPage& settings_;
     std::unique_ptr<view::widgets::Toast> toast_;
     std::unique_ptr<view::widgets::HelpPopup> help_popup_;
-    uint32_t exit_key_pressed_{0};
-    bool exit_armed_{false};
+    std::unique_ptr<view::widgets::ExitCard> exit_card_;
 };
 
 #if !USE_DESKTOP
