@@ -12,8 +12,9 @@ set(APP_DISPLAY_NAME "ErrantMap" CACHE STRING "Human-readable application name u
 # must match (the validator), since _ is not allowed in a Debian name.
 set(APP_DEBIAN_PACKAGE_NAME "errant-map" CACHE STRING "Debian package name, and the package file's")
 # Empty: Debian version <version>. A tag's suffix (v0.3.0-pre1) sets it,
-# from the workflow.
-set(APP_DEBIAN_REVISION "" CACHE STRING "Debian package revision/vendor suffix; empty for none")
+# from the workflow, and makes 0.3.0~pre1, which apt puts before 0.3.0;
+# 0.3.0-pre1 would be after it. The file's name has no ~: GitHub changes it.
+set(APP_DEBIAN_REVISION "" CACHE STRING "Debian prerelease suffix (pre1); empty for none")
 set(APP_DEBIAN_ARCHITECTURE "arm64" CACHE STRING "Debian package architecture")
 # Deliberately a placeholder: the store rejects packages whose Maintainer is
 # still a template/M5Stack identity, so set your own name and email here.
@@ -132,7 +133,7 @@ set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/LICENS
 set(CPACK_DEBIAN_PACKAGE_NAME "${APP_DEBIAN_PACKAGE_NAME}")
 set(CPACK_DEBIAN_PACKAGE_VERSION "${PROJECT_VERSION}")
 if(APP_DEBIAN_REVISION)
-    set(CPACK_DEBIAN_PACKAGE_RELEASE "${APP_DEBIAN_REVISION}")
+    string(APPEND CPACK_DEBIAN_PACKAGE_VERSION "~${APP_DEBIAN_REVISION}")
 endif()
 set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "${APP_DEBIAN_ARCHITECTURE}")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "${APP_MAINTAINER}")

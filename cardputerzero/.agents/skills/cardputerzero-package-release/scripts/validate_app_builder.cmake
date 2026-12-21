@@ -198,8 +198,10 @@ if(DEFINED PACKAGE_FILE AND NOT PACKAGE_FILE STREQUAL "")
             else()
                 set(package_revision_prefix "${manifest_version}-")
                 string(FIND "${package_version}" "${package_revision_prefix}" revision_prefix_index)
+                string(FIND "${package_version}" "${manifest_version}~" prerelease_prefix_index)
                 if(NOT package_version STREQUAL manifest_version AND
-                   NOT revision_prefix_index EQUAL 0)
+                   NOT revision_prefix_index EQUAL 0 AND
+                   NOT prerelease_prefix_index EQUAL 0)
                     add_validation_error(
                         "Debian version '${package_version}' does not match manifest '${manifest_version}'"
                     )

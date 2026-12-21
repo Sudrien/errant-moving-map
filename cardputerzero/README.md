@@ -325,9 +325,9 @@ CardputerZero package* → *Run workflow* builds any ref, and adds to a
 tag's release if asked. Each package is attested:
 `gh attestation verify <file> --repo Sudrien/errant-moving-map`.
 The package's version is the tag's: `v0.2.1` builds
-`errant-map_0.2.1_arm64.deb`, and a suffix is the Debian revision
-(`v0.3.0-pre1` builds `errant-map_0.3.0_pre1_arm64.deb`, version
-`0.3.0-pre1`). The workflow stamps it into its own checkout's
+`errant-map_0.2.1_arm64.deb`, and a suffix is a prerelease, on
+GitHub and to apt (`v0.3.0-pre1` builds `errant-map_0.3.0_pre1_arm64.deb`,
+version `0.3.0~pre1`, which `0.3.0` replaces). The workflow stamps it into its own checkout's
 `project()` and `app-builder.json`, and once the package is released it
 commits a plain `vX.Y.Z` to main's two files too (as
 github-actions[bot]), so `czdev publish` and local builds see the

@@ -169,6 +169,7 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.ref }}
           name: ${{ steps.ver.outputs.ref }}
+          prerelease: ${{ contains(steps.ver.outputs.ref, '-') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
