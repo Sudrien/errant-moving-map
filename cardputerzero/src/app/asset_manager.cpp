@@ -35,8 +35,11 @@ constexpr const char* kNotoSansCjkRegular =
 constexpr const char* kNotoSansCjkBold =
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc";
 /* Debian's fonts-noto-cjk has Bold, not Medium (that is in -extra). */
-constexpr const char* kNotoSansCjkBoldDesktop =
+constexpr const char* kNotoSansCjkBoldDebian =
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc";
+/* The launcher's own (package applaunch), where there is no Noto. */
+constexpr const char* kAlibabaPuHuiTi =
+    "/usr/share/APPLaunch/share/font/AlibabaPuHuiTi-3-55-Regular.ttf";
 
 bool path_exists(const std::filesystem::path& path) {
     std::error_code ec;
@@ -171,18 +174,18 @@ lv_font_t* AssetManager::load_standard_font(uint32_t size, StandardFontWeight we
     const char* path = weight == StandardFontWeight::Regular
                            ? kNotoSansCjkRegular
                            : kNotoSansCjkBold;
-#if USE_DESKTOP
-    /* The device's font, where a Linux desktop has it installed
-     * (fonts-noto-cjk), so the simulator draws translations as the
-     * device does; else LVGL's built-in ASCII font, as before. */
     if (!path_exists(path) && weight != StandardFontWeight::Regular) {
-        path = kNotoSansCjkBoldDesktop;
+        path = kNotoSansCjkBoldDebian;
     }
+    if (!path_exists(path)) {
+        path = kAlibabaPuHuiTi;
+    }
+    /* The package depends on both; a Linux desktop may have neither, and
+     * the simulator then has LVGL's built-in ASCII font. */
     if (!path_exists(path)) {
         LV_UNUSED(size);
         return nullptr;
     }
-#endif
     auto* font = load_font(path, size);
     if (font) {
         font->fallback = fallback_font(size);

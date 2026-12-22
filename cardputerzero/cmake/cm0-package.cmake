@@ -143,6 +143,9 @@ set(APP_DEBIAN_DEPENDS "libc6, libstdc++6, libgcc-s1, libfreetype6, libpng16-16,
 if(FMT_INCLUDE_DIR AND FMT_LIBRARY)
     string(APPEND APP_DEBIAN_DEPENDS ", libfmt10")
 endif()
+# Chinese and Japanese: Noto Sans CJK, and AlibabaPuHuiTi, which no Debian
+# package has: the launcher's, applaunch, does.
+string(APPEND APP_DEBIAN_DEPENDS ", fonts-noto-cjk, applaunch")
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "${APP_DEBIAN_DEPENDS}")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)
 set(CPACK_DEBIAN_PACKAGE_CONTROL_STRICT_PERMISSION TRUE)

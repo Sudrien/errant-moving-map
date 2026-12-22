@@ -203,7 +203,9 @@ screenshot that long after start and quits -- how the screenshots above
 were made. `LANG=ja_JP.UTF-8 ./errant_map` shows a language. The
 simulator draws text in the device's font, Noto Sans CJK, where the
 desktop has it (`sudo apt install fonts-noto-cjk`); without it, LVGL's
-built-in ASCII font, and Chinese and Japanese show as boxes.
+built-in ASCII font, and Chinese and Japanese show as boxes. The package
+depends on it, and on `applaunch`, the launcher, whose AlibabaPuHuiTi is
+used where Noto is not found.
 
 ### Translations
 

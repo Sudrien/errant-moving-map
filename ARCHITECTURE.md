@@ -2554,6 +2554,21 @@ tapped, held 2.6 s (still running) and 3.4 s (gone), on the map, the
 points and download pages with letters typed, and in help; ctest. *Not checked:* a
 CardputerZero.
 
+### 0122 -- Noto Sans CJK and AlibabaPuHuiTi, depended on
+
+The CardputerZero's package named no font, and without Noto Sans CJK its
+Chinese and Japanese were boxes. It depends on `fonts-noto-cjk` now, and on
+`applaunch`, the launcher, as no Debian package has AlibabaPuHuiTi.
+
+`asset_manager.cpp` asked the device for Noto's Medium, which is in Debian's
+`fonts-noto-cjk-extra`; it takes Bold, which `fonts-noto-cjk` has, where
+there is no Medium, and AlibabaPuHuiTi where there is no Noto.
+
+*Checked:* the simulator in
+Japanese with Noto and its -extra, with Noto as the package brings it (Bold
+is what loads), with AlibabaPuHuiTi alone, and with neither; the arm64 package builds, with both in Depends, and passes the
+validator. *Not checked:* a CardputerZero.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the
