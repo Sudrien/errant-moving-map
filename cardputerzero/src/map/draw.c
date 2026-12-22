@@ -9,6 +9,7 @@
 #include <stdbool.h>
 
 #include "font5x7.h"
+#include "latin.h"
 
 static inline void put(canvas_t *c, int x, int y, uint16_t col)
 {
@@ -47,15 +48,18 @@ void draw_line(canvas_t *c, double x0, double y0, double x1, double y1, double h
         }
 }
 
-/* The next character: ASCII as itself, anything else '?', and the
- * pointer past it. */
+/* The next character: ASCII as itself, a Latin letter with marks as the
+ * letter, anything else '?', and the pointer past it. */
 static int next_char(const char **s)
 {
     const unsigned char b = (unsigned char)**s;
     (*s)++;
     if (b < 0x80) return b >= 0x20 && b <= 0x7e ? b : '?';
+    char base = 0;
+    if ((b & 0xe0) == 0xc0 && ((unsigned char)**s & 0xc0) == 0x80)
+        base = latin_base((uint32_t)(b & 0x1f) << 6 | ((unsigned char)**s & 0x3f));
     while ((**s & 0xc0) == 0x80) (*s)++;
-    return '?';
+    return base ? base : '?';
 }
 
 int text_w(const char *s, int scale)

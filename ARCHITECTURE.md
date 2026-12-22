@@ -2599,6 +2599,16 @@ f2d388f found it. The device has no group, so it was the simulator's alone.
 
 *Checked:* the simulator under Xvfb, ENTER pressed twice, before and after.
 
+### 0125 -- names on the map without their accents, not with '?'
+
+The CardputerZero draws place names in a 5 x 7 font of ASCII, and each letter
+with a mark was a '?': Orl?ans, ??d?. They lose the mark now: Orleans, Lodz.
+The table is the region search's, `kLatin`, moved to `src/map/latin.c` for both.
+U+00C0 to U+024F, so not Vietnamese's own letters; other scripts are '?' still.
+
+*Checked:* `errant_map_check`, longer, fails without this; ctest. *Not
+checked:* a real map; a CardputerZero.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

@@ -26,8 +26,9 @@ void draw_rect(canvas_t *c, int x, int y, int w, int h, uint16_t col);
 void draw_disc(canvas_t *c, int cx, int cy, int r, uint16_t col);
 void draw_line(canvas_t *c, double x0, double y0, double x1, double y1, double half, uint16_t col);
 
-/* Text at (x, y), top-left, `scale` times the 5 x 7 cell. UTF-8: each
- * character outside ASCII is one '?'. */
+/* Text at (x, y), top-left, `scale` times the 5 x 7 cell. UTF-8: a
+ * Latin letter with marks is drawn without them, any other character
+ * outside ASCII is one '?'. */
 void draw_text(canvas_t *c, int x, int y, const char *s, int scale, uint16_t col);
 
 /* Its width in pixels, as maplabel_width_fn wants. */

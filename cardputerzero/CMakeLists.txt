@@ -426,6 +426,7 @@ add_library(errant_map_engine STATIC
     "${ERRANT_TAB5_MAIN}/waypoints.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/draw.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/font5x7.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/map/latin.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/map_engine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/pmtiles_extract.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map/mini_json.cpp"

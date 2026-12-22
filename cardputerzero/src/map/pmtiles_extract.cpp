@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "pmtiles_extract.h"
+#include "latin.h"
 
 #include <algorithm>
 #include <cmath>
@@ -858,18 +859,6 @@ std::string data_date(const std::string& meta, const std::string& url) {
     return "";
 }
 
-// U+00C0..U+024F with their marks removed, from Python's unicodedata NFD
-// (and the few with no decomposition by hand: AE O-stroke D-stroke L-stroke
-// sharp-s thorn...). '*' is not a letter.
-static const char kLatin[] =
-    "AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo*ouuuuyty"
-    "AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIi**JjKkkLlLlLl*"
-    "*LlNnNnNn*NnOoOoOoOoRrRrRrSsSsSsSsTtTt**UuUuUuUuUuUuWwYyYZzZzZzs"
-    "********************************Oo*************Uu***************"
-    "*************AaIiOoUuUuUuUuUu*AaAa****GgKkOoOo**j***Gg**NnAa****"
-    "AaAaEeEeIiIiOoOoRrRrUuUuSsTt**Hh******AaEeOoOoOoOoYy************"
-    "****************";
-
 std::string fold(const std::string& s) {
     std::string out;
     for (size_t i = 0; i < s.size();) {
@@ -882,8 +871,8 @@ std::string fold(const std::string& s) {
         size_t n = (c & 0xe0) == 0xc0 ? 2 : (c & 0xf0) == 0xe0 ? 3 : (c & 0xf8) == 0xf0 ? 4 : 1;
         if (i + n > s.size()) n = s.size() - i;
         uint32_t cp = n == 2 ? (c & 0x1fu) << 6 | (static_cast<unsigned char>(s[i + 1]) & 0x3fu) : 0;
-        if (n == 2 && cp >= 0xc0 && cp < 0xc0 + sizeof(kLatin) - 1 && kLatin[cp - 0xc0] != '*') {
-            out += static_cast<char>(std::tolower(static_cast<unsigned char>(kLatin[cp - 0xc0])));
+        if (const char base = latin_base(cp)) {
+            out += static_cast<char>(std::tolower(static_cast<unsigned char>(base)));
         } else {
             out.append(s, i, n);
         }

@@ -302,6 +302,25 @@ void extracting(const char* fixture, const std::string& workdir) {
     CHECK(!fs::exists(path) && !fs::exists(path + ".part"), "a cancel leaves nothing behind");
 }
 
+/* A name's letters lose their marks; what the font has no letter for is
+ * one '?' a character. Drawn, so that it is what the map shows. */
+void lettering() {
+    auto same = [](const char* a, const char* b) {
+        std::vector<uint16_t> pa(200 * 10), pb(200 * 10);
+        canvas_t ca{pa.data(), 200, 10}, cb{pb.data(), 200, 10};
+        draw_text(&ca, 1, 1, a, 1, 0xffff);
+        draw_text(&cb, 1, 1, b, 1, 0xffff);
+        return pa == pb && text_w(a, 1) == text_w(b, 1);
+    };
+    CHECK(same("Orl\xc3\xa9" "ans", "Orleans"), "e acute");
+    CHECK(same("\xc3\x89vry", "Evry"), "a capital stays one");
+    CHECK(same("\xc5\x81\xc3\xb3" "d\xc5\xba", "Lodz"), "Polish");
+    CHECK(same("Malm\xc3\xb6", "Malmo"), "o umlaut");
+    CHECK(same("3 \xc3\x97 4", "3 ? 4"), "a sign that is no letter");
+    CHECK(same("\xe6\x9d\xb1\xe4\xba\xac", "??"), "one mark a character");
+    CHECK(same("a\xc3", "a?"), "cut short");
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -309,6 +328,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: errant_map_check OUT.ppm ARCHIVE.pmtiles WORKDIR\n");
         return 2;
     }
+    lettering();
     ids();
     covering();
     naming();
