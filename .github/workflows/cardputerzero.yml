@@ -70,7 +70,7 @@ jobs:
         run: |
           cmake --version | head -1
           cmake --preset linux-x86-64
-          cmake --build --preset linux-x86-64-rel --target errant_map_check gnss_linger_check backlight_check
+          cmake --build --preset linux-x86-64-rel --target errant_map_check gnss_linger_check backlight_check input_check
           ctest --test-dir build/linux-x86-64 -C Release --output-on-failure
 
   package:

@@ -30,6 +30,10 @@ void set_key_release_listener(KeyReleaseListener listener, void* user_data);
 void clear_key_release_listener(KeyReleaseListener listener, void* user_data);
 void set_global_key_listener(GlobalKeyListener listener, void* user_data);
 void clear_global_key_listener(GlobalKeyListener listener, void* user_data);
+// Which keys go on while held, as pressed again and again: asked as a key goes
+// down and at each repeat. The brightness keys always do.
+using RepeatFilter = bool (*)(uint32_t key, void* user_data);
+void set_repeat_filter(RepeatFilter filter, void* user_data);
 const char* describe_key(uint32_t key);
 
 } // namespace platform

@@ -2569,6 +2569,27 @@ Japanese with Noto and its -extra, with Noto as the package brings it (Bold
 is what loads), with AlibabaPuHuiTi alone, and with neither; the arm64 package builds, with both in Depends, and passes the
 validator. *Not checked:* a CardputerZero.
 
+### 0123 -- held keys go on, and keyboards come and go, on the CardputerZero
+
+A key held did nothing more on the board, the brightness keys included. The
+app waited for the keyboard's own repeats, and M5Stack's overlays do not set
+`keypad,autorepeat` (m5stack-linux-dtoverlays, `scripts/kbd-serial/README.md`),
+so there are none. `linux_input.cpp` makes them on a timer, after 500 ms and
+then every 50, the launcher's numbers, and leaves out a USB keyboard's own.
+
+Up and down go on, and Backspace where a name or a search is typed. Not on
+the points page, where a second Backspace removes the point, nor the map's
+arrows, a third of the map each. Which keys go on is `ShortcutController::repeats()`'s
+to say, asked before a key is acted on and at each repeat, so that one which
+leaves a page does nothing on the next.
+
+A USB keyboard plugged in while it runs is taken, and one pulled out let go,
+its key with it: Defeatist Music Player's watch on `/dev/input`.
+
+*Checked:* `input_check`, new in ctest: the board's side of `linux_input.cpp`
+on pipes for devices, also not as root; the simulator and the arm64 package
+build. *Not checked:* a CardputerZero, or which keys go on page by page there.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

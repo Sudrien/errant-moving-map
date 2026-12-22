@@ -1,5 +1,6 @@
 #include "linux_input.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -11,12 +12,17 @@
 #include <fcntl.h>
 #include <linux/input.h>
 #include <string>
+#include <sys/inotify.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
+#include <vector>
 #endif
 
 #ifndef APP_KEY_INPUT_DEVICE
 #define APP_KEY_INPUT_DEVICE ""
+#endif
+#ifndef APP_KEY_INPUT_DIR
+#define APP_KEY_INPUT_DIR "/dev/input"
 #endif
 
 namespace platform {
@@ -35,12 +41,20 @@ KeyReleaseListener key_release_listener = nullptr;
 void* key_release_listener_user_data = nullptr;
 GlobalKeyListener global_key_listener = nullptr;
 void* global_key_listener_user_data = nullptr;
+RepeatFilter repeat_filter = nullptr;
+void* repeat_filter_user_data = nullptr;
+bool hold_repeats = false;
+uint32_t repeated_at = 0;
 
 constexpr uint32_t kLongPressMs = 3000;   /* hold ESC to exit */
+constexpr uint32_t kRepeatDelayMs = 500;
+constexpr uint32_t kRepeatEveryMs = 50;   // both the launcher's
 
 #if !USE_DESKTOP
 struct EvdevKeypad {
     int fd{-1};
+    std::string name;  // event5
+    bool gone{false};  // unplugged: for watch_devices to delete
     bool built_in{false};
     bool shift{false};
     /* A key lets go as what it pressed as, though Shift may have changed
@@ -53,6 +67,9 @@ struct EvdevKeypad {
     uint32_t router_key{0};
     bool router_pressed{false};
 };
+
+std::vector<lv_indev_t*> keypads;
+int watch_fd = -1;
 #endif
 
 size_t nav_key_to_index(uint32_t key) {
@@ -104,9 +121,13 @@ void dispatch_nav_key(uint32_t key) {
     lv_obj_send_event(button, LV_EVENT_CLICKED, nullptr);
 }
 
-/* Held, these go on stepping, as on the launcher's pages. */
+// Held, these go on stepping: the brightness, as on the launcher's pages, and
+// what the page says. The board's keyboard sends no repeats of its own (its
+// overlay does not set keypad,autorepeat), so the timer makes them, and a USB
+// keyboard's are left out.
 bool repeats(uint32_t key) {
-    return key == kKeyBrightnessDown || key == kKeyBrightnessUp;
+    return key == kKeyBrightnessDown || key == kKeyBrightnessUp ||
+           (repeat_filter && repeat_filter(key, repeat_filter_user_data));
 }
 
 bool emit_global_key(uint32_t key, bool long_pressed) {
@@ -114,7 +135,22 @@ bool emit_global_key(uint32_t key, bool long_pressed) {
            global_key_listener(key, describe_key(key), long_pressed, global_key_listener_user_data);
 }
 
+void send_repeat() {
+    if (!pressed_key || !hold_repeats || lv_tick_elaps(press_started_at) < kRepeatDelayMs ||
+        lv_tick_elaps(repeated_at) < kRepeatEveryMs) {
+        return;
+    }
+    // The page may have changed under the key.
+    if (!repeats(pressed_key)) {
+        hold_repeats = false;
+        return;
+    }
+    repeated_at = lv_tick_get();
+    emit_global_key(pressed_key, false);
+}
+
 void long_press_timer_cb(lv_timer_t*) {
+    send_repeat();
     if (!pressed_key || long_press_sent || lv_tick_elaps(press_started_at) < kLongPressMs) {
         return;
     }
@@ -127,7 +163,7 @@ void long_press_timer_cb(lv_timer_t*) {
 
 void ensure_long_press_timer() {
     if (!long_press_timer) {
-        long_press_timer = lv_timer_create(long_press_timer_cb, 40, nullptr);
+        long_press_timer = lv_timer_create(long_press_timer_cb, 25, nullptr);
     }
     if (long_press_timer) {
         lv_timer_resume(long_press_timer);
@@ -141,14 +177,15 @@ void route_key_state(uint32_t key, bool pressed) {
         pressed_key = key;
         press_started_at = lv_tick_get();
         long_press_sent = false;
+        // Before the key is acted on: one that leaves the page does not go on
+        // to do something else on the next.
+        hold_repeats = repeats(key);
+        repeated_at = press_started_at;
         pressed_key_consumed = emit_global_key(key, false);
         ensure_long_press_timer();
         if (!pressed_key_consumed) {
             dispatch_nav_key(key);
         }
-    }
-    else if (pressed && repeats(key)) {
-        emit_global_key(key, false);
     }
     else if (!pressed && last_key_pressed && pressed_key == key) {
         if (key_release_listener) {
@@ -324,8 +361,9 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
     }
 
     input_event input{};
-    while (read(keypad->fd, &input, sizeof(input)) == sizeof(input)) {
-        if (input.type != EV_KEY) {
+    ssize_t got;
+    while ((got = read(keypad->fd, &input, sizeof(input))) == sizeof(input)) {
+        if (input.type != EV_KEY || input.value == 2) { // a repeat: send_repeat() makes them
             continue;
         }
 
@@ -342,7 +380,7 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
         if (input.value != 1 && input.code == keypad->down_code) {
             key = keypad->down_key;
         }
-        if (!key || (input.value == 2 && !repeats(key))) {
+        if (!key) {
             continue;
         }
         if (input.value == 1) {
@@ -359,6 +397,10 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
         break;
     }
 
+    if (got < 0 && errno == ENODEV) {
+        keypad->gone = true;
+    }
+
     data->key = keypad->key;
     data->state = keypad->state;
 }
@@ -370,15 +412,17 @@ void evdev_delete_cb(lv_event_t* event) {
         return;
     }
 
+    keypads.erase(std::remove(keypads.begin(), keypads.end(), indev), keypads.end());
     if (keypad->fd >= 0) {
         close(keypad->fd);
     }
     delete keypad;
 }
 
-lv_indev_t* create_keypad_from_fd(int fd) {
+lv_indev_t* create_keypad_from_fd(int fd, const char* name) {
     auto* keypad = new EvdevKeypad;
     keypad->fd = fd;
+    keypad->name = name;
     keypad->built_in = is_built_in(fd);
 
     auto* indev = lv_indev_create();
@@ -393,6 +437,7 @@ lv_indev_t* create_keypad_from_fd(int fd) {
     lv_indev_set_driver_data(indev, keypad);
     lv_indev_add_event_cb(indev, evdev_delete_cb, LV_EVENT_DELETE, nullptr);
     attach_key_router(indev);
+    keypads.push_back(indev);
     return indev;
 }
 
@@ -413,7 +458,72 @@ lv_indev_t* try_create_keypad(const char* path) {
     }
 
     LV_LOG_INFO("using evdev key input %s", path);
-    return create_keypad_from_fd(fd);
+    const char* slash = std::strrchr(path, '/');
+    return create_keypad_from_fd(fd, slash ? slash + 1 : path);
+}
+
+EvdevKeypad* keypad_of(lv_indev_t* indev) {
+    return static_cast<EvdevKeypad*>(lv_indev_get_driver_data(indev));
+}
+
+// /dev/input/<name>, if it is an event device, not open already, and has
+// keys for us.
+void add_keypad(const char* name, lv_display_t* display) {
+    if (std::strncmp(name, "event", 5) != 0) {
+        return;
+    }
+    for (auto* indev : keypads) {
+        if (keypad_of(indev)->name == name) {
+            return;
+        }
+    }
+    auto* indev = try_create_keypad((std::string(APP_KEY_INPUT_DIR "/") + name).c_str());
+    if (indev) {
+        lv_indev_set_display(indev, display);
+    }
+}
+
+// A key down as its device goes has no release of its own to come.
+void remove_keypad(lv_indev_t* indev) {
+    auto* keypad = keypad_of(indev);
+    if (keypad->router_pressed && last_key_pressed && pressed_key == keypad->router_key) {
+        route_key_state(keypad->router_key, false);
+    }
+    LV_LOG_INFO("input %s is gone", keypad->name.c_str());
+    lv_indev_delete(indev);
+}
+
+// What has been unplugged or plugged in; Defeatist Music Player's. A new
+// device is tried as it appears and again when its attributes change, as
+// udev gives the input group leave to read it only after it is there.
+void watch_devices(lv_timer_t* timer) {
+    const auto all = keypads;
+    for (auto* indev : all) {
+        if (keypad_of(indev)->gone) {
+            remove_keypad(indev);
+        }
+    }
+
+    alignas(inotify_event) char buffer[4096];
+    ssize_t got;
+    while ((got = read(watch_fd, buffer, sizeof(buffer))) > 0) {
+        for (ssize_t at = 0; at < got;) {
+            const auto* e = reinterpret_cast<const inotify_event*>(buffer + at);
+            at += static_cast<ssize_t>(sizeof(*e) + e->len);
+            if (!e->len) {
+                continue;
+            }
+            if (!(e->mask & IN_DELETE)) {
+                add_keypad(e->name, static_cast<lv_display_t*>(lv_timer_get_user_data(timer)));
+                continue;
+            }
+            const auto it = std::find_if(keypads.begin(), keypads.end(),
+                                         [&](lv_indev_t* i) { return keypad_of(i)->name == e->name; });
+            if (it != keypads.end()) {
+                remove_keypad(*it);
+            }
+        }
+    }
 }
 
 void discover_keypads(lv_display_t* display) {
@@ -426,23 +536,23 @@ void discover_keypads(lv_display_t* display) {
         return;
     }
 
-    auto* dir = opendir("/dev/input");
+    // Before the look round, so that nothing falls between the two.
+    watch_fd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+    if (watch_fd >= 0 && inotify_add_watch(watch_fd, APP_KEY_INPUT_DIR, IN_CREATE | IN_ATTRIB | IN_DELETE) >= 0) {
+        lv_timer_create(watch_devices, 250, display);
+    }
+    else {
+        LV_LOG_WARN("%s is not watched: %s", APP_KEY_INPUT_DIR, strerror(errno));
+    }
+
+    auto* dir = opendir(APP_KEY_INPUT_DIR);
     if (!dir) {
-        LV_LOG_WARN("failed to open /dev/input: %s", strerror(errno));
+        LV_LOG_WARN("failed to open %s: %s", APP_KEY_INPUT_DIR, strerror(errno));
         return;
     }
 
     while (auto* entry = readdir(dir)) {
-        if (std::strncmp(entry->d_name, "event", 5) != 0) {
-            continue;
-        }
-
-        std::string path = "/dev/input/";
-        path += entry->d_name;
-        auto* indev = try_create_keypad(path.c_str());
-        if (indev) {
-            lv_indev_set_display(indev, display);
-        }
+        add_keypad(entry->d_name, display);
     }
 
     closedir(dir);
@@ -511,6 +621,11 @@ void clear_global_key_listener(GlobalKeyListener listener, void* user_data) {
         global_key_listener = nullptr;
         global_key_listener_user_data = nullptr;
     }
+}
+
+void set_repeat_filter(RepeatFilter filter, void* user_data) {
+    repeat_filter = filter;
+    repeat_filter_user_data = user_data;
 }
 
 const char* describe_key(uint32_t key) {

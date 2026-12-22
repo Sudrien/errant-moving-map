@@ -517,6 +517,22 @@ add_executable(backlight_check tools/backlight_check.cpp
 target_include_directories(backlight_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/platform")
 add_test(NAME backlight COMMAND backlight_check "${CMAKE_CURRENT_BINARY_DIR}")
 
+if(USE_DESKTOP)
+    # The board's side of linux_input.cpp, on pipes for devices.
+    add_executable(input_check tools/input_check.cpp src/platform/linux_input.cpp)
+    target_include_directories(input_check PRIVATE src/platform)
+    target_compile_options(input_check PRIVATE -UUSE_DESKTOP -DUSE_DESKTOP=0
+                           -U_FORTIFY_SOURCE  # with it, read is another function
+                           # LVGL as it was built here, whatever USE_DESKTOP says
+                           -DLV_CONF_SUPPRESS_DEFINE_CHECK -ULV_CONF_PATH
+                           "-DLV_CONF_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/src/config/lv_conf_desktop.h\"")
+    target_compile_definitions(input_check PRIVATE
+        "APP_KEY_INPUT_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/input_check.tmp\"")
+    target_link_options(input_check PRIVATE -Wl,--wrap=ioctl -Wl,--wrap=read)
+    target_link_libraries(input_check PRIVATE lvgl)
+    add_test(NAME input COMMAND input_check)
+endif()
+
 # ====================================================
 # Platform sources
 # ====================================================
