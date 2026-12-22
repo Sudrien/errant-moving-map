@@ -2590,6 +2590,15 @@ its key with it: Defeatist Music Player's watch on `/dev/input`.
 on pipes for devices, also not as root; the simulator and the arm64 package
 build. *Not checked:* a CardputerZero, or which keys go on page by page there.
 
+### 0124 -- the nav bar's buttons out of the simulator's key group
+
+In the simulator ENTER on the map went full screen and straight back: buttons
+join the keypad's default group, and ENTER let go clicks the focused one, key
+4's, which is the same `centre_or_fullscreen()`. Ipdoit's 78fcb27 and Updoit's
+f2d388f found it. The device has no group, so it was the simulator's alone.
+
+*Checked:* the simulator under Xvfb, ENTER pressed twice, before and after.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

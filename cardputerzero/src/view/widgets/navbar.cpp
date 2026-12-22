@@ -104,6 +104,9 @@ void NavBar::create_icon_buttons() {
         icon_buttons_[i]->fit_label();
         lv_obj_add_flag(icon_buttons_[i]->root(), LV_OBJ_FLAG_IGNORE_LAYOUT);
         lv_obj_align(icon_buttons_[i]->root(), LV_ALIGN_LEFT_MID, kNavKeyCentreX[i] - kNavButtonW / 2, 0);
+        /* Not in the simulator's key group: there ENTER, let go, would click
+         * the focused one, after the page has already had the key. */
+        lv_group_remove_obj(icon_buttons_[i]->root());
         platform::register_nav_button(i, icon_buttons_[i]->root());
     }
 }
