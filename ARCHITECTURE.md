@@ -2609,6 +2609,19 @@ U+00C0 to U+024F, so not Vietnamese's own letters; other scripts are '?' still.
 *Checked:* `errant_map_check`, longer, fails without this; ctest. *Not
 checked:* a real map; a CardputerZero.
 
+### 0126 -- the CardputerZero's package, installed and started before a release
+
+CI installs the `.deb` with apt on Debian 13, arm64, as Defeatist Music
+Player's does: `Depends` is written by hand, with `SHLIBDEPS` off, and a library
+it left out was found by whoever installed it. Each program's libraries and
+symbols are looked up (`ldd -r`), and the app is started: with no screen it
+reads `/etc` and stops at the display. The release waits for it, a job of its
+own now, and the version written back into main waits for the release.
+
+*Checked:* the job's script, on this commit's arm64 package under qemu over
+the BSP's libraries, apt's part left out: it passes, and with libcurl hidden it
+fails; actionlint. *Not checked:* the workflow, on GitHub.
+
 ## The `umode` branch
 
 The map as an app in a box: RISC-V user mode, one block of PSRAM that the

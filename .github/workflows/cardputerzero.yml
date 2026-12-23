@@ -76,6 +76,10 @@ jobs:
   package:
     needs: test
     runs-on: ubuntu-24.04
+    outputs:
+      artifact: errant-map-cardputerzero-${{ steps.ver.outputs.name }}
+      file: ${{ steps.deb.outputs.file }}
+      ref: ${{ steps.ver.outputs.ref }}
     defaults:
       run:
         working-directory: cardputerzero
@@ -200,18 +204,73 @@ jobs:
           path: ${{ steps.deb.outputs.path }}
           if-no-files-found: error
 
-      # By event, as main.yml. To the same tag's release: whichever of the
-      # two workflows finishes first makes it, the other adds its files.
+  # The package on Debian 13, the device's system, before it is released: its
+  # Depends are written by hand, and what they leave out is found here. The
+  # launcher, which is not Debian's, has a stand-in. There is no screen, so the
+  # app reads its settings and stops at the display: that far is a pass.
+  install:
+    needs: package
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.package.outputs.artifact }}
+
+      - name: Install and start it
+        shell: bash
+        env:
+          DEB: ${{ needs.package.outputs.file }}
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update -qq
+          mkdir -p applaunch/DEBIAN
+          printf '%s\n' 'Package: applaunch' 'Version: 0' 'Architecture: all' \
+            'Maintainer: none <none@localhost>' 'Description: stands in for the launcher' \
+            > applaunch/DEBIAN/control
+          dpkg-deb --build applaunch applaunch.deb
+          apt-get install -y -qq --no-install-recommends ./applaunch.deb "./$DEB"
+
+          # Every program in it: its libraries, and what it wants of them.
+          programs=0
+          for f in $(dpkg -L errant-map); do
+            if [ -f "$f" ] && [ "$(head -c 4 "$f" | tr -d '\0' | tail -c 3)" = ELF ]; then
+              programs=$((programs + 1))
+              ldd -r "$f" > ldd.txt 2>&1 || true
+              if grep -E 'not found|undefined symbol|not a dynamic' ldd.txt; then
+                echo "::error::$f: Depends leaves out a library it needs"
+                exit 1
+              fi
+            fi
+          done
+          test "$programs" -gt 0
+          test -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+
+          LANG=C.UTF-8 timeout 60 errant_map > start.txt 2>&1 || true
+          cat start.txt
+          grep -q 'loaded config: /etc/errant-map.conf' start.txt
+          grep -q 'failed to initialize display' start.txt
+
+  # By event, as main.yml. To the same tag's release: whichever of the
+  # two workflows finishes first makes it, the other adds its files.
+  release:
+    needs: [package, install]
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || inputs.release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.package.outputs.artifact }}
+
       - name: Add to the release
-        if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || inputs.release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.ver.outputs.ref }}
-          name: ${{ steps.ver.outputs.ref }}
-          prerelease: ${{ contains(steps.ver.outputs.ref, '-') }}
+          tag_name: ${{ needs.package.outputs.ref }}
+          name: ${{ needs.package.outputs.ref }}
+          prerelease: ${{ contains(needs.package.outputs.ref, '-') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: ${{ steps.deb.outputs.path }}
+          files: ${{ needs.package.outputs.file }}
 
   # The tag's version into main's app-builder.json and CMakeLists.txt, so
   # the checked-in files say what was released: czdev publish reads the
@@ -221,7 +280,7 @@ jobs:
   # the tag is on main. A commit to main does not run this workflow
   # (tags only), so there is no loop.
   record-version:
-    needs: package
+    needs: release
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     steps:
